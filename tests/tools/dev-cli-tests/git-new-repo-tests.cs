@@ -25,7 +25,6 @@ internal class InitAsync_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<InitAsync_Given_>();
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.InitAsync))]
   public static async Task ExportedGitDirAndWorkTree_Should_InitTheTargetAndKeepCoreBare()
   {
     using BareSandbox bareSandbox = await BareSandbox.CreateAsync();
@@ -52,7 +51,6 @@ internal class InitAsync_Given_
     (await bareSandbox.CoreBareAsync()).ShouldBe("true");
   }
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.InitAsync))]
   public static async Task WorktreeRoot_Should_RefuseByNameAndKeepCoreBare()
   {
     using BareSandbox bareSandbox = await BareSandbox.CreateAsync();
@@ -66,7 +64,6 @@ internal class InitAsync_Given_
     (await bareSandbox.CoreBareAsync()).ShouldBe("true");
   }
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.InitAsync))]
   public static async Task BareRepo_Should_RefuseByNameAndKeepCoreBare()
   {
     using BareSandbox bareSandbox = await BareSandbox.CreateAsync();
@@ -79,7 +76,6 @@ internal class InitAsync_Given_
     (await bareSandbox.CoreBareAsync()).ShouldBe("true");
   }
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.InitAsync))]
   public static async Task UnignoredDirectoryInWorktree_Should_RefuseAndNameTheWorktree()
   {
     using BareSandbox bareSandbox = await BareSandbox.CreateAsync();
@@ -92,7 +88,6 @@ internal class InitAsync_Given_
     Directory.Exists(Path.Combine(target, ".git")).ShouldBeFalse();
   }
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.InitAsync))]
   public static async Task IgnoredDirectoryInWorktree_Should_InitANestedRepo()
   {
     using BareSandbox bareSandbox = await BareSandbox.CreateAsync();
@@ -107,7 +102,6 @@ internal class InitAsync_Given_
     (await bareSandbox.CoreBareAsync()).ShouldBe("true");
   }
 
-  [Proves(typeof(GitNewRepo), nameof(GitNewRepo.Git))]
   public static async Task RawInitLiteral_Should_AppearOnlyInGitNewRepo()
   {
     string root = RepoRoot();

@@ -4,18 +4,26 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats
 {
-
-  using Microsoft.Extensions.FileProviders;
-  using Microsoft.Extensions.Hosting;
-  using Microsoft.Extensions.Logging;
-  using Microsoft.Extensions.Options;
-  using OneOf;
-  using Shouldly;
-  using TimeWarp.Architecture.Abstractions;
-  using TimeWarp.Architecture.Features.AgentChats.Application;
-  using TimeWarp.Architecture.Secrets;
-  using TimeWarp.Foundation.Types;
-  using TimeWarp.Identity;
+  using static Shouldly.ShouldBeNullExtensions;
+  using AiByokMode = TimeWarp.Identity.AiByokMode;
+  using ChatTarget = TimeWarp.Architecture.Features.AgentChats.Application.ChatTarget;
+  using ChatTargetResolver = TimeWarp.Architecture.Features.AgentChats.Application.ChatTargetResolver;
+  using EventId = Microsoft.Extensions.Logging.EventId;
+  using IChatTargetProbe = TimeWarp.Architecture.Features.AgentChats.Application.IChatTargetProbe;
+  using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
+  using IFileProvider = Microsoft.Extensions.FileProviders.IFileProvider;
+  using IHostEnvironment = Microsoft.Extensions.Hosting.IHostEnvironment;
+  using InMemorySiteSettingsStore = TimeWarp.Identity.InMemorySiteSettingsStore;
+  using IProtectedSecretStore = TimeWarp.Architecture.Secrets.IProtectedSecretStore;
+  using LogLevel = Microsoft.Extensions.Logging.LogLevel;
+  using NullFileProvider = Microsoft.Extensions.FileProviders.NullFileProvider;
+  using PrincipalId = TimeWarp.Identity.PrincipalId;
+  using ProtectedSecretRecord = TimeWarp.Architecture.Secrets.ProtectedSecretRecord;
+  using ProtectedSecretWrite = TimeWarp.Architecture.Secrets.ProtectedSecretWrite;
+  using SharedProblemDetails = TimeWarp.Foundation.Types.SharedProblemDetails;
+  using SiteChatTarget = TimeWarp.Architecture.Features.AgentChats.Application.SiteChatTarget;
+  using SiteSettings = TimeWarp.Identity.SiteSettings;
+  using UserChatTarget = TimeWarp.Architecture.Features.AgentChats.Application.UserChatTarget;
 
   internal sealed class ChatTargetTestHarness
   {
@@ -124,7 +132,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public List<string> Endpoints { get; } = [];
 
-    public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
+    public Task<OneOf.OneOf<bool, SharedProblemDetails>> ValidateAsync(
       string endpoint,
       string apiKey,
       CancellationToken cancellationToken)
@@ -134,10 +142,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
       Endpoints.Add(endpoint);
       if (SharedProblemDetails is not null)
       {
-        return Task.FromResult<OneOf<bool, SharedProblemDetails>>(SharedProblemDetails);
+        return Task.FromResult<OneOf.OneOf<bool, SharedProblemDetails>>(SharedProblemDetails);
       }
 
-      return Task.FromResult<OneOf<bool, SharedProblemDetails>>(true);
+      return Task.FromResult<OneOf.OneOf<bool, SharedProblemDetails>>(true);
     }
   }
 
@@ -147,7 +155,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       Task.FromResult<PrincipalId?>(principalId);
   }
 
-  internal sealed class ChatTargetTestMonitor : IOptionsMonitor<AiChatOptions>
+  internal sealed class ChatTargetTestMonitor : Microsoft.Extensions.Options.IOptionsMonitor<AiChatOptions>
   {
     public ChatTargetTestMonitor(AiChatOptions valueAiChatOptions)
     {
@@ -184,7 +192,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
   }
 
-  internal sealed class ChatTargetTestLogger<T> : ILogger<T>
+  internal sealed class ChatTargetTestLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
   {
     public List<string> Lines { get; } = [];
 

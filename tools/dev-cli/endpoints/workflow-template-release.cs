@@ -85,7 +85,7 @@ internal sealed class WorkflowTemplateRelease
     await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken);
     if (Environment.ExitCode != 0)
     {
-      Abort(CheckVersionAbort.FormatAbortReason(checkVersionHandler.LastCheckVersionOutcome, checkVersionHandler.GitHubPackageFeedUnreadableException));
+      Abort($"check-version rejected {version}. See the package report above.");
       return;
     }
 
@@ -176,22 +176,16 @@ internal sealed class WorkflowTemplateRelease
   private async Task<bool> AttestAsync(string? cliMode)
   {
     RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken);
-    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? repoConfig.AttestationConfig?.Mode, AttestationConfigResolver.DefaultReleaseAttestationMode, CancellationToken);
+    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? repoConfig.AttestationConfig?.Mode, AttestationConfigResolver.DefaultReleaseAttestationMode, isPullRequest: false, CancellationToken);
     return ok || Abort("attestation required (mode=require) and not valid");
   }
 
   private async Task<IReadOnlyList<CiRunSummary>?> LocateRunsAsync(string headSha)
   {
-    CommandOutput listedCommandOutput;
+    GhRunListResult ghRunListResult;
     try
     {
-      listedCommandOutput = await Gh.Run().List()
-        .WithWorkflow("workflow.yml")
-        .WithCommit(headSha)
-        .WithStatus("success")
-        .WithJson("databaseId", "event", "headSha", "createdAt")
-        .WithNoValidation()
-        .CaptureAsync(CancellationToken);
+      ghRunListResult = await CiRunLookup.ListRunsAsync(headSha, CancellationToken);
     }
     catch (Win32Exception)
     {
@@ -199,13 +193,13 @@ internal sealed class WorkflowTemplateRelease
       return null;
     }
 
-    if (!listedCommandOutput.Success)
+    if (!ghRunListResult.Success)
     {
-      Abort($"gh run list failed: {listedCommandOutput.Stderr.Trim()}");
+      Abort($"gh run list failed: {ghRunListResult.Output.Stderr.Trim()}");
       return null;
     }
 
-    IReadOnlyList<CiRunSummary> runs = CiRunPromotion.OrderCandidateRuns(JsonSerializer.Deserialize(listedCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [], headSha);
+    IReadOnlyList<CiRunSummary> runs = CiRunLookup.Candidates(ghRunListResult.Runs, headSha);
     if (runs.Count == 0)
     {
       Abort($"no successful non-pull-request workflow.yml run at {Short(headSha)}. Only CI-tested packages ship: let the master run pass, or `gh run rerun <run-id>`");

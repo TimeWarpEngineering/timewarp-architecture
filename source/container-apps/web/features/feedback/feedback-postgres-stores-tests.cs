@@ -24,14 +24,24 @@
 
 namespace TimeWarp.Architecture.Features.Feedback
 {
-  using Microsoft.EntityFrameworkCore;
-  using Npgsql;
-  using TimeWarp.Architecture.Features.Feedback.Application;
-  using TimeWarp.Architecture.Features.Feedback.Domain;
-  using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-  using TimeWarp.Architecture.Persistence;
-  using TimeWarp.Architecture.Testing;
-  using TimeWarp.Identity;
+  using static Microsoft.EntityFrameworkCore.NpgsqlDbContextOptionsBuilderExtensions;
+  using static Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions;
+  using EfFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackAttachmentBlobStore;
+  using EfFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackAttachmentStore;
+  using EfFeedbackStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackStore;
+  using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
+  using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
+  using FeedbackListFilter = TimeWarp.Architecture.Features.Feedback.Application.FeedbackListFilter;
+  using FeedbackPage = TimeWarp.Architecture.Features.Feedback.Application.FeedbackPage;
+  using IFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentBlobStore;
+  using IFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentStore;
+  using IFeedbackStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackStore;
+  using NpgsqlConnection = Npgsql.NpgsqlConnection;
+  using NpgsqlConnectionStringBuilder = Npgsql.NpgsqlConnectionStringBuilder;
+  using PostgresDbContext = TimeWarp.Architecture.Persistence.PostgresDbContext;
+  using PostgresRetryPolicy = TimeWarp.Architecture.Persistence.PostgresRetryPolicy;
+  using PostgresTestAvailability = TimeWarp.Architecture.Testing.PostgresTestAvailability;
+  using PrincipalId = TimeWarp.Identity.PrincipalId;
 
   internal static class FeedbackTestDatabase
   {
@@ -59,7 +69,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public static PostgresDbContext Context(string connectionString) =>
-      new(new DbContextOptionsBuilder<PostgresDbContext>()
+      new(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<PostgresDbContext>()
         .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
         .Options);
 

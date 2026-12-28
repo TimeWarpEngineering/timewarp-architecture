@@ -25,7 +25,6 @@ internal partial class AskAgentSession_Should_
 {
   private const string FocusApprovalCall = "module:FocusApproval";
 
-  [Proves(typeof(AgentApprovalFocus), nameof(AgentApprovalFocus.DefaultFor))]
   public static Task Approval_Default_Should_Be_Approve_Unless_The_Contract_Is_Destructive()
   {
     using AliasCallChatClient aliasCallChatClient = new(CaptureWireName);
@@ -57,7 +56,6 @@ internal partial class AskAgentSession_Should_
     return Task.CompletedTask;
   }
 
-  [Proves(typeof(AskAgentSession), nameof(AskAgentSession.ApprovalDefault))]
   public static async Task Ask_Card_Should_Ask_For_Approve_Focus_Once_Reject_On_Escape_And_Not_Refocus_A_Restored_Thread()
   {
     using AliasCallChatClient aliasCallChatClient = new(CaptureWireName);
@@ -125,7 +123,6 @@ internal partial class AskAgentSession_Should_
     }
   }
 
-  [Proves(typeof(AgentApprovalFocus), nameof(AgentApprovalFocus.DefaultFor))]
   public static async Task WebMcp_Banner_Should_Focus_Approve_For_Navigate_Reject_On_Escape_And_Give_A_Destructive_Tool_No_Default()
   {
     using AliasCallChatClient aliasCallChatClient = new(CaptureWireName);

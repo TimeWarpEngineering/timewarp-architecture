@@ -21,7 +21,6 @@ internal class Persist_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Persist_Should_>();
 
-  [Proves(typeof(FormDraftState.SaveDraftActionSet.Handler), nameof(FormDraftState.SaveDraftActionSet.Handler.Handle))]
   public static async Task Save_Should_RoundTripThroughSessionStorage()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -39,7 +38,6 @@ internal class Persist_Should_
     secondHost.FormDraftState.Drafts[Form].BaselineJson.ShouldBe(Baseline);
   }
 
-  [Proves(typeof(FormDraftState), nameof(FormDraftState.Initialize))]
   public static async Task InitializeInPlace_Should_LeaveTheStoredPayload()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -54,7 +52,6 @@ internal class Persist_Should_
     host.FormDraftState.Drafts.ShouldBeEmpty();
   }
 
-  [Proves(typeof(FormDraftState.ClearDraftsActionSet.Handler), nameof(FormDraftState.ClearDraftsActionSet.Handler.Handle))]
   public static async Task ClearDrafts_Should_OverwriteSessionStorage()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -69,7 +66,6 @@ internal class Persist_Should_
     memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
   }
 
-  [Proves(typeof(ProfileState.SignOutActionSet.Handler), nameof(ProfileState.SignOutActionSet.Handler.Handle))]
   public static async Task SignOut_Should_ClearTheStoredPayloadBeforeTheBrowserPost()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -86,7 +82,6 @@ internal class Persist_Should_
     host.FormDraftState.Drafts.ShouldBeEmpty();
   }
 
-  [Proves(typeof(FormDraftState.SaveDraftActionSet.Handler), nameof(FormDraftState.SaveDraftActionSet.Handler.Handle))]
   public static async Task EmptyPrincipal_Should_NotStoreADraft()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -104,7 +99,6 @@ internal class Persist_Should_
     memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
   }
 
-  [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
   public static async Task RecordKey_Should_KeepTheOtherRecordsDraft()
   {
     Guid roleA = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -130,7 +124,6 @@ internal class Persist_Should_
     scopeHost.FormDraftState.Drafts[keyA].DraftJson.ShouldBe(draftA);
   }
 
-  [Proves(typeof(FormDraftState.SessionChangedActionSet.Handler), nameof(FormDraftState.SessionChangedActionSet.Handler.Handle))]
   public static async Task SessionChanged_Should_DropThePreviousPrincipal()
   {
     MemorySessionStorage memorySessionStorage = new();
@@ -149,7 +142,6 @@ internal class Persist_Should_
     host.FormDraftState.Drafts.ShouldContainKey(Form);
   }
 
-  [Proves(typeof(FormDraftState), nameof(FormDraftState.IsSecretForm))]
   public static async Task SecretForm_Should_NotBeStored()
   {
     typeof(FormDraftState).GetProperties().Any(propertyInfo => propertyInfo.Name.Contains("ApiKey", StringComparison.Ordinal))
@@ -165,7 +157,6 @@ internal class Persist_Should_
     stored.ShouldNotContain("sk-live-secret");
   }
 
-  [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
   public static async Task MatchingBaseline_Should_RestoreAndLeaveTheFormDirty()
   {
     CreateRole.Command serverCommand = new() { Name = "Ada", Description = "Keeper" };
@@ -183,7 +174,6 @@ internal class Persist_Should_
     scopeHost.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeTrue();
   }
 
-  [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
   public static async Task MovedBaseline_Should_DropTheDraft()
   {
     string staleBaseline = FormDraftJson.Of(new CreateRole.Command { Name = "Old", Description = "Keeper" });
@@ -202,7 +192,6 @@ internal class Persist_Should_
     scopeHost.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeFalse();
   }
 
-  [Proves(typeof(FormDraftSession), nameof(FormDraftSession.FlushAsync))]
   public static async Task Pause_Should_SaveOnFlushRatherThanOnTheKeystroke()
   {
     await using Host host = new(new MemorySessionStorage(), Ada(), session: true);
@@ -216,7 +205,6 @@ internal class Persist_Should_
     host.FormDraftState.Drafts[Form].DraftJson.ShouldBe(Draft);
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task LeavePrompt_Should_FlushThePausedDraftFirst()
   {
     await using Host host = new(new MemorySessionStorage(), Ada(), session: true, listener: true);

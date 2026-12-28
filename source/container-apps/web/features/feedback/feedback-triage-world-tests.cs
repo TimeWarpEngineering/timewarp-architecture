@@ -8,21 +8,32 @@
 
 namespace TimeWarp.Architecture.Features.Feedback
 {
-
-  using TimeWarp.Architecture.Features.Admin.Roles.Application;
-  using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-  using Microsoft.Extensions.Logging.Abstractions;
-  using Microsoft.Extensions.Options;
-  using Shouldly;
-  using TimeWarp.Architecture.Abstractions;
-  using TimeWarp.Architecture.Authorization;
-  using TimeWarp.Architecture.Features.Feedback.Application;
-  using TimeWarp.Architecture.Features.Feedback.Domain;
-  using TimeWarp.Architecture.Features.Profiles.Application;
-  using TimeWarp.Architecture.Features.Profiles.Domain;
-  using TimeWarp.Architecture.Mail;
-  using TimeWarp.Foundation.Types;
-  using TimeWarp.Identity;
+  using static Shouldly.ShouldBeBooleanExtensions;
+  using CallerPermissionCheckFactory = TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory;
+  using EmailMessage = TimeWarp.Architecture.Mail.EmailMessage;
+  using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
+  using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
+  using FeedbackOwnerNames = TimeWarp.Architecture.Features.Feedback.Application.FeedbackOwnerNames;
+  using IAgentPermissionScopeSource = TimeWarp.Architecture.Authorization.IAgentPermissionScopeSource;
+  using IAppBaseUrlAccessor = TimeWarp.Architecture.Mail.IAppBaseUrlAccessor;
+  using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
+  using IEmailSender = TimeWarp.Architecture.Mail.IEmailSender;
+  using InMemoryPrincipalStore = TimeWarp.Identity.InMemoryPrincipalStore;
+  using InMemoryProfileStore = TimeWarp.Architecture.Features.Profiles.Application.InMemoryProfileStore;
+  using InMemoryRolePermissionStore = TimeWarp.Architecture.Features.Admin.Roles.Application.InMemoryRolePermissionStore;
+  using InMemoryRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.InMemoryRoleStore;
+  using IProfileDirectory = TimeWarp.Architecture.Abstractions.IProfileDirectory;
+  using Options = Microsoft.Extensions.Options.Options;
+  using PermissionEvaluator = TimeWarp.Architecture.Authorization.PermissionEvaluator;
+  using PrincipalId = TimeWarp.Identity.PrincipalId;
+  using Profile = TimeWarp.Architecture.Features.Profiles.Domain.Profile;
+  using ProfileDirectory = TimeWarp.Architecture.Features.Profiles.Application.ProfileDirectory;
+  using ProfileDirectoryEntry = TimeWarp.Architecture.Abstractions.ProfileDirectoryEntry;
+  using ProfileEmailLookup = TimeWarp.Architecture.Features.Profiles.Application.ProfileEmailLookup;
+  using ProfileId = TimeWarp.Architecture.Features.Profiles.Domain.ProfileId;
+  using Role = TimeWarp.Architecture.Features.Admin.Roles.Domain.Role;
+  using RolePermissionSeed = TimeWarp.Architecture.Authorization.RolePermissionSeed;
+  using SharedProblemDetails = TimeWarp.Foundation.Types.SharedProblemDetails;
   using AddNoteContract = TimeWarp.Architecture.Features.Feedback.AddFeedbackNote;
   using AddNoteHandler = TimeWarp.Architecture.Features.Feedback.Application.AddFeedbackNote.Handler;
   using AdminGetHandler = TimeWarp.Architecture.Features.Feedback.Application.GetFeedbackForAdmin.Handler;
@@ -165,11 +176,11 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public ChangeStatusHandler ChangeStatus(PrincipalId? principalId) =>
       new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId), EmailSender, TriageBaseUrl,
-        NullLogger<ChangeStatusHandler>.Instance);
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ChangeStatusHandler>.Instance);
 
     public ReplyHandler Reply(PrincipalId? principalId) =>
       new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId), EmailSender, TriageBaseUrl,
-        NullLogger<ReplyHandler>.Instance);
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ReplyHandler>.Instance);
 
     public ReplyHandler Reply() => Reply(AdminPrincipalId);
 

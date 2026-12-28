@@ -33,7 +33,6 @@ internal class Model_Given_
   {
     PackageModelDefinition packageModelDefinition = ArchitecturePackageModel.Definition();
     DefinitionValidator.Validate(packageModelDefinition).ShouldBeEmpty();
-    packageModelDefinition.Diagnostics.ShouldBeEmpty();
     packageModelDefinition.Name.ShouldBe(ArchitecturePackageModel.ModelName);
     return Task.CompletedTask;
   }

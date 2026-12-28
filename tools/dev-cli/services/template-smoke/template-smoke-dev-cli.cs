@@ -301,7 +301,7 @@ internal sealed class TemplateSmokeDevCli
 
   private static DotNetRunBuilder DevCli(string outputDir, params string[] arguments) =>
     DotNet.Run()
-      .WithFile(Path.Combine(outputDir, DevCliRunfile))
+      .WithTarget(RunTarget.File(Path.Combine(outputDir, DevCliRunfile)))
       .WithArguments(arguments)
       .WithWorkingDirectory(outputDir)
       .WithNoValidation();

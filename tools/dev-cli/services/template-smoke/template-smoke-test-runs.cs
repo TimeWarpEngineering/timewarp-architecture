@@ -145,7 +145,7 @@ internal sealed class TemplateSmokeTestRuns
       Terminal.WriteLine($"Running generated co-located test standalone: {relativePath}...");
 
       CommandOutput resultCommandOutput = await DotNet.Run()
-        .WithFile(generatedPath)
+        .WithTarget(RunTarget.File(generatedPath))
         .WithWorkingDirectory(outputDir)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, TemplateSmokeInProcTestPortBase(outputDir))
         .WithNoValidation()

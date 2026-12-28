@@ -268,7 +268,7 @@ internal static class DomainModelReader
   )
   {
     string label = "association '" + classModelAssociation.Type1 + "." + classModelAssociation.Role1 + "' — '" + classModelAssociation.Type2 + "." + classModelAssociation.Role2 + "'";
-    if (classModelAssociation.Kind != "Composite")
+    if (classModelAssociation.ClassModelAssociationKind != ClassModelAssociationKind.Composite)
     {
       errors.Add(label + " is not a composition; only compositions to a «ValueObject» part are generated in the first cut");
       return null;
@@ -287,9 +287,9 @@ internal static class DomainModelReader
       errors.Add(label + " needs a navigable whole end and a non-navigable part end (partEnd: static end => end.NonNavigable())");
     }
 
-    if (!IsMany(classModelAssociation.Multiplicity1))
+    if (!IsMany(classModelAssociation.FirstClassModelMultiplicity.Text))
     {
-      errors.Add(label + " has whole role multiplicity '" + classModelAssociation.Multiplicity1 + "'; only many-valued owned collections are generated in the first cut");
+      errors.Add(label + " has whole role multiplicity '" + classModelAssociation.FirstClassModelMultiplicity.Text + "'; only many-valued owned collections are generated in the first cut");
     }
 
     if (DomainClassReader.Ours(classModelAssociation.StereotypesEquatableArray, profileTypeName).Any() || DomainClassReader.Ours(classModelAssociation.Stereotypes2EquatableArray, profileTypeName).Any())

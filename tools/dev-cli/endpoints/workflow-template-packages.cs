@@ -161,7 +161,7 @@ internal sealed class WorkflowTemplatePackages
   {
     ResetPackagesDirectory();
     Terminal.WriteLine($"Downloading {artifactName} from run {runId}...");
-    int exitCode = await Gh.Run().Download(Id(runId))
+    int exitCode = await Gh.Run().Download(runId)
       .WithName(artifactName)
       .WithDirectory(PackagesDirectory)
       .WithWorkingDirectory(RepoRoot)
