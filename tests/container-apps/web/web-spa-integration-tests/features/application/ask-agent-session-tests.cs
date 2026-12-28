@@ -25,7 +25,6 @@ internal partial class AskAgentSession_Should_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<AskAgentSession_Should_>();
 
-  [Proves(typeof(AskAgentSession), nameof(AskAgentSession.EnsureAsync))]
   public static async Task Remount_Mid_Navigate_Should_Commit_The_Turn_And_Rebuild_For_The_New_Role_Page()
   {
     using NavigatingChatClient navigatingChatClient = new();

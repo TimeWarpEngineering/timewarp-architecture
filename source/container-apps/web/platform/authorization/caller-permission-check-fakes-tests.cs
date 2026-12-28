@@ -14,10 +14,11 @@
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;
-
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
+using AuthenticationSchemeNames = TimeWarp.Architecture.Features.AuthenticationSchemeNames;
+using CurrentCaller = TimeWarp.Architecture.Abstractions.CurrentCaller;
+using DelegationId = TimeWarp.Identity.DelegationId;
+using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
+using PrincipalId = TimeWarp.Identity.PrincipalId;
 
 internal static class CallerPermissionCheckFactory
 {

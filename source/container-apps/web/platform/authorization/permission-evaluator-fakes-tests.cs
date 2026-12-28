@@ -8,13 +8,16 @@
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;
-
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.Admin.Roles.Application;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
+using BootstrapAdministratorOptions = TimeWarp.Architecture.Features.BootstrapAdministratorOptions;
+using EffectiveRolesResolver = TimeWarp.Architecture.Features.EffectiveRolesResolver;
+using InMemoryPrincipalStore = TimeWarp.Identity.InMemoryPrincipalStore;
+using InMemoryRolePermissionStore = TimeWarp.Architecture.Features.Admin.Roles.Application.InMemoryRolePermissionStore;
+using InMemoryRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.InMemoryRoleStore;
+using IPrincipalRoleStore = TimeWarp.Architecture.Features.IPrincipalRoleStore;
+using Options = Microsoft.Extensions.Options.Options;
+using PrincipalId = TimeWarp.Identity.PrincipalId;
+using Role = TimeWarp.Architecture.Features.Admin.Roles.Domain.Role;
+using RoleId = TimeWarp.Architecture.Features.Admin.Roles.RoleId;
 
 internal sealed class FakeAgentPermissionScopeSource : IAgentPermissionScopeSource
 {
@@ -70,7 +73,7 @@ internal static class PermissionEvaluatorFactory
     string[] bootstrap,
     IAgentPermissionScopeSource? agentPermissionScopeSource = null)
   {
-    IOptions<BootstrapAdministratorOptions> options = Options.Create(
+    Microsoft.Extensions.Options.IOptions<BootstrapAdministratorOptions> options = Options.Create(
       new BootstrapAdministratorOptions
       {
         BootstrapAdministratorPrincipalIds = bootstrap

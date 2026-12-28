@@ -14,7 +14,6 @@ namespace AskAgentSession_;
 
 internal partial class AskAgentSession_Should_
 {
-  [Proves(typeof(AskAgentSession), nameof(AskAgentSession.DisplayToolName))]
   public static async Task Approval_Card_Should_Show_The_Dotted_Name_Live_And_Restored_While_The_Model_Gets_Aliases()
   {
     using AliasCallChatClient aliasCallChatClient = new(CaptureWireName);

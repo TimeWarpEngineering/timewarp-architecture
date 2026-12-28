@@ -9,7 +9,6 @@ internal class Definition_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Definition_Given_>();
 
-  [Proves(typeof(ArchitectureStartUseCases), nameof(ArchitectureStartUseCases.Definition))]
   public static Task Model_Should_PassDefinitionValidator()
   {
     UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();

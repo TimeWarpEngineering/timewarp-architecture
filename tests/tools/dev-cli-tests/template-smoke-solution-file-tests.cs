@@ -19,7 +19,6 @@ internal class SolutionFileProblems_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SolutionFileProblems_Given_>();
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task RenamedSolutionAndDevCli_Should_Pass() =>
     InTempTree(root =>
     {
@@ -32,7 +31,6 @@ internal class SolutionFileProblems_Given_
       TemplateSmokeSolutionFile.Problems(root, KebabName).ShouldBeEmpty();
     });
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task TemplateSolutionStillPresent_Should_Fail() =>
     InTempTree(root =>
     {
@@ -41,7 +39,6 @@ internal class SolutionFileProblems_Given_
         .ShouldContain($"generated app still has {TemplateSmokeSolutionFile.TemplateSolutionFile}");
     });
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task DevCliStillNamesTemplateSolution_Should_Fail() =>
     InTempTree(root =>
     {
@@ -50,7 +47,6 @@ internal class SolutionFileProblems_Given_
         .ShouldContain("tools/dev-cli/endpoints/build-command.cs still names timewarp-architecture.slnx");
     });
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task SkillStillNamesTemplateSolution_Should_Fail() =>
     InTempTree(root =>
     {
@@ -63,7 +59,6 @@ internal class SolutionFileProblems_Given_
         .ShouldContain("skills/tw-dev-cli/SKILL.md still names timewarp-architecture.slnx");
     });
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task MissingSolution_Should_Fail() =>
     InTempTree(root =>
     {
@@ -72,7 +67,6 @@ internal class SolutionFileProblems_Given_
         .ShouldContain($"generated app is missing {SolutionFile}");
     });
 
-  [Proves(typeof(TemplateSmokeSolutionFile), nameof(TemplateSmokeSolutionFile.Problems))]
   public static Task TemplateKebabName_Should_Pass() =>
     InTempTree(root =>
     {

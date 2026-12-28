@@ -212,11 +212,11 @@ internal static partial class DomainClassReader
       bool hasPost = false;
       foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
       {
-        if (classModelCondition.Kind == "Pre")
+        if (classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Pre)
         {
           hasPre = true;
         }
-        else if (classModelCondition.Kind == "Post")
+        else if (classModelCondition.ClassModelConditionKind == ClassModelConditionKind.Post)
         {
           hasPost = true;
         }
@@ -247,14 +247,14 @@ internal static partial class DomainClassReader
           bound = false;
           errors.Add(parameterLabel + " has type '" + classModelParameter.TypeName + "', which is a model class or does not bind in the model file");
         }
-        else if (ParameterType(parameterTypeName, classModelParameter.Multiplicity) is string emitTypeName)
+        else if (ParameterType(parameterTypeName, classModelParameter.ClassModelMultiplicity.Text) is string emitTypeName)
         {
           domainParameters.Add(new DomainParameter(classModelParameter.Name, emitTypeName));
         }
         else
         {
           bound = false;
-          errors.Add(parameterLabel + " has multiplicity '" + classModelParameter.Multiplicity + "'; a parameter is generated only for 1, 0..1 or a many-valued upper bound");
+          errors.Add(parameterLabel + " has multiplicity '" + classModelParameter.ClassModelMultiplicity.Text + "'; a parameter is generated only for 1, 0..1 or a many-valued upper bound");
         }
       }
 
@@ -266,14 +266,14 @@ internal static partial class DomainClassReader
           bound = false;
           errors.Add(operationLabel + " returns '" + returnType + "', which is a model class or does not bind in the model file");
         }
-        else if (SingleValuedType(boundReturnTypeName, classModelOperation.ReturnMultiplicity) is string emitReturnTypeName)
+        else if (SingleValuedType(boundReturnTypeName, classModelOperation.ReturnClassModelMultiplicity.Text) is string emitReturnTypeName)
         {
           returnTypeName = emitReturnTypeName;
         }
         else
         {
           bound = false;
-          errors.Add(operationLabel + " returns multiplicity '" + classModelOperation.ReturnMultiplicity + "'; only 1 and 0..1 returns are generated in the first cut");
+          errors.Add(operationLabel + " returns multiplicity '" + classModelOperation.ReturnClassModelMultiplicity.Text + "'; only 1 and 0..1 returns are generated in the first cut");
         }
       }
 
@@ -331,7 +331,7 @@ internal static partial class DomainClassReader
       return null;
     }
 
-    if (classModelAttribute.Name != "Id" || classModelAttribute.Multiplicity != "1" || classModelAttribute.IsDerived)
+    if (classModelAttribute.Name != "Id" || classModelAttribute.ClassModelMultiplicity.Text != "1" || classModelAttribute.IsDerived)
     {
       errors.Add(attributeLabel + " carries «Id», so it must be named Id, have multiplicity 1 and not be derived (Entity<TId>.Id holds it)");
     }

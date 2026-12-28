@@ -60,15 +60,15 @@ internal static partial class DomainClassReader
   {
     bool isValueObject = domainClassKind == DomainClassKind.ValueObject;
     bool isTypedId = false;
-    bool isOptional = classModelAttribute.Multiplicity == "0..1";
-    bool isMany = DomainModelReader.IsMany(classModelAttribute.Multiplicity);
+    bool isOptional = classModelAttribute.ClassModelMultiplicity.Text == "0..1";
+    bool isMany = DomainModelReader.IsMany(classModelAttribute.ClassModelMultiplicity.Text);
     ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static classModelStereotype => classModelStereotype.Name == "JsonbStringList");
     resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType);
     bool isRecordList = isMany && domainClassKind == DomainClassKind.Entity && listClassModelStereotype is null &&
       (domainResolvedType is { IsRecord: true } || valueObjectNames.Contains(classModelAttribute.TypeName));
-    if (!isOptional && classModelAttribute.Multiplicity != "1" && !isRecordList && (!isMany || isValueObject || listClassModelStereotype is null))
+    if (!isOptional && classModelAttribute.ClassModelMultiplicity.Text != "1" && !isRecordList && (!isMany || isValueObject || listClassModelStereotype is null))
     {
-      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.Multiplicity + "'; expected 1, 0..1 or a many-valued «JsonbStringList» or a list of records or model value objects on a non-root «Entity»");
+      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.ClassModelMultiplicity.Text + "'; expected 1, 0..1 or a many-valued «JsonbStringList» or a list of records or model value objects on a non-root «Entity»");
       return null;
     }
 

@@ -98,7 +98,7 @@ internal sealed class WorkflowTemplateRepository
     long? carryRun = stages && !workflowJobs.Ci ? await WorkflowTemplatePackages.FindCarryRunAsync(Terminal, RepoRoot, greenKeyObservation.Key, CancellationToken) : null;
 
     string? mode = attestationMode ?? await ReadAttestationModeAsync();
-    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrAttestationMode, CancellationToken))
+    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrAttestationMode, pullRequest, CancellationToken))
     {
       Terminal.WriteErrorLine("\nPipeline FAILED — attestation required (mode=require) and not valid".Red());
       Environment.ExitCode = 1;
@@ -118,7 +118,7 @@ internal sealed class WorkflowTemplateRepository
       CancellationToken);
   }
 
-  internal static async Task<bool> RunAttestationAsync(ITerminal terminal, string repoRoot, string? rawMode, AttestationMode whenUnsetAttestationMode, CancellationToken cancellationToken)
+  internal static async Task<bool> RunAttestationAsync(ITerminal terminal, string repoRoot, string? rawMode, AttestationMode whenUnsetAttestationMode, bool isPullRequest, CancellationToken cancellationToken)
   {
     AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
     AttestationMode attestationMode = AttestationConfigResolver.EffectiveMode(attestationModeResolution, whenUnsetAttestationMode);
@@ -144,7 +144,7 @@ internal sealed class WorkflowTemplateRepository
       return attestationMode != AttestationMode.Require;
     }
 
-    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
+    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome, isPullRequest);
     if (attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
     {
       terminal.WriteLine(message.Green());
@@ -189,7 +189,7 @@ internal sealed class WorkflowTemplateRepository
 
   private async Task<string?> ReadAttestationModeAsync()
   {
-    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot).ConfigPath;
+    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot);
     if (path is null) return null;
 
     try
@@ -205,7 +205,7 @@ internal sealed class WorkflowTemplateRepository
 
   private async Task<(bool Read, PullRequestBuildConfig? Config)> ReadBuildConfigAsync()
   {
-    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot).ConfigPath;
+    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot);
     if (path is null) return (true, null);
 
     try
