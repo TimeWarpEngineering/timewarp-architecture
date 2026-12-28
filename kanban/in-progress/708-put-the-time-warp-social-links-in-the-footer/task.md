@@ -25,16 +25,16 @@ Read on 2026-12-26:
 
 ## Checklist
 
-- [ ] Store an ordered list of footer links with the site settings. Each has a name, an address and an icon. Add the migration, and give an existing database the six placeholders too.
-- [ ] Add a command that saves the list, with the same write permission and the same version check as the other site settings.
-- [ ] Refuse bad input on the server: a missing name, an address that is not empty, `https` or `mailto:`, an unknown icon, and a list or a text that is too long.
-- [ ] Add a public read that returns only the links with an address, in order.
-- [ ] Add the admin page: add, change, move up and down, and remove a link. Choose the icon from a short fixed list, with a plain link icon for anything else. Show which entries are placeholders.
-- [ ] Show the links as icons in the footer. When there are none, show nothing, not an empty group. A saved change shows without a new deployment.
-- [ ] Give each link an accessible name and a tooltip, a visible focus ring, and enough contrast in the light and the dark theme.
-- [ ] Add tests: order, placeholders, no links, refused input, a caller without the permission, and the public read showing nothing but the shown links.
-- [ ] Look at the footer and the admin page on a phone width and on a desktop, in both themes. The existing tests for the narrow layout, the render mode and the site map must still pass.
-- [ ] Write in the results that TimeWarp's own addresses still have to be entered on the admin page of arch.timewarp.work after the deployment.
+- [x] Store an ordered list of footer links with the site settings. Each has a name, an address and an icon. Add the migration, and give an existing database the six placeholders too.
+- [x] Add a command that saves the list, with the same write permission and the same version check as the other site settings.
+- [x] Refuse bad input on the server: a missing name, an address that is not empty, `https` or `mailto:`, an unknown icon, and a list or a text that is too long.
+- [x] Add a public read that returns only the links with an address, in order.
+- [x] Add the admin page: add, change, move up and down, and remove a link. Choose the icon from a short fixed list, with a plain link icon for anything else. Show which entries are placeholders.
+- [x] Show the links as icons in the footer. When there are none, show nothing, not an empty group. A saved change shows without a new deployment.
+- [x] Give each link an accessible name and a tooltip, a visible focus ring, and enough contrast in the light and the dark theme.
+- [x] Add tests: order, placeholders, no links, refused input, a caller without the permission, and the public read showing nothing but the shown links.
+- [x] Look at the footer and the admin page on a phone width and on a desktop, in both themes. The existing tests for the narrow layout, the render mode and the site map must still pass.
+- [x] Write in the results that TimeWarp's own addresses still have to be entered on the admin page of arch.timewarp.work after the deployment.
 
 ## TimeWarp's own addresses
 
