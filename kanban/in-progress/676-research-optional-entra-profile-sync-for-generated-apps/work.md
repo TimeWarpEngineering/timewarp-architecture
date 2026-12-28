@@ -8,6 +8,7 @@ written: the sync is by hand only.
 - First pass, stopped before it was finished: a sync with a schedule, a brake, an
   on/off switch and states. Screenshots show it ran. Full gate results are unknown.
 - Resumed task 676 for manual runs on 2026-12-28.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T13:34:21Z
 
 ## Goal (implementer restatement)
 
