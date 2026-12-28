@@ -9,3 +9,4 @@ Playwright CLI against the in-process Web.Server. The first virtual passkey acco
 - evidence/organization-preview.png route /Admin/Authentication principal Administrator look at Rain Valley before adding to the draft
 - evidence/organization-error.png route /Admin/Authentication principal Administrator look at the single lookup error and unsaved changes after adding Rain Valley
 - evidence/authentication-page-home.png route /Admin/Authentication principal Administrator look at Add domain for the already listed Northwind Studio home organization
+- evidence/authentication-page-removed.png route /Admin/Authentication principal Administrator look at Northwind Studio and Unsaved changes after removing Cedar Works while Add domain was visible

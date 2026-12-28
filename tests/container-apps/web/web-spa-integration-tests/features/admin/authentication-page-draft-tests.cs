@@ -341,6 +341,25 @@ internal partial class AuthenticationDraft_Should_
     html.ShouldNotContain("Unsaved changes");
   }
 
+  public static async Task Clear_The_Domain_Preview_When_Removing_The_Organization()
+  {
+    using DraftSpa draftSpa = new(new ScriptedWebServer
+    {
+      SettingsResponse = Settings(1, [EntraAcceptedTenant.IdOnly(TenantId)]),
+      Lookups = [new ResolveEntraTenant.Response(TenantId, "acme.example")]
+    });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    string html = await RenderAsync(spaTestScope, async authenticationPage =>
+    {
+      SetText(authenticationPage, "DomainDraft", "acme.example");
+      await InvokeAsync(authenticationPage, "LookUpAsync");
+      Invoke(authenticationPage, "RemoveTenant", TenantId);
+    });
+    html.ShouldNotContain("AcceptedTenantAdd");
+    html.ShouldNotContain("AcceptedTenantRemove");
+    html.ShouldContain("Unsaved changes");
+  }
+
   public static async Task Add_Missing_Details_To_A_Listed_Organization()
   {
     foreach (bool home in new[] { true, false })

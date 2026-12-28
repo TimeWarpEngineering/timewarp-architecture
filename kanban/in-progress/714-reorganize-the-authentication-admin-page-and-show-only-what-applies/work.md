@@ -137,6 +137,11 @@ who can sign in, and that the page shows exactly the settings that apply.
 - M7, M8 — The setup state has section and button spacing, loading uses the same heading, and only a stored list gets a retention notice in the configured editor.
 - M9 — Updated the passkey guide and design notes for preview, optional Graph access, and stored names.
 - Round 2: Blocked — open M10, M11, M12, M13
+### Fix pass after round 2
+
+- M10–M12. Check the unloaded page, inspect the signed-in prerender and update the OpenAPI expectation because the accepted organization record now carries a display name.
+- M13. Dismiss a pending lookup when its organization is removed and cover that sequence in the draft tests.
+
 ## Notes
 
 - [Microsoft Graph documentation](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0) lists CrossTenantInformation.ReadBasic.All for both application and delegated lookups. Only an existing grant is used. No registration or consent changes were made.
@@ -178,4 +183,20 @@ Admin → Authentication now shows Microsoft 365 setup, sign-in and organization
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/admin-authentication-page-tests.cs` passed (2/2).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed (17/17).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-tenant-lookup-tests.cs` passed (4/4) after rerunning this file alone with the assertion reading the post-action state.
+- `ganda repo audit --fix` passed with 49 checks, zero failures and five warnings.
+
+#### Round 2 fixes
+
+- M10. The unloaded SPA test checks the Authentication section independently of its heading.
+- M11. Inspected the signed-in server HTML. It contained Microsoft365Setup, OpenEntraGuide, PasskeyAccountSettings and AuthenticationSave. The deep-link test checks all four and rejects the sign-in fallback.
+- M12. The OpenAPI description changed because the accepted organization record now carries a display name alongside the optional domain.
+- M13 smoke — Look up cedar.example for a listed Cedar Works row with no domain. When Add domain appears, remove that row.
+- Expect — The preview and row disappear together. The home organization remains and the form reports unsaved changes. Confirmed with [Playwright CLI on the in-process Web.Server](evidence/authentication-page-removed.png).
+- `./bin/dev build` passed with zero warnings and zero errors.
+- Ran the four files together with `./bin/dev test <files> --no-build --max-parallel 1`. All four use the project runner and have no standalone JARIBU_MULTI guard.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-pages-tests.cs` passed 9/9.
+- `tests/container-apps/web/web-server-integration-tests/open-api-typed-id-tests.cs` passed 5/5.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/assistant-settings-placement-render-tests.cs` passed 2/2.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed 18/18.
+- `./bin/dev test --project web-spa-integration-tests,web-server-integration-tests --no-build --max-parallel 1` passed both projects in sequence. SPA passed 838/838 and server passed 786/786 with no skips.
 - `ganda repo audit --fix` passed with 49 checks, zero failures and five warnings.

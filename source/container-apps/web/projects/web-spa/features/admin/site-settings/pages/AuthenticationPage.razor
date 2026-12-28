@@ -296,6 +296,11 @@
   private void RemoveTenant([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     Command.EntraAcceptedTenants = WithoutTenant(Command.EntraAcceptedTenants, tenantId);
+    if (Pending?.TenantId == tenantId)
+    {
+      Pending = null;
+    }
+
     TenantsMessage = null;
   }
 

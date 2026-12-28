@@ -105,7 +105,7 @@ internal class Document_Given_
     [
       ["TimeWarpIdentityAuthenticatorAttachment", "Where the registering authenticator lives relative to the client device."],
       ["TimeWarpIdentityCredentialType", "Kind of authentication material bound to a principal (passkey, agent key, or Entra account)."],
-      ["TimeWarpIdentityEntraAcceptedTenant", "An accepted Entra tenant id and the optional primary domain it was resolved from."],
+      ["TimeWarpIdentityEntraAcceptedTenant", "An accepted Entra tenant id with optional domain and display name."],
       ["TimeWarpIdentityEntraTenantAcceptanceMode", "Which Entra tenant ids may complete sign-in, link, and bootstrap."],
       ["TimeWarpIdentityPasskeyPromptMode", "Post-Entra passkey prompt policy: dismissible soft banner versus blocking required registration."],
       ["TimeWarpIdentityPrincipalKind", "Class of principal: human user, autonomous agent, or service account."],

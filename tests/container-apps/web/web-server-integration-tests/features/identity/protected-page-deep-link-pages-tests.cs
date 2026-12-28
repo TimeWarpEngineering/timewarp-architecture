@@ -160,11 +160,10 @@ internal class Pages_Returns_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string html = await httpResponseMessage.Content.ReadAsStringAsync();
-    html.ShouldContain("data-qa=\"AuthenticationSettings\"");
-    html.ShouldContain("data-qa=\"ConfigurationTenant\"");
-    html.ShouldContain("Microsoft 365 sign-in policy");
-    html.ShouldNotContain("data-qa=\"AddConfigurationTenant\"");
-    html.ShouldNotContain("data-qa=\"SaveAuthenticationSettings\"");
+    html.ShouldContain("data-qa=\"Microsoft365Setup\"");
+    html.ShouldContain("data-qa=\"OpenEntraGuide\"");
+    html.ShouldContain("data-qa=\"PasskeyAccountSettings\"");
+    html.ShouldContain("data-qa=\"AuthenticationSave\"");
     html.ShouldNotContain("Sign in to continue",
       customMessage: "Prerender rendered RedirectToLogin's fallback — auth state was anonymous despite a valid cookie.");
   }

@@ -31,7 +31,7 @@ internal class AssistantSettingsPlacement_Should_
   public static async Task Omit_The_Assistant_Section_From_Authentication()
   {
     string html = await RenderAsync<AuthenticationPage>();
-    html.ShouldContain("Microsoft 365 sign-in policy");
+    html.ShouldContain("data-qa=\"AuthenticationSettings\"");
     html.ShouldNotContain("data-qa=\"AssistantSettings\"");
     html.ShouldNotContain("data-qa=\"AssistantName\"");
     html.ShouldNotContain(AssistantDescription);
