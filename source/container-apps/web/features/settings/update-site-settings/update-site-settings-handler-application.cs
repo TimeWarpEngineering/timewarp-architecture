@@ -11,8 +11,8 @@
 // from configuration on every check and is never written here. The assistant name is
 // UpdateAssistantName and the chat key mode is UpdateAiByokMode; this handler leaves both stored.
 // PasskeyAudience is SetPasskeyAudience on the same write. AdministratorsOnly is refused with 400
-// (PasskeyAudienceRules.CanSave) unless Microsoft 365 is offered by this save: wired
-// (Authentication:Entra:ClientId set) and EntraSignInEnabled on the command, the same rule
+// (AuthenticationPolicy) unless Microsoft 365 is offered by this save: wired
+// (Authentication:Entra:ClientId set) and enabled with an accepted organization. The offer rule
 // EntraSignInOffer applies. The check runs before the version check so a refused save writes
 // nothing.
 // The same write drops setup-checklist ids whose conditions are no longer true, so a state
@@ -69,10 +69,9 @@ public sealed class UpdateSiteSettings
       AuthenticationWiring authenticationWiring = await AuthenticationWiring
         .FromAsync(EntraAuthenticationOptions, PasskeyHostSightings, AssistantChatTargetCheck, cancellationToken)
         .ConfigureAwait(false);
-      bool microsoft365Offered = authenticationWiring.Microsoft365Wired && command.EntraSignInEnabled;
-      if (!PasskeyAudienceRules.CanSave(command.PasskeyAudience, microsoft365Offered))
+      if (command.EvaluatePolicy(authenticationWiring.Microsoft365Wired, authenticationWiring.HomeTenantId.HasValue).Problem is { } problem)
       {
-        return SiteSettingsProblems.AdministratorsOnlyNeedsMicrosoft365();
+        return SiteSettingsProblems.AdministratorsOnlyNeedsMicrosoft365(problem);
       }
 
       if (command.Version != siteSettings.Version)

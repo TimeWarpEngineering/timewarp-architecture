@@ -104,14 +104,18 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(page.Locator("#setup-offer-microsoft-365")).ToHaveCountAsync(1);
     await Assertions.Expect(page.Locator("[data-qa=SetupChecklist]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-setup-item]")).ToHaveCountAsync(0);
-    await Assertions.Expect(page.GetByText("Save any tenant changes before opening the guide.")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-qa=OpenEntraGuide]")).ToHaveCountAsync(0);
     await page.SetViewportSizeAsync(1280, 1500);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("authentication-page.png"),
       FullPage = true,
     });
-    await OpenGuideAsync(page);
+    await page.Locator("#setup-offer-microsoft-365 label").ClickAsync();
+    await Assertions.Expect(homeTenantLocator).ToHaveCountAsync(0);
+    await Assertions.Expect(page.GetByText("Unsaved changes", new() { Exact = true })).ToBeVisibleAsync();
+    await page.Locator("#setup-offer-microsoft-365 label").ClickAsync();
+    await Assertions.Expect(homeTenantLocator).ToBeVisibleAsync();
   }
 
   private static async Task OpenGuideAsync(IPage page)

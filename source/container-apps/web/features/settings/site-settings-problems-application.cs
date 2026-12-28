@@ -37,12 +37,12 @@ internal static class SiteSettingsProblems
     Detail = "Site settings were updated by someone else. Reload and retry."
   };
 
-  public static SharedProblemDetails AdministratorsOnlyNeedsMicrosoft365() => new()
+  public static SharedProblemDetails AdministratorsOnlyNeedsMicrosoft365(string reason) => new()
   {
     Type = TimeWarp.Architecture.Features.Settings.UpdateSiteSettings.AdministratorsOnlyNeedsMicrosoft365ProblemType,
     Title = "Microsoft 365 sign-in is required",
     Status = 400,
-    Detail = "Offer Microsoft 365 sign-in before limiting passkeys to administrators, or nobody else can sign in."
+    Detail = reason
   };
 
   public static SharedProblemDetails NotOnChecklist() => new()
