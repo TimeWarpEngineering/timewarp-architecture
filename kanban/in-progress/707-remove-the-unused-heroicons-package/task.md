@@ -13,10 +13,10 @@ Read on 2026-12-26. A search for `heroicon` and `hero-icon` outside `kanban/` fi
 
 ## Checklist
 
-- [ ] Search again for a component from `TimeWarp.HeroIcons`, also in files that the template generates.
-- [ ] Delete the reference in `web-spa.csproj` and the version in `Directory.Packages.props`.
-- [ ] Build, run the tests and the template smoke test.
-- [ ] Open the app and check that the icons in the menu, the header and the dialogs still show.
+- [x] Search again for a component from `TimeWarp.HeroIcons`, also in files that the template generates.
+- [x] Delete the reference in `web-spa.csproj` and the version in `Directory.Packages.props`.
+- [x] Build, run the tests and the template smoke test.
+- [x] Open the app and check that the icons in the menu, the header and the dialogs still show.
 
 ## Constraints
 
