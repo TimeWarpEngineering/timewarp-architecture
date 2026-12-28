@@ -9,6 +9,7 @@ written: the sync is by hand only.
   on/off switch and states. Screenshots show it ran. Full gate results are unknown.
 - Resumed task 676 for manual runs on 2026-12-28.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T13:34:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 5abc4a4f-dede-438e-aba9-cd9dff238cb1, max-turns 200, artifacts verdict.json — 2026-12-28T13:38:38Z
 
 ## Goal (implementer restatement)
 
@@ -24,6 +25,10 @@ Create and update accounts from the Microsoft 365 directory
 - Setup guide, `dev entra setup`, and the documentation for a product that uses it
 - Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
 - Record screenshots of the preview, an applied run and each problem, with made-up people
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 
 ## Notes
 
