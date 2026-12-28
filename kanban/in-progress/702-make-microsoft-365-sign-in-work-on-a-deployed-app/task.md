@@ -31,12 +31,12 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Test the published values for each target, with and without the settings.
-- [ ] Test the refusal for a client id without a real secret.
-- [ ] Correct `SmokeFailure_Should_SayTheDeploymentIsUp`, which expects the wrong address for an app without the ingress.
-- [ ] Run `dev template-smoke`.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Test the published values for each target, with and without the settings.
+- [x] Test the refusal for a client id without a real secret.
+- [x] Correct `SmokeFailure_Should_SayTheDeploymentIsUp`, which expects the wrong address for an app without the ingress.
+- [x] Run `dev template-smoke`.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
