@@ -16,6 +16,10 @@ public sealed class AccountLockEntryConfiguration : IEntityTypeConfiguration<Acc
     builder.ToTable("account_locks", "identity");
     builder.HasKey(accountLockEntry => accountLockEntry.Id);
     builder.Property(accountLockEntry => accountLockEntry.PrincipalId).HasConversion(principalId => principalId.Value, value => PrincipalId.From(value));
+    builder.Property(accountLockEntry => accountLockEntry.ActorPrincipalId)
+      .HasConversion<Guid?>(principalId => principalId.HasValue ? principalId.Value.Value : null, value => value.HasValue ? PrincipalId.From(value.Value) : null);
+    builder.Property(accountLockEntry => accountLockEntry.SubjectPrincipalId)
+      .HasConversion<Guid?>(principalId => principalId.HasValue ? principalId.Value.Value : null, value => value.HasValue ? PrincipalId.From(value.Value) : null);
     builder.HasIndex(accountLockEntry => new { accountLockEntry.PrincipalId, accountLockEntry.Id });
   }
 }

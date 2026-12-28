@@ -301,9 +301,12 @@ internal class Principal_role_store
       LockAsync(secondPostgresDbContext, secondPrincipal.Id));
     statuses.Order().ShouldBe([200, 409]);
     Principal lockedPrincipal = (await efPrincipalStore.ListPrincipalsAsync()).Single(principal => !principal.IsActive);
-    AccountLockEntry accountLockEntry = await firstPostgresDbContext.Set<AccountLockEntry>().SingleAsync();
+    AccountLockEntry accountLockEntry = await firstPostgresDbContext.Set<AccountLockEntry>().AsNoTracking().SingleAsync();
     accountLockEntry.PrincipalId.ShouldBe(lockedPrincipal.Id);
-    accountLockEntry.Actor.ShouldBe("Sync Directory");
+    accountLockEntry.Id.ShouldBeGreaterThan(0L);
+    accountLockEntry.ActorPrincipalId.ShouldBeNull();
+    accountLockEntry.SubjectPrincipalId.ShouldBeNull();
+    accountLockEntry.SyncName.ShouldBe("Directory");
     (await efPrincipalRoleStore.GetRoleIdsAsync(lockedPrincipal.Id)).ShouldBe([RoleIds.AdministratorRoleId]);
   }
 

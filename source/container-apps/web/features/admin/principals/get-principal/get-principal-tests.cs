@@ -210,9 +210,9 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       GetPrincipal.PrincipalDetailDto principalDetailDto = (await getWorld.GetAsync(survivorPrincipal.Id)).AsT0.PrincipalDetailDto;
       principalDetailDto.IsActive.ShouldBeTrue();
       principalDetailDto.LockHistory.Count.ShouldBe(2);
-      principalDetailDto.LockHistory[0].Actor.ShouldBe("Sync Directory");
+      principalDetailDto.LockHistory[0].SyncName.ShouldBe("Directory");
       principalDetailDto.LockHistory[0].IsLocked.ShouldBeFalse();
-      principalDetailDto.LockHistory[1].Actor.ShouldBe($"Principal {getWorld.ActorPrincipalId.Value}");
+      principalDetailDto.LockHistory[1].ActorPrincipalId.ShouldBe(getWorld.ActorPrincipalId);
       principalDetailDto.LockHistory[1].ChangedAt.ShouldBeInRange(before, after);
       principalDetailDto.LockHistory[1].IsLocked.ShouldBeTrue();
     }

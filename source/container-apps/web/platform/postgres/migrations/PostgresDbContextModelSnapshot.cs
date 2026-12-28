@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228031433_AddAccountLocks";
+    public override string LastMigrationId => "20261228042037_AddAccountLocks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -68,9 +68,8 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<string>("Actor")
-                    .IsRequired()
-                    .HasColumnType("text");
+                b.Property<Guid?>("ActorPrincipalId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("ChangedAt")
                     .HasColumnType("timestamp with time zone");
@@ -80,6 +79,12 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("PrincipalId")
                     .HasColumnType("uuid");
+
+                b.Property<Guid?>("SubjectPrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SyncName")
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 

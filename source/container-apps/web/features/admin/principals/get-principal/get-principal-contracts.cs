@@ -57,7 +57,8 @@ public static partial class GetPrincipal
     }
   }
 
-  public sealed record LockChangeDto(bool IsLocked, string Actor, DateTimeOffset ChangedAt);
+  public sealed record LockChangeDto(
+    bool IsLocked, PrincipalId? ActorPrincipalId, PrincipalId? SubjectPrincipalId, string? SyncName, DateTimeOffset ChangedAt);
 
   public sealed class PrincipalDetailDto : ICloneable
   {

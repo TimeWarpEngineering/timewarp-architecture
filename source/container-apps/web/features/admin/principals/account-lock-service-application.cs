@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// The product calls the identity library’s IsQuarantined flag a lock. Quarantine and
+// ClearQuarantine suspend and restore access without removing credentials or roles.
 // RunAsync serializes with merges and role edits. Read and decide inside the boundary,
 // including on transaction retries. Repeating a desired state creates no history entry.
 #endregion
@@ -43,11 +45,12 @@ public sealed class AccountLockService(
     PrincipalId principalId, bool isLocked, string syncName, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(syncName);
-    return SetAsync(principalId, isLocked, $"Sync {syncName}", cancellationToken);
+    return SetAsync(principalId, isLocked,
+      changedAt => AccountLockEntry.FromSync(principalId, isLocked, changedAt, syncName), cancellationToken);
   }
 
   internal async Task<SharedProblemDetails?> SetAsync(
-    PrincipalId principalId, bool isLocked, string actor, CancellationToken cancellationToken)
+    PrincipalId principalId, bool isLocked, Func<DateTimeOffset, AccountLockEntry> createEntry, CancellationToken cancellationToken)
   {
     SharedProblemDetails? sharedProblemDetails = null;
     await accountLockStore.RunAsync(principalId, async () =>
@@ -75,7 +78,7 @@ public sealed class AccountLockService(
         return null;
       }
 
-      AccountLockEntry accountLockEntry = new(0, principalId, isLocked, actor, timeProvider.GetUtcNow());
+      AccountLockEntry accountLockEntry = createEntry(timeProvider.GetUtcNow());
       if (isLocked) principal.Quarantine();
       else principal.ClearQuarantine();
       await principalStore.UpdatePrincipalAsync(principal, cancellationToken).ConfigureAwait(false);

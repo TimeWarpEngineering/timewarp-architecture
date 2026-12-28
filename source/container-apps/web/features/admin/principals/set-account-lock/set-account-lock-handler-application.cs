@@ -30,11 +30,11 @@ public sealed partial class SetAccountLock
         return new SharedProblemDetails { Status = 400, Title = "Specify whether to lock the account" };
       }
 
-      string actor = currentCaller.IsDelegated
-        ? $"Agent {currentCaller.ActorPrincipalId.Value} for {currentCaller.SubjectPrincipalId.Value}"
-        : $"Principal {currentCaller.ActorPrincipalId.Value}";
       SharedProblemDetails? sharedProblemDetails = await accountLockService.SetAsync(
-        command.PrincipalId, isLocked, actor, cancellationToken).ConfigureAwait(false);
+        command.PrincipalId, isLocked,
+        changedAt => AccountLockEntry.FromPrincipal(command.PrincipalId, isLocked, changedAt,
+          currentCaller.ActorPrincipalId, currentCaller.IsDelegated ? currentCaller.SubjectPrincipalId : null),
+        cancellationToken).ConfigureAwait(false);
       if (sharedProblemDetails is not null) return sharedProblemDetails;
       return new Response(isLocked);
     }

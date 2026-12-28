@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228031433_AddAccountLocks : Migration
+public partial class _20261228042037_AddAccountLocks : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -21,7 +21,9 @@ public partial class _20261228031433_AddAccountLocks : Migration
                     .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                 PrincipalId = table.Column<Guid>(type: "uuid", nullable: false),
                 IsLocked = table.Column<bool>(type: "boolean", nullable: false),
-                Actor = table.Column<string>(type: "text", nullable: false),
+                ActorPrincipalId = table.Column<Guid>(type: "uuid", nullable: true),
+                SubjectPrincipalId = table.Column<Guid>(type: "uuid", nullable: true),
+                SyncName = table.Column<string>(type: "text", nullable: true),
                 ChangedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
             },
             constraints: table =>

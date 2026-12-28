@@ -12,8 +12,8 @@ using TimeWarp.Architecture.Persistence;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 [DbContext(typeof(PostgresDbContext))]
-[Migration("20261228031433_AddAccountLocks")]
-partial class _20261228031433_AddAccountLocks
+[Migration("20261228042037_AddAccountLocks")]
+partial class _20261228042037_AddAccountLocks
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -66,9 +66,8 @@ partial class _20261228031433_AddAccountLocks
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<string>("Actor")
-                    .IsRequired()
-                    .HasColumnType("text");
+                b.Property<Guid?>("ActorPrincipalId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("ChangedAt")
                     .HasColumnType("timestamp with time zone");
@@ -78,6 +77,12 @@ partial class _20261228031433_AddAccountLocks
 
                 b.Property<Guid>("PrincipalId")
                     .HasColumnType("uuid");
+
+                b.Property<Guid?>("SubjectPrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SyncName")
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 

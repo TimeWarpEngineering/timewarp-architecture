@@ -13,21 +13,13 @@
 #endregion
 
 #region Design
-// Task 634. The real admin handlers (SetPrincipalRoles, SetPrincipalAgentScopes,
-// SetRolePermissions, SetRoleAgentScopes, DeleteRole) run over in-memory stores with a real
-// DelegatedRightsGuard and EffectiveRolesResolver. FixedCallerAccessor models the caller: delegated
-// (agent acting for human) or the human's own session. A refusal is checked twice: the problem is
-// 403 delegated_self_escalation, and the store still holds what it held before (nothing written).
-// RightsWorld: the human holds Administrator (stored), the agent holds Operator (stored), and a
-// third human holds Member. Developer and a custom role are held by nobody involved. A custom role
-// is never an effective role today (EffectiveRolesResolver keeps RoleIds.All only), so DeleteRole's
-// refusal is shown on Operator: the guard answers 403 before the product-role 409.
-// DelegatedRightsReach_Given_ is the recurrence check, the same shape as 409's
-// AgentLinkDelegationReach_Given_: every contract whose policy is in
-// DelegationRules.RightsManagement must have a handler that takes DelegatedRightsGuard. RightsNeutral
-// lists the two that change no existing principal's rights: CreateRole (a new role has no holder,
-// no permissions and no agent scopes) and UpdateRole (name and description only). A new rights write
-// that skips the guard fails; a stale RightsNeutral entry fails too.
+// Real handlers and in-memory stores exercise both human and delegated callers. Refusals
+// must return 403 delegated_self_escalation and leave the store unchanged.
+// RightsWorld assigns Administrator to the human, Operator to the agent and Member to a third
+// human. DeleteRole uses Operator because custom roles are ineffective and the guard runs
+// before the product-role conflict. Neither party holds Developer or the custom role.
+// Rights management handlers require DelegatedRightsGuard except CreateRole (no holders)
+// and UpdateRole (metadata only). The reach test also rejects stale exceptions.
 #endregion
 
 //-:cnd:noEmit
@@ -59,6 +51,8 @@ namespace TimeWarp.Architecture.Authorization
   using CreateRoleContract = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
   using DeleteRoleContract = TimeWarp.Architecture.Features.Admin.Roles.DeleteRole;
   using DeleteRoleHandler = TimeWarp.Architecture.Features.Admin.Roles.Application.DeleteRole.Handler;
+  using SetAccountLockContract = TimeWarp.Architecture.Features.Admin.Principals.SetAccountLock;
+  using SetAccountLockHandler = TimeWarp.Architecture.Features.Admin.Principals.Application.SetAccountLock.Handler;
   using SetPrincipalAgentScopesContract = TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalAgentScopes;
   using SetPrincipalAgentScopesHandler = TimeWarp.Architecture.Features.Admin.Principals.Application.SetPrincipalAgentScopes.Handler;
   using SetPrincipalRolesContract = TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalRoles;
@@ -92,6 +86,35 @@ namespace TimeWarp.Architecture.Authorization
       sharedProblemDetails.Title.ShouldBe(DelegationRules.SelfEscalationTitle);
       DelegationRules.SelfEscalationTitle.ShouldBe("delegated_self_escalation");
       return Task.CompletedTask;
+    }
+
+    public static async Task DelegatedAgent_Should_OnlyLockAnotherAccountAndRecordBothPrincipals()
+    {
+      RightsWorld rightsWorld = await RightsWorld.CreateAsync();
+      var fixedAgentDelegationSource = FixedAgentDelegationSource.Granting(
+        rightsWorld.AgentPrincipalId, rightsWorld.HumanPrincipalId, PermissionIds.AdminPrincipalsManage);
+      var fixedCallerAccessor = FixedCallerAccessor.Delegated(
+        rightsWorld.HumanPrincipalId, rightsWorld.AgentPrincipalId, fixedAgentDelegationSource.DelegationId);
+      HumanPermissionGrants humanPermissionGrants = new HumanPermissionGrants().Grant(rightsWorld.HumanPrincipalId, PermissionIds.AdminPrincipalsManage);
+      using MemoryMergeBoundary memoryMergeBoundary = new();
+      InMemoryAccountLockStore inMemoryAccountLockStore = new(memoryMergeBoundary);
+      AccountLockService accountLockService = new(inMemoryAccountLockStore, rightsWorld.InMemoryPrincipalStore, rightsWorld.EffectiveRolesResolver,
+        rightsWorld.InMemoryRolePermissionStore, System.TimeProvider.System);
+      SetAccountLockHandler setAccountLockHandler = new(accountLockService, new DelegatedRightsGuard(fixedCallerAccessor, rightsWorld.EffectiveRolesResolver), fixedCallerAccessor,
+        CallerPermissionCheckFactory.Create(fixedCallerAccessor, humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes, fixedAgentDelegationSource));
+
+      foreach (PrincipalId principalId in new[] { rightsWorld.AgentPrincipalId, rightsWorld.HumanPrincipalId })
+      {
+        AssertRefused(await setAccountLockHandler.Handle(new SetAccountLockContract.Command { PrincipalId = principalId, IsLocked = true }, default));
+        (await inMemoryAccountLockStore.HistoryAsync(principalId, default)).ShouldBeEmpty();
+      }
+
+      (await setAccountLockHandler.Handle(new SetAccountLockContract.Command { PrincipalId = rightsWorld.OtherPrincipalId, IsLocked = true }, default))
+        .IsT0.ShouldBeTrue();
+      AccountLockEntry accountLockEntry = (await inMemoryAccountLockStore.HistoryAsync(rightsWorld.OtherPrincipalId, default)).Single();
+      accountLockEntry.ActorPrincipalId.ShouldBe(rightsWorld.AgentPrincipalId);
+      accountLockEntry.SubjectPrincipalId.ShouldBe(rightsWorld.HumanPrincipalId);
+      accountLockEntry.SyncName.ShouldBeNull();
     }
 
     public static async Task DelegatedAgent_OnItself_Should_Refuse()
@@ -328,6 +351,7 @@ namespace TimeWarp.Architecture.Authorization
         rightsContracts.ShouldContain(neutralContractType);
       }
 
+      guarded.ShouldContain(typeof(SetAccountLockContract));
       guarded.ShouldContain(typeof(SetPrincipalRolesContract));
       guarded.ShouldContain(typeof(SetPrincipalAgentScopesContract));
       guarded.ShouldContain(typeof(SetRolePermissionsContract));

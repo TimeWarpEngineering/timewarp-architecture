@@ -375,12 +375,28 @@
         }
         @if (current.LockHistory.Count > 0)
         {
-          <ol data-qa="AccountLockHistory">
+          <h3>Lock history</h3>
+          <ul data-qa="AccountLockHistory">
             @foreach (var change in current.LockHistory)
             {
-              <li>@(change.IsLocked ? "Locked" : "Unlocked") by @change.Actor · @change.ChangedAt.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture)</li>
+              <li>
+                @(change.IsLocked ? "Locked" : "Unlocked") by
+                @if (change.ActorPrincipalId is { } actor)
+                {
+                  <RouteLink Route="@($"/Admin/Principals/{actor.Value:D}")">@(change.SubjectPrincipalId is null ? "Principal" : "Agent") @actor.Value</RouteLink>
+                  @if (change.SubjectPrincipalId is { } subject)
+                  {
+                    <text> for </text><RouteLink Route="@($"/Admin/Principals/{subject.Value:D}")">@subject.Value</RouteLink>
+                  }
+                }
+                else
+                {
+                  <text>sync @change.SyncName</text>
+                }
+                · @change.ChangedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)
+              </li>
             }
-          </ol>
+          </ul>
         }
       </Section>
 

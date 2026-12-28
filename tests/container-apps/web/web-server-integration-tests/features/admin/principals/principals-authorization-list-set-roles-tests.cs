@@ -1,5 +1,5 @@
 #region Purpose
-// End-to-end proof that ListPrincipals / SetPrincipalRoles require permissions, last-administrator
+// End-to-end proof that ListPrincipals, SetAccountLock and SetPrincipalRoles require permissions, last-administrator
 // protection, and the agent bearer refusal.
 #endregion
 
@@ -38,6 +38,36 @@ internal class List_And_Set_Roles_Returns_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<List_And_Set_Roles_Returns_>();
 
+  private static Task<HttpResponseMessage> LockAsync(HttpClient httpClient, PrincipalId principalId) =>
+    httpClient.PutAsync($"api/admin/principals/{principalId}/lock",
+      new StringContent("""{"isLocked":true}""", Encoding.UTF8, "application/json"));
+
+  public static async Task AccountLock_Validates_State_And_Records_Administrator()
+  {
+    (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(targetPrincipal);
+    await EnsureOnlyAdminsAsync(principalRoleStore, principalStore, principalId);
+
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    (await LockAsync(httpClient, targetPrincipal.Id)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    (await LockAsync(httpClient, principalId)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    string route = $"api/admin/principals/{targetPrincipal.Id}";
+    HttpResponseMessage missingHttpResponseMessage = await httpClient.PutAsync($"{route}/lock", new StringContent("{}", Encoding.UTF8, "application/json"));
+    missingHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await LockAsync(httpClient, targetPrincipal.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetPrincipal.Response response = await ReadAsync<GetPrincipal.Response>(await httpClient.GetAsync(route));
+    response.PrincipalDetailDto.IsLocked.ShouldBeTrue();
+    GetPrincipal.LockChangeDto lockChangeDto = response.PrincipalDetailDto.LockHistory.Single();
+    lockChangeDto.ActorPrincipalId.ShouldBe(principalId);
+    lockChangeDto.SubjectPrincipalId.ShouldBeNull();
+    lockChangeDto.SyncName.ShouldBeNull();
+  }
+
   public static async Task Unauthorized_Given_Anonymous_List()
   {
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
@@ -57,6 +87,7 @@ internal class List_And_Set_Roles_Returns_
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await LockAsync(httpClient, principalId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Ok_List_Given_Administrator_Via_Role_Store()
@@ -253,6 +284,7 @@ internal class List_And_Set_Roles_Returns_
         $"api/admin/principals/{principalId}/roles",
         new StringContent(body, Encoding.UTF8, "application/json"));
       setHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await LockAsync(httpClient, principalId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
     finally
     {

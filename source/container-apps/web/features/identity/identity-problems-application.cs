@@ -93,7 +93,7 @@ public static class IdentityProblems
   {
     Title = "Account locked",
     Status = 403,
-    Detail = "This account is currently restricted."
+    Detail = "This account is locked. Contact an administrator."
   };
 
   public static SharedProblemDetails InvalidScope(IReadOnlyCollection<string> unknownScopes) => new()

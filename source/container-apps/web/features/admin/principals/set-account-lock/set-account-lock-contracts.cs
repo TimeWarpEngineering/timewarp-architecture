@@ -2,6 +2,10 @@
 // Set a principal's desired lock state without accepting an actor from the client.
 #endregion
 
+#region Design
+// A retry sets the same state without adding another history entry.
+#endregion
+
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
 [ApiEndpoint]
@@ -20,7 +24,7 @@ public static partial class SetAccountLock
     Details = "Lock to block access or unlock to restore access without changing roles or credentials.",
     Group = "admin.principals"
   )]
-  public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
+  public sealed partial class Command : IAuthApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
     [Description("True to lock, false to unlock.")]
     public bool? IsLocked { get; set; }

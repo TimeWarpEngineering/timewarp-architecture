@@ -91,7 +91,8 @@ public sealed partial class GetPrincipal
         agentScopeApprovalSnapshot.Effective.Select(ToDto).ToList(),
         adminAccountLookup.FindSurvivor(principalId),
         (await AccountLockStore.HistoryAsync(principalId, cancellationToken).ConfigureAwait(false))
-          .ConvertAll(accountLockEntry => new LockChangeDto(accountLockEntry.IsLocked, accountLockEntry.Actor, accountLockEntry.ChangedAt))));
+          .ConvertAll(accountLockEntry => new LockChangeDto(accountLockEntry.IsLocked, accountLockEntry.ActorPrincipalId,
+            accountLockEntry.SubjectPrincipalId, accountLockEntry.SyncName, accountLockEntry.ChangedAt))));
     }
 
     private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope approvedAgentScope) =>

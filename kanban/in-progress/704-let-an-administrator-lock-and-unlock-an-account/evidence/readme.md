@@ -1,1 +1,1 @@
-- evidence/principal-detail-page.png route /Admin/Principals/01a2baaa-b921-7a2c-a520-2255a5305625 principal Administrator 01a2baaa-9eb8-749b-9000-16c5ef8f2a7e look at the lock confirmation, current status and both history entries with UTC times
+- evidence/principal-detail-page.png route /Admin/Principals/01a2baec-a4c9-7498-a4eb-2a0e170a1f6e principal Administrator 01a2baec-94e3-77bd-b21b-00e5ad0163c8 look at the locked member, unlock confirmation and three history entries with administrator links and UTC timestamps
