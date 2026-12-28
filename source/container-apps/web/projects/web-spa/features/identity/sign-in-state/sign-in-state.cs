@@ -45,6 +45,8 @@ public sealed partial class SignInState : State<SignInState>
   public bool? PasskeyOffered =>
     OfferedMethodList is null ? null : OfferedMethodList.Contains(SignInMethod.Passkey);
 
+  public bool DirectorySyncAvailable { get; private set; }
+
   public bool OfferedMethodsFailed { get; private set; }
 
   public PasskeyAudience PasskeyAudience { get; private set; }
@@ -61,6 +63,7 @@ public sealed partial class SignInState : State<SignInState>
   {
     IsAuthenticated = null;
     OfferedMethodList = null;
+    DirectorySyncAvailable = false;
     OfferedMethodsFailed = false;
     PasskeyAudience = PasskeyAudience.Anyone;
     Microsoft365ChoiceValid = null;

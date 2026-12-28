@@ -42,7 +42,8 @@ public sealed class GetSignInMethods
       }
 
       SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return new Response(methods, siteSettings?.PasskeyAudience ?? PasskeyAudience.Anyone);
+      return new Response(methods, siteSettings?.PasskeyAudience ?? PasskeyAudience.Anyone,
+        methods.Contains(SignInMethod.Microsoft365) && EntraAuthenticationOptions.Value.DirectorySyncConfigured);
     }
   }
 }

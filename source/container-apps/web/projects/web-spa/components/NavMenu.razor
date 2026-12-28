@@ -1,6 +1,7 @@
 @namespace TimeWarp.Architecture.Components
 @using TimeWarp.Architecture.Features.Applications
-@implements IAsyncDisposable
+@inherits BaseComponent
+@using TimeWarp.Architecture.Features.Identity
 @inject IJSRuntime JsRuntime
 @inject NavigationManager NavigationManager
 @attribute [DirectComponentSideEffect("matchMedia chooses the icon rail so a nav link's title tooltip is set only while the label is clipped. The watch is presentational and has no store state. Each FluentNavItem keeps a real Href: FluentNav matches the active item on it, and a menu entry keeps middle-click and open in new tab.")]
@@ -42,7 +43,6 @@
 
   [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-  [Inject] private IAuthorizationService AuthorizationService { get; set; } = null!;
 
   private IReadOnlyList<PageNavGroup> TopGroups = [];
 
@@ -143,9 +143,10 @@
     StateHasChanged();
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
     RailDisposed = true;
+    await base.DisposeAsync();
     try
     {
       if (RailWatch is not null)
@@ -172,6 +173,12 @@
       <FluentNavItem IconRest=destination.NavIcon Href=@destination.Url Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
         <span class="twe-nav__label">@destination.Title</span>
       </FluentNavItem>
+      @if (destination.Url.Equals("/Admin/Authentication", StringComparison.OrdinalIgnoreCase) && SignInState.DirectorySyncAvailable)
+      {
+        <FluentNavItem IconRest=@(new Icons.Regular.Size20.People()) Href="/admin/directory-sync" Target="LinkTarget.Self" Tooltip=@ItemTooltip("Directory sync")>
+          <span class="twe-nav__label">Directory sync</span>
+        </FluentNavItem>
+      }
     }
   </text>;
 

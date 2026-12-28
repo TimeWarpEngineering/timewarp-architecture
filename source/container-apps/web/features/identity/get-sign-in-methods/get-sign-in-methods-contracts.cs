@@ -35,10 +35,14 @@ public static partial class GetSignInMethods
     [Description("Who may hold and use a passkey on this site.")]
     public PasskeyAudience PasskeyAudience { get; }
 
-    public Response(IReadOnlyList<SignInMethod> methods, PasskeyAudience passkeyAudience = PasskeyAudience.Anyone)
+    [Description("Whether the home directory is available for manual sync.")]
+    public bool DirectorySyncAvailable { get; }
+
+    public Response(IReadOnlyList<SignInMethod> methods, PasskeyAudience passkeyAudience = PasskeyAudience.Anyone, bool directorySyncAvailable = false)
     {
       Methods = methods;
       PasskeyAudience = passkeyAudience;
+      DirectorySyncAvailable = directorySyncAvailable;
     }
   }
 

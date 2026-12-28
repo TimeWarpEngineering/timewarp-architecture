@@ -102,10 +102,43 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
     base.OnModelCreating(modelBuilder);
     modelBuilder.Entity<AccountMerge>().ToTable("account_merges", "identity").HasKey(accountMerge => accountMerge.Id);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.SharedTypeEntity<Dictionary<string, object>>("DirectoryCheckpoint", checkpointEntityTypeBuilder =>
+    {
+      checkpointEntityTypeBuilder.ToTable("directory_sync", "identity");
+      checkpointEntityTypeBuilder.IndexerProperty<string>("tenant");
+      checkpointEntityTypeBuilder.IndexerProperty<string>("snapshot").IsRequired();
+      checkpointEntityTypeBuilder.HasKey("tenant");
+    });
     modelBuilder.Entity<Role>().HasData(ProductRoleSeed.Roles.Select(entry =>
       new { Id = entry.RoleId, entry.Name, entry.Description, Version = 0L }));
     modelBuilder.Entity<Role>().OwnsMany(role => role.Permissions).HasData(
       RolePermissionSeed.DefaultGrants.SelectMany(grantKeyValuePair =>
         grantKeyValuePair.Value.Select(permissionId => new { RoleId = grantKeyValuePair.Key, PermissionId = permissionId })));
+  }
+
+  public async Task<string?> ReadDirectoryAsync(string tenant, CancellationToken cancellationToken) =>
+    await Database.SqlQuery<string>($"SELECT snapshot AS \"Value\" FROM identity.directory_sync WHERE tenant = {tenant}")
+      .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+  public Task RunDirectoryAsync(string tenant, Func<string?, Task<string?>> run, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(run);
+    return PostgresSave.ExecuteAsync(this, async () =>
+    {
+      ChangeTracker.Clear();
+      if (!await Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(7831286459201) AS \"Value\"")
+          .SingleAsync(cancellationToken).ConfigureAwait(false))
+      {
+        throw new DirectoryBusyException();
+      }
+
+      string? snapshot = await run(await ReadDirectoryAsync(tenant, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+      if (snapshot is not null)
+      {
+        await Database.ExecuteSqlAsync(
+          $"INSERT INTO identity.directory_sync (tenant, snapshot) VALUES ({tenant}, {snapshot}) ON CONFLICT (tenant) DO UPDATE SET snapshot = EXCLUDED.snapshot",
+          cancellationToken).ConfigureAwait(false);
+      }
+    }, cancellationToken);
   }
 }

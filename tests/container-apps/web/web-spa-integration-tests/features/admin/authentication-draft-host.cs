@@ -113,6 +113,8 @@ internal partial class AuthenticationDraft_Should_
           }
         });
         childRenderTreeBuilder.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<NavMenu>(2);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
@@ -132,7 +134,7 @@ internal partial class AuthenticationDraft_Should_
 
     private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin"), new Claim(PermissionIds.ClaimType, PermissionIds.SettingsWrite)], authenticationType: "test");
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
       serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
       return serviceCollection.BuildServiceProvider();
@@ -171,6 +173,10 @@ internal partial class AuthenticationDraft_Should_
       else if (typeof(TResponse) == typeof(UpdateSiteSettings.Response))
       {
         outcome = SavedResponse;
+      }
+      else if (typeof(TResponse) == typeof(GetSignInMethods.Response))
+      {
+        outcome = new GetSignInMethods.Response([SignInMethod.Passkey], directorySyncAvailable: SavedResponse?.EntraSignInEnabled == true);
       }
       else if (typeof(TResponse) == typeof(ResolveEntraTenant.Response))
       {

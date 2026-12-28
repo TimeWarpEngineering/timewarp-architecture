@@ -28,6 +28,7 @@ partial class SignInState
         GetSignInMethods.Response? response = await LoadAsync(cancellationToken);
         SignInState.OfferedMethodList = response is null ? null : [.. response.Methods];
         SignInState.OfferedMethodsFailed = response is null;
+        SignInState.DirectorySyncAvailable = response?.DirectorySyncAvailable == true;
         if (response is not null)
         {
           SignInState.PasskeyAudience = response.PasskeyAudience;

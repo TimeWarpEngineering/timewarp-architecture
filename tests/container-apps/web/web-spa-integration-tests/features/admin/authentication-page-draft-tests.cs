@@ -190,6 +190,8 @@ internal partial class AuthenticationDraft_Should_
     html.ShouldContain("data-entra-allow-bootstrap=\"true\"");
     html.ShouldContain("data-policy-version=\"8\"");
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(8);
+    spaTestScope.Store.GetState<SignInState>().DirectorySyncAvailable.ShouldBeTrue();
+    html.ShouldContain("/admin/directory-sync");
   }
 
   public static async Task Never_Render_The_Setup_Checklist_And_Keep_The_Control_Anchors()

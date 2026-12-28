@@ -41,14 +41,15 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static Task Json_Should_Expose_The_Method_List_And_Passkey_Audience()
     {
-      Response response = new([SignInMethod.Passkey, SignInMethod.Microsoft365], passkeyAudience: PasskeyAudience.AdministratorsOnly);
+      Response response = new([SignInMethod.Passkey, SignInMethod.Microsoft365], passkeyAudience: PasskeyAudience.AdministratorsOnly, directorySyncAvailable: true);
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
-      json.ShouldBe("""{"methods":["Passkey","Microsoft365"],"passkeyAudience":"AdministratorsOnly"}""");
+      json.ShouldBe("""{"methods":["Passkey","Microsoft365"],"passkeyAudience":"AdministratorsOnly","directorySyncAvailable":true}""");
       json.ShouldNotContain("tenant");
       json.ShouldNotContain("bootstrap");
       json.ShouldNotContain("prompt");
       Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
       parsedResponse.ShouldNotBeNull();
+      parsedResponse.DirectorySyncAvailable.ShouldBeTrue();
       parsedResponse.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
       parsedResponse.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
       return Task.CompletedTask;
@@ -80,6 +81,7 @@ namespace TimeWarp.Architecture.Features.Identity
       MethodsHandler handler = await HandlerAsync(wired: true, settingsEnabled: true);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
+      result.AsT0.DirectorySyncAvailable.ShouldBeFalse();
     }
 
     public static async Task Deleted_Row_Should_Offer_From_Default_Row()
