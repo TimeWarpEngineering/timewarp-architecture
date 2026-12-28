@@ -351,31 +351,29 @@
 
     @if (RequestedDetail is { } current)
     {
-      <Section Title="Account access" LoadingActionType="typeof(PrincipalState.SetAccountLockActionSet.Action)">
-        @if (current.SurvivingAccount is null)
-        {
-          <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
-            <Authorized>
-              @if (ConfirmingLock)
-              {
-                <p>@(current.IsLocked ? "Restore access with the existing roles and credentials?" : "Block sign-in, existing sessions and agent access for this account?")</p>
-                <FluentButton data-qa="ConfirmAccountLock" Appearance="ButtonAppearance.Primary" OnClick="@(() => ChangeLockAsync(current))">
-                  @(current.IsLocked ? "Confirm unlock" : "Confirm lock")
-                </FluentButton>
-                <FluentButton OnClick="@(() => ConfirmingLock = false)">Cancel</FluentButton>
-              }
-              else
-              {
-                <FluentButton data-qa="ChangeAccountLock" OnClick="@(() => ConfirmingLock = true)">
-                  @(current.IsLocked ? "Unlock account" : "Lock account")
-                </FluentButton>
-              }
-            </Authorized>
-          </AuthorizeView>
-        }
-        @if (current.LockHistory.Count > 0)
-        {
-          <h3>Lock history</h3>
+      @if (current.SurvivingAccount is null)
+      {
+        <Section Title="Account access" Policy="@PermissionIds.AdminPrincipalsManage" LoadingActionType="typeof(PrincipalState.SetAccountLockActionSet.Action)">
+          @if (ConfirmingLock)
+          {
+            <p>@(current.IsLocked ? "Restore access with the existing roles and credentials?" : "Block sign-in, existing sessions and agent access for this account?")</p>
+            <FluentButton data-qa="ConfirmAccountLock" Appearance="ButtonAppearance.Primary" OnClick="@(() => ChangeLockAsync(current))">
+              @(current.IsLocked ? "Confirm unlock" : "Confirm lock")
+            </FluentButton>
+            <FluentButton OnClick="@(() => ConfirmingLock = false)">Cancel</FluentButton>
+          }
+          else
+          {
+            <FluentButton data-qa="ChangeAccountLock" OnClick="@(() => ConfirmingLock = true)">
+              @(current.IsLocked ? "Unlock account" : "Lock account")
+            </FluentButton>
+          }
+        </Section>
+      }
+
+      @if (current.LockHistory.Count > 0)
+      {
+        <Section Title="Lock history">
           <ul data-qa="AccountLockHistory">
             @foreach (var change in current.LockHistory)
             {
@@ -397,8 +395,8 @@
               </li>
             }
           </ul>
-        }
-      </Section>
+        </Section>
+      }
 
       <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
         <Authorized>
