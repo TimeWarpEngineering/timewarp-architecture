@@ -21,6 +21,10 @@ internal partial class AppHostAgreement_Given_
     constants["PostgresDatabaseResourceName"].ShouldBe(DeployOperate.PostgresDatabaseName);
     constants["IngressPortParameterName"].ShouldBe(DeployOperate.IngressPortParameter);
     constants["PasskeyRpHostParameterName"].ShouldBe(AspireDeployParameters.PasskeyRpHostParameter);
+    constants["EntraClientIdParameterName"].ShouldBe(AspireDeployParameters.EntraClientIdParameter);
+    constants["EntraTenantIdParameterName"].ShouldBe(AspireDeployParameters.EntraTenantIdParameter);
+    constants["EntraPublicOriginParameterName"].ShouldBe(AspireDeployParameters.EntraPublicOriginParameter);
+    constants["EntraClientSecretParameterName"].ShouldBe(AspireDeployParameters.EntraClientSecretParameter);
     DeployOperate.PostgresStatefulSet.ShouldBe($"statefulset/{constants["PostgresResourceName"]}-statefulset");
 
     File.ReadAllText(Path.Combine(appHost, "constants.cs"))

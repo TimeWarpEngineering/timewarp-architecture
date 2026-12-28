@@ -51,6 +51,9 @@ internal static class AspireDeployParameters
   internal const string UserSecretSource = "AppHost user secret";
   internal const string AppSettingsFileName = "appsettings.json";
   internal const string ParametersSection = "Parameters";
+  internal const string EntraClientIdParameter = "entra-client-id";
+  internal const string EntraTenantIdParameter = "entra-tenant-id";
+  internal const string EntraPublicOriginParameter = "entra-public-origin";
   internal const string EntraClientSecretParameter = "entra-client-secret";
 
   internal const string PasskeyRpHostParameter = "passkey-rp-host";
@@ -156,6 +159,23 @@ internal static class AspireDeployParameters
     }
 
     return new DeployParameterResolution(resolved, missing);
+  }
+
+  internal static string? EntraCredentialProblem(
+    string appHostProject, Func<string, string?> environment, bool userSecretsProbeSucceeded,
+    string userSecretsOutput, IReadOnlyList<AppSettingsFile> appSettings)
+  {
+    DeployParameterResolution deployParameterResolution = ResolveParameters(
+      [EntraClientIdParameter, EntraClientSecretParameter], environment, userSecretsProbeSucceeded, userSecretsOutput, appSettings);
+    if (deployParameterResolution.Missing.Contains(EntraClientIdParameter))
+    {
+      return null;
+    }
+
+    string? secret = deployParameterResolution.Resolved.FirstOrDefault(resolvedDeployParameter => resolvedDeployParameter.Name == EntraClientSecretParameter)?.Value;
+    return secret is null || string.Equals(secret, "unused", StringComparison.OrdinalIgnoreCase)
+      ? $"Microsoft 365 sign-in requires a real secret. Run dotnet user-secrets set '{ParameterConfigurationKey(EntraClientSecretParameter)}' '<value>' --project '{appHostProject}'."
+      : null;
   }
 
   internal static string[] BuildMissingParameterLines(string appHostProject, DeployTarget deployTarget, IReadOnlyList<string> missing) =>

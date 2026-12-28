@@ -27,8 +27,9 @@
 // environment when those variables are unset. An environment value is inherited and not rewritten
 // (task 070-007, task 317);
 // compose needs none of these and reports the container runtime Aspire will use
-// (ASPIRE_CONTAINER_RUNTIME). dev deploy also reads Parameters:passkey-rp-host (a hostname, not a
-// secret) and copies it when unset, and for aca-neon warns when the pooled host's AWS region is
+// (ASPIRE_CONTAINER_RUNTIME). Every deploy target copies the passkey host and four Entra parameters
+// from user secrets when unset. PublishEnvironment passes the same set to aspire publish. Only deploy
+// requires a real secret with a client id. For aca-neon we warn when the pooled host's AWS region is
 // far from Azure:Location (task 393). The warning does not refuse and does not print the string.
 // Which probes run is the verb's PreflightScope (task 287): dev open and
 // dev deploy migrate skip the aspire and helm checks (they run neither) and the registry probe, and keep
@@ -247,6 +248,13 @@ internal static class AspireDeployPreflight
       if (passkeyProblem is not null)
       {
         return FailReport(terminal, verb, [passkeyProblem]);
+      }
+
+      string? entraProblem = AspireDeployParameters.EntraCredentialProblem(
+        appHostProject, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", ReadAppSettings(appHostProject));
+      if (entraProblem is not null)
+      {
+        return FailReport(terminal, verb, [entraProblem]);
       }
 
       if (deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)

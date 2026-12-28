@@ -53,8 +53,8 @@
 // A non-empty entra-client-id wires Microsoft 365; there is no separate enable parameter, and the
 // AppHost writes no SignInOptions keys (web-server refuses them at boot).
 // The value overload of AddParameter ignores configuration. Read each setting before declaring
-// the parameter. Azure requires a non-empty secret even when sign-in is off. Refuse the placeholder
-// when a client id enables sign-in. Production skips user secrets, so dev deploy forwards the
+// the parameter. Azure requires a non-empty secret even when sign-in is off. Files-only publish needs no
+// credential. dev deploy refuses the placeholder when a client id enables sign-in. Production skips user secrets, so dev deploy forwards the
 // AppHost settings in the child environment. entra-client-id and
 // entra-public-origin are empty while Microsoft 365 is unwired, and empty is a valid value for them. Aspire 17
 // rejects an empty value for a required parameter, so those two are AsOptional. The others always
@@ -175,10 +175,6 @@ internal static class WebServerResource
 
     string clientId = Setting(EntraClientIdParameterName);
     string entraClientSecret = Setting(EntraClientSecretParameterName, unsetEntraClientSecret);
-    if (clientId.Length > 0 && string.Equals(entraClientSecret.Trim(), unsetEntraClientSecret, StringComparison.OrdinalIgnoreCase))
-    {
-      throw new InvalidOperationException($"Set Parameters:{EntraClientSecretParameterName} to a real secret when Parameters:{EntraClientIdParameterName} is set.");
-    }
 
     webServerResourceBuilder
       .WithEnvironment("Authentication__Entra__TenantId", distributedApplicationBuilder.AddParameter(EntraTenantIdParameterName, Setting(EntraTenantIdParameterName, "organizations"), publishValueAsDefault: true))

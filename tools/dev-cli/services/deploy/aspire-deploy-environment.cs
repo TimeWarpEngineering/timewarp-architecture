@@ -11,7 +11,8 @@
 //
 // A secret deploy value (a password, a client secret, a Neon connection string) is copied into the aspire
 // process environment as Parameters__<name> (AddSecretParameterEnvironment). The plan and argv never contain it.
-// The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret; it is copied the same way.
+// Every deploy target copies the passkey host and four Entra parameters from user secrets when unset.
+// PublishEnvironment passes the same set to aspire publish without exposing deploy-only secrets.
 #endregion
 
 namespace DevCli.Services;
@@ -30,7 +31,11 @@ internal static class AspireDeployEnvironment
   }
 
   private static readonly string[] PublishParameters =
-    [AspireDeployParameters.PasskeyRpHostParameter, "entra-client-id", "entra-tenant-id", "entra-public-origin", AspireDeployParameters.EntraClientSecretParameter];
+  [
+    AspireDeployParameters.PasskeyRpHostParameter, AspireDeployParameters.EntraClientIdParameter,
+    AspireDeployParameters.EntraTenantIdParameter, AspireDeployParameters.EntraPublicOriginParameter,
+    AspireDeployParameters.EntraClientSecretParameter,
+  ];
 
   internal static void CopyPublishParametersWhenUnset(
     IDictionary<string, string> aspireEnvironment,

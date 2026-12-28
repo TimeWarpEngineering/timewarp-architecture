@@ -119,6 +119,23 @@ internal class Preflight_Given_
     return Task.CompletedTask;
   }
 
+  public static Task EntraPreflight_Should_RequireARealSecretOnlyWhenEnabled()
+  {
+    AppSettingsFile appSettingsFile = new("appsettings.json", """{"Parameters":{"entra-client-id":"example-client"}}""");
+    const string userSecret = "Parameters:entra-client-secret = synthetic-credential";
+    string? Problem(string? secret, string output) => AspireDeployParameters.EntraCredentialProblem(
+      "host.csproj", name => name == "Parameters__entra-client-secret" ? secret : null, true, output, [appSettingsFile]);
+
+    Problem(null, "").ShouldNotBeNull().ShouldContain("dotnet user-secrets set 'Parameters:entra-client-secret'");
+    Problem(" Unused ", userSecret).ShouldNotBeNull().ShouldNotContain("synthetic-credential");
+    Problem(null, userSecret).ShouldBeNull();
+    Problem("synthetic-credential", "Parameters:entra-client-secret = unused").ShouldBeNull();
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, true, "", []).ShouldBeNull();
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, true, "Parameters:entra-client-id = example-client", [])
+      .ShouldNotBeNull().ShouldContain("Parameters:entra-client-secret");
+    return Task.CompletedTask;
+  }
+
   public static Task DeployUserSecrets_Should_ReachTheAppHostWithoutAzure()
   {
     Dictionary<string, string> aspireEnvironment = [];
