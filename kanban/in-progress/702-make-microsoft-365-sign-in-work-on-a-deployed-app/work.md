@@ -1,4 +1,5 @@
 ## Session
+- Fix pass 4 investigates PR 921 run 52310192691 under the existing goal. Both the publish filter mismatch and the Compose tenant mismatch reproduced locally with the combined suites.
 - Fix pass 3 addresses M7 and M8 under the goal and checklist below.
 
 - Fix pass 2 (2026-12-28) addresses M1 through M6 under the existing goal and checklist.
@@ -8,6 +9,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e0a03692-ff30-4b80-8ed8-30680b075a2c, max-turns 120, artifacts verdict.json — 2026-12-28T12:42:59Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:35:16Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:56:37Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:45:37Z
 
 ## Goal (implementer restatement)
 
@@ -38,9 +40,22 @@ The fix pass reproduced M1 before the AppHost change. `./bin/dev test tests/cont
 
 ## Results
 
-The Production AppHost reads Microsoft 365 client ID, tenant ID and public origin from configuration on all four targets. The CLI forwards AppHost user secrets to publish and deploy through the child environment, preserving environment overrides. The client secret stays a secret parameter with no published default. Files-only publish accepts a configured client ID without credentials. `dev deploy` checks for a real secret before confirmation and keeps sign-in off by default. If AppHost user secrets cannot be read, deployment stops when the client ID or its required secret remains unresolved. The generated release job accepts optional ENTRA_* settings separately from its Azure deployment identity. Smoke failures report only the paths attempted, including /alive for direct web-server access.
+The Production AppHost reads Microsoft 365 client ID, tenant ID and public origin from configuration on all four targets. The four Entra parameters ignore stale Aspire deployment state so a previous publish cannot override current settings. The CLI forwards AppHost user secrets to publish and deploy through the child environment, preserving environment overrides. The client secret stays a secret parameter with no published default. Files-only publish accepts a configured client ID without credentials. `dev deploy` checks for a real secret before confirmation and keeps sign-in off by default. If AppHost user secrets cannot be read, deployment stops when the client ID or its required secret remains unresolved. The generated release job accepts optional ENTRA_* settings separately from its Azure deployment identity. Smoke failures report only the paths attempted, including /alive for direct web-server access.
 
 ### How to validate
+
+#### CI fix pass 4
+
+- Smoke — run the two files below together, then the combined Aspire publish group. PR 921 run 52310192691 failed because the Entra class matched the target-only filter and Aspire loaded saved defaults after explicit settings. Both failures reproduced locally before the fix.
+- Expect — the filter selects exactly four target suites. The cross-target tests load a synthetic previous deployment in a temporary Aspire home and verify the current settings, defaults and secret behavior on every target. Aspire 17 loads deployment state through a JSON stream. Recheck that provider when upgrading Aspire.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test --no-build` ran the following two project files together. Neither is a standalone JARIBU_MULTI runfile.
+- `tests/container-apps/aspire/aspire-tests/entra-publish-tests.cs` passed all 3 tests.
+- `tests/tools/dev-cli-tests/aspire-publish-targets-tests.cs` passed all 4 tests.
+- `./bin/dev test --no-build --project aspire-tests --filter-class Publish` passed all 50 tests.
+- `ganda repo audit --fix` passed with 49 checks, 0 failures and 5 warnings.
+
+#### Fix pass 3
 
 - Smoke — run `./bin/dev test tests/tools/dev-cli-tests/aspire-deploy-preflight-given-tests.cs` for M7. The project test uses synthetic values and simulates a timed-out read with partial output.
 - Expect — an unresolved client ID and a configured client ID without a real secret both report unreadable secrets. The refusal names the environment setting and omits the credential. A configured client ID with an environment secret still passes.
