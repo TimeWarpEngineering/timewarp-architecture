@@ -136,3 +136,17 @@ Sources: `learn.microsoft.com/graph/api/user-list`,
 
 - Turned from research into this build task: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-28), from CodeAlta session 01a2a7af-473b-7716-8c09-1d6a65247058
 - Changed to runs by hand only, on Steven's request: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-28)
+
+## Resume note
+
+2026-12-28
+
+```text
+Read `task.md` again: the decisions changed on 2026-12-28 while the first pass was running.
+
+- The sync is by hand only: "Read people" shows a preview with ticks, "Apply" does it. Every run is the same.
+- The branch holds the unfinished first pass in one `wip` commit. Keep what still fits (the Graph reader, matching, locking, setup guide, `dev entra setup`). Remove the schedule, the background service, the brake, the on/off switch, the sync states, and the settings and columns only they needed.
+- The migration `AddDirectorySync` was never released. Delete it and generate one migration for the final model, instead of adding a second one.
+- The screenshots under `evidence/` show the first pass. Delete them and record new ones of the final pages.
+- `work.md` says the first pass was never built or tested as a whole. That was a guess: it was at least run for those screenshots. Correct the line.
+```
