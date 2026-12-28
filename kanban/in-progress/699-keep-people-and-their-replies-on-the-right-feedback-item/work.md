@@ -114,8 +114,15 @@ Feedback item pages check the address before showing a filing or sending a reply
 - `./bin/dev template-smoke --variant SmokeNoPostgres` passed after the spacing fix. Verified 19 save tests and 7 ask-rejection tests remain in the generated files. The generated solution and dev build passed, as did the standalone tests and Jaribu suites (601 web, 14 API, 18 common).
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning reported 43 unmatched paths.
 
+### Review disposition
+
+- Clean after four rounds with one general reviewer (effort 3 in round 3, effort 2 in round 4).
+- Final counts are 4 bugs, 3 suggestions and 2 nits, all fixed. None is open or wontfix.
+- Findings are in `review/round-1/` through `review/round-4/`, and the budget is in `review/review-framework.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8
 - Round 3: Blocked — open M9
+- Round 4: Done
