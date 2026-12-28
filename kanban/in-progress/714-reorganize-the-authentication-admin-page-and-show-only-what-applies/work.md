@@ -2,6 +2,8 @@
 
 2026-12-28 · Implementer, task 714. Dependency 713 is on this branch.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T13:13:08Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 131a63c1-4f60-4f3b-9321-a7c873610306, max-turns 200, artifacts verdict.json — 2026-12-28T13:19:09Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:34:05Z
 
 ## Goal (implementer restatement)
 
@@ -122,6 +124,19 @@ who can sign in, and that the page shows exactly the settings that apply.
 - Move the configuration text to the setup guide and update the documentation that describes this page
 - Record screenshots of each state in the results, with made-up organizations
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+
+### Fix pass after round 1
+
+- M1 — The HTTP save test now expects refusal with no accepted organization and success with Any.
+- M2, M4 — Lookup offers missing details for home and other listed organizations. Normalization keeps known names and domains.
+- M3 — Agent facts include displayName. The regression test reads the list back using the identity JSON reader.
+- M5, M6 — Lookup errors describe both input types and use plain language. Removed unused label formatters and the duplicate listed-row decision.
+- M7, M8 — The setup state has section and button spacing, loading uses the same heading, and only a stored list gets a retention notice in the configured editor.
+- M9 — Updated the passkey guide and design notes for preview, optional Graph access, and stored names.
+
 ## Notes
 
 - [Microsoft Graph documentation](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0) lists CrossTenantInformation.ReadBasic.All for both application and delegated lookups. Only an existing grant is used. No registration or consent changes were made.
@@ -130,7 +145,7 @@ who can sign in, and that the page shows exactly the settings that apply.
 
 ## Results
 
-Admin → Authentication now shows Microsoft 365 setup, sign-in and organization controls only when they apply, with passkeys and their reminder together. One identity policy drives the editor, setup checklist, agent save and server validation. It prevents an administrators-only passkey policy when no Microsoft 365 organization can sign in and reports previously saved policies that lose that access. Administrators can preview a domain or ID, add the organization to the draft, and save. Optional Graph metadata improves labels without requiring new permissions.
+Admin → Authentication now shows Microsoft 365 setup, sign-in and organization controls only when they apply, with passkeys and their reminder together. One identity policy drives the editor, setup checklist, agent save and server validation. It prevents an administrators-only passkey policy when no Microsoft 365 organization can sign in and reports previously saved policies that lose that access. Administrators can preview a domain or ID, add the organization to the draft, and save. Optional Graph metadata improves labels without requiring new permissions. A lookup can fill in missing names and domains on listed organizations, including the home row. Agent saves retain those details.
 
 ### How to validate
 
@@ -150,3 +165,17 @@ Admin → Authentication now shows Microsoft 365 setup, sign-in and organization
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/checkbox-field-playwright-tests.cs` passed (project runner).
 - `./bin/dev test tests/libraries/timewarp-identity-tests/passkey-audience-rules-tests.cs` passed (project runner).
 - `ganda repo audit --fix` passed with 49 checks, zero failures and five warnings after shortening auth.md to the 500-line limit.
+
+
+#### Round 1 fixes
+
+- Playwright CLI — Captured [setup spacing](evidence/authentication-page-setup.png) and [home lookup](evidence/authentication-page-home.png) on the in-process Web.Server using fictional responses. After Add domain, Northwind Studio showed northwind.example once on the fixed row. Cedar Works remained the only removable row.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting four test identifiers flagged by TWA0023.
+- Ran the six files together with `./bin/dev test`. The two source files are runfiles. The four integration files have no standalone guard and ran through their projects.
+- `./bin/dev test source/container-apps/web/features/settings/entra-tenant-label-tests.cs` passed (1/1).
+- `./bin/dev test source/container-apps/web/features/settings/resolve-entra-tenant/resolve-entra-tenant-tests.cs` passed (7/7).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/passkey-audience-tests.cs` passed (7/7).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/admin-authentication-page-tests.cs` passed (2/2).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed (17/17).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-tenant-lookup-tests.cs` passed (4/4) after rerunning this file alone with the assertion reading the post-action state.
+- `ganda repo audit --fix` passed with 49 checks, zero failures and five warnings.
