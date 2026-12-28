@@ -270,7 +270,6 @@
     <PackageVersion Include="TimeWarp.DevTools.Diagrams" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.Muundo.DevTools" Version="1.0.0-beta.14" />
-    <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.41.0" />
   </ItemGroup>
 
