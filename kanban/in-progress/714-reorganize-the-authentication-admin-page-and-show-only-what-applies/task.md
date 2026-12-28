@@ -138,13 +138,13 @@ who can sign in, and that the page shows exactly the settings that apply.
 
 ## Checklist
 
-- [ ] One set of rules, read by the page, the save check, the checklist and the agent actions, tested over every combination
-- [ ] Show each state of the table, with a test per state
-- [ ] Test that turning Microsoft 365 off and on again keeps the list
-- [ ] Test the box with a new domain, a known domain, the home domain, an id, and an unknown domain
-- [ ] Test that each checklist link lands on a visible control in every state
-- [ ] Move the configuration text to the setup guide and update the documentation that describes this page
-- [ ] Record screenshots of each state in the results, with made-up organizations
+- [x] One set of rules, read by the page, the save check, the checklist and the agent actions, tested over every combination
+- [x] Show each state of the table, with a test per state
+- [x] Test that turning Microsoft 365 off and on again keeps the list
+- [x] Test the box with a new domain, a known domain, the home domain, an id, and an unknown domain
+- [x] Test that each checklist link lands on a visible control in every state
+- [x] Move the configuration text to the setup guide and update the documentation that describes this page
+- [x] Record screenshots of each state in the results, with made-up organizations
 
 ## Session
 
