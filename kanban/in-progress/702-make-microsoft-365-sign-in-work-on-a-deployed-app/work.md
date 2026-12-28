@@ -60,7 +60,9 @@ The Production AppHost reads Microsoft 365 client ID, tenant ID and public origi
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 7025f55cf. Open: 1 bug (M1), 4 suggestions (M2, M3, M4, M5), 1 nit (M6). Fix pass 2 addressed M1–M6 in deployment preflight, release workflow mappings, parameter agreement tests, template exclusions and deployment documentation. The findings are in `review/round-1/`.
+- Round 2 (effort 2, roster: general) reviewed the fix delta at 0209f5c0f. Fixed: M1 to M6. Open: 1 bug (M7, unreadable user secrets turn sign-in off without a message) and 1 nit (M8, stale Design text in `deploy-runner.cs`). No disposition yet; a fix pass is requested.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8
