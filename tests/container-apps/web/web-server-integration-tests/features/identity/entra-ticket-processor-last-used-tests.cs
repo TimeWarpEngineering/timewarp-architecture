@@ -219,5 +219,12 @@ internal class LastUsed_Given_
     storedCredential.LastUsedAt.ShouldBeNull("a quarantined principal never stamps");
     storedCredential.AccountHint.ShouldBe("steve@contoso.com");
     storedCredential.Version.ShouldBe(versionBefore);
+
+    Principal principal = (await inMemoryPrincipalStore.GetPrincipalAsync(ownerPrincipal.Id))!;
+    principal.ClearQuarantine();
+    await inMemoryPrincipalStore.UpdatePrincipalAsync(principal);
+    (await entraTicketProcessor.ProcessAsync(
+      Claims(objectId, "renamed@contoso.com"), EntraTicketProcessor.ModeBootstrap, null, CancellationToken.None))
+      .AsT0.ShouldBe(ownerPrincipal.Id);
   }
 }

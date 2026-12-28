@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228021027_FooterLinks";
+    public override string LastMigrationId => "20261228042037_AddAccountLocks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -58,6 +58,39 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("PrincipalId", "Scope");
 
                 b.ToTable("principal_agent_scopes", "identity");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Features.AccountLockEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<Guid?>("ActorPrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsLocked")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SubjectPrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SyncName")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PrincipalId", "Id");
+
+                b.ToTable("account_locks", "identity");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Features.Admin.Roles.Domain.Role", b =>

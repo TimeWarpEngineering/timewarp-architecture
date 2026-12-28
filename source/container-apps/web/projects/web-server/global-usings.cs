@@ -72,6 +72,7 @@ global using TimeWarp.Architecture.Features.Settings.Infrastructure;
 global using Microsoft.AspNetCore.Antiforgery;
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Components.Authorization;
+global using Microsoft.AspNetCore.Components.Server.Circuits;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.HttpOverrides;
 global using Microsoft.AspNetCore.OpenApi;

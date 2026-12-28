@@ -58,7 +58,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
       ListPrincipals.Response response = new(1, [principalSummaryDto]);
@@ -90,7 +90,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [RoleIds.MemberRoleId],
         displayName: "Ada",
         email: "ada@example.com");

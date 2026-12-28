@@ -89,6 +89,7 @@ internal static class WebServerAuthentication
           serviceDescriptor.ServiceType == typeof(AuthenticationStateProvider)
           && serviceDescriptor.ImplementationType == typeof(IdentitySessionAuthenticationStateProvider)))
     {
+      serviceCollection.AddScoped<CircuitHandler, AccountLockCircuitHandler>();
       serviceCollection.AddScoped<AuthenticationStateProvider, HostedIdentitySessionAuthenticationStateProvider>();
     }
   }

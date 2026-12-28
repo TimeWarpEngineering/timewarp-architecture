@@ -102,6 +102,8 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IPrincipalStore>();
     serviceCollection.AddScoped<IPrincipalStore, EfPrincipalStore>();
 
+    serviceCollection.RemoveAll<IAccountLockStore>();
+    serviceCollection.AddScoped<IAccountLockStore, EfAccountLockStore>();
     serviceCollection.RemoveAll<IPrincipalRoleStore>();
     serviceCollection.AddScoped<IPrincipalRoleStore, EfPrincipalRoleStore>();
 

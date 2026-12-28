@@ -91,7 +91,7 @@ public static partial class ListPrincipals
     [Description("Whether the principal can sign in.")]
     public bool IsActive { get; }
     [Description("Whether the principal is held back from acting.")]
-    public bool IsQuarantined { get; }
+    public bool IsLocked { get; }
     [Description("Final surviving account when this principal was merged.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SurvivingAccount? SurvivingAccount { get; }
@@ -107,7 +107,7 @@ public static partial class ListPrincipals
       PrincipalKind principalKind,
       TrustTier trustTier,
       bool isActive,
-      bool isQuarantined,
+      bool isLocked,
       List<RoleId> roleIds,
       string? displayName = null,
       string? email = null,
@@ -117,7 +117,7 @@ public static partial class ListPrincipals
       PrincipalKind = principalKind;
       TrustTier = trustTier;
       IsActive = isActive;
-      IsQuarantined = isQuarantined;
+      IsLocked = isLocked;
       RoleIds = roleIds ?? [];
       DisplayName = displayName;
       Email = email;
@@ -134,7 +134,7 @@ public static partial class ListPrincipals
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId],
         displayName: "Ada Lovelace",
         email: "ada@example.com"),
@@ -143,7 +143,7 @@ public static partial class ListPrincipals
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [RoleIds.MemberRoleId],
         displayName: "Grace Hopper",
         email: "grace@example.com"),

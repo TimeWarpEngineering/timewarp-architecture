@@ -57,7 +57,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId],
         principalProfileDto: new GetPrincipal.PrincipalProfileDto("Ada", "ada@example.com", "en-US", "US", "dark", notifications: true)));
 
@@ -155,7 +155,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       principalDetailDto.PrincipalId.Value.ShouldBe(adaPrincipal.Id.Value);
       principalDetailDto.PrincipalKind.ShouldBe(PrincipalKind.Human);
       principalDetailDto.IsActive.ShouldBeTrue();
-      principalDetailDto.IsQuarantined.ShouldBeFalse();
+      principalDetailDto.IsLocked.ShouldBeFalse();
       principalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId]);
       principalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
       principalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Ada Lovelace");
@@ -188,6 +188,59 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       principalDetailDto.PrincipalProfileDto.ShouldBeNull();
     }
 
+    public static async Task AccountLocks_Should_KeepHistoryAndRejectUnauthorizedOrMergedTargets()
+    {
+      GetWorld getWorld = new();
+      Principal humanPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      Principal survivorPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      await getWorld.InMemoryPrincipalStore.MergePrincipalAsync(humanPrincipal.Id, survivorPrincipal.Id);
+      foreach (bool isLocked in new[] { true, false })
+      {
+        (await getWorld.AccountLockService.SetFromSyncAsync(humanPrincipal.Id, isLocked, "Directory"))!.Status.ShouldBe(409);
+      }
+
+      var command = new SetAccountLock.Command { PrincipalId = survivorPrincipal.Id, IsLocked = true };
+      (await getWorld.LockHandler(false).Handle(command, CancellationToken.None)).AsT1.Status.ShouldBe(403);
+      DateTimeOffset before = DateTimeOffset.UtcNow;
+      (await getWorld.LockHandler(true).Handle(command, CancellationToken.None)).AsT0.IsLocked.ShouldBeTrue();
+      DateTimeOffset after = DateTimeOffset.UtcNow;
+      (await getWorld.AccountLockService.SetFromSyncAsync(survivorPrincipal.Id, true, "Directory")).ShouldBeNull();
+      (await getWorld.AccountLockService.SetFromSyncAsync(survivorPrincipal.Id, false, "Directory")).ShouldBeNull();
+
+      GetPrincipal.PrincipalDetailDto principalDetailDto = (await getWorld.GetAsync(survivorPrincipal.Id)).AsT0.PrincipalDetailDto;
+      principalDetailDto.IsActive.ShouldBeTrue();
+      principalDetailDto.LockHistory.Count.ShouldBe(2);
+      principalDetailDto.LockHistory[0].SyncName.ShouldBe("Directory");
+      principalDetailDto.LockHistory[0].IsLocked.ShouldBeFalse();
+      principalDetailDto.LockHistory[1].ActorPrincipalId.ShouldBe(getWorld.ActorPrincipalId);
+      principalDetailDto.LockHistory[1].ChangedAt.ShouldBeInRange(before, after);
+      principalDetailDto.LockHistory[1].IsLocked.ShouldBeTrue();
+    }
+
+    public static async Task ConcurrentLocks_Should_LeaveOneActiveAdministrator()
+    {
+      GetWorld getWorld = new();
+      Principal firstPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      Principal secondPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      await getWorld.InMemoryPrincipalRoleStore.SetRoleIdsAsync(firstPrincipal.Id, [RoleIds.AdministratorRoleId]);
+      (await getWorld.AccountLockService.SetFromSyncAsync(firstPrincipal.Id, true, "Directory"))!.Status.ShouldBe(409);
+      await getWorld.InMemoryPrincipalRoleStore.SetRoleIdsAsync(secondPrincipal.Id, [RoleIds.AdministratorRoleId]);
+      TaskCompletionSource startTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      async Task<SharedProblemDetails?> LockAsync(PrincipalId principalId)
+      {
+        await startTaskCompletionSource.Task;
+        return await getWorld.AccountLockService.SetFromSyncAsync(principalId, true, "Directory");
+      }
+
+      Task<SharedProblemDetails?> first = LockAsync(firstPrincipal.Id);
+      Task<SharedProblemDetails?> second = LockAsync(secondPrincipal.Id);
+      startTaskCompletionSource.SetResult();
+      SharedProblemDetails?[] results = await Task.WhenAll(first, second);
+      results.Count(sharedProblemDetails => sharedProblemDetails is null).ShouldBe(1);
+      results.Single(sharedProblemDetails => sharedProblemDetails is not null)!.Status.ShouldBe(409);
+      (await getWorld.InMemoryPrincipalStore.ListPrincipalsAsync()).Count(principal => principal.IsActive).ShouldBe(1);
+    }
+
     public static async Task MissingPrincipal_Should_Be404()
     {
       GetWorld getWorld = new();
@@ -202,11 +255,26 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   {
     public InMemoryPrincipalStore InMemoryPrincipalStore { get; } = new();
     private readonly GetHandler Handler;
+    public PrincipalId ActorPrincipalId { get; } = PrincipalId.New();
+    public InMemoryPrincipalRoleStore InMemoryPrincipalRoleStore { get; }
+    public AccountLockService AccountLockService { get; }
+    private readonly EffectiveRolesResolver EffectiveRolesResolver;
+
+    public Application.SetAccountLock.Handler LockHandler(bool allowed)
+    {
+      FixedCaller fixedCaller = new(ActorPrincipalId);
+      HumanPermissionGrants humanPermissionGrants = new();
+      if (allowed) humanPermissionGrants.Grant(ActorPrincipalId, PermissionIds.AdminPrincipalsManage);
+      return new(AccountLockService, new DelegatedRightsGuard(fixedCaller, EffectiveRolesResolver), fixedCaller,
+        CallerPermissionCheckFactory.Create(fixedCaller, humanPermissionGrants, new NoAgentScopes()));
+    }
 
     public GetWorld(bool grantProfilesRead = true)
     {
       var callerPrincipalId = PrincipalId.New();
-      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      MemoryMergeBoundary memoryMergeBoundary = new();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new(memoryMergeBoundary);
+      InMemoryPrincipalRoleStore = inMemoryPrincipalRoleStore;
       inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerPrincipalId, [RoleIds.AdministratorRoleId]).GetAwaiter().GetResult();
       InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
@@ -225,12 +293,16 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       PermissionEvaluator permissionEvaluator = new(effectiveRolesResolver, inMemoryRolePermissionStore, new NoAgentScopes());
       AgentScopeApproval agentScopeApproval = new(effectiveRolesResolver, new InMemoryRoleAgentScopeStore(roleAggregatesInMemoryRoleStore), new InMemoryPrincipalAgentScopeStore());
       FixedCaller fixedCaller = new(callerPrincipalId);
+      EffectiveRolesResolver = effectiveRolesResolver;
+      InMemoryAccountLockStore inMemoryAccountLockStore = new(memoryMergeBoundary);
+      AccountLockService = new(inMemoryAccountLockStore, InMemoryPrincipalStore, effectiveRolesResolver,
+        inMemoryRolePermissionStore, System.TimeProvider.System);
       Handler = new GetHandler(
         InMemoryPrincipalStore,
         effectiveRolesResolver,
         CallerPermissionCheckFactory.Create(fixedCaller, permissionEvaluator, new NoAgentScopes()),
         new ProfileDirectory(InMemoryProfileStore),
-        agentScopeApproval);
+        agentScopeApproval, inMemoryAccountLockStore);
     }
 
     public InMemoryProfileStore InMemoryProfileStore { get; } = new();

@@ -172,7 +172,14 @@ internal class Returns_
 
     result.IsT2.ShouldBeTrue("Authentication of a quarantined principal should return a problem.");
     result.AsT2.Status.ShouldBe(403);
-    result.AsT2.Title.ShouldBe("Account quarantined");
+    result.AsT2.Title.ShouldBe("Account locked");
+
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal principal = (await principalStore.GetPrincipalAsync(principalId))!;
+    principal.ClearQuarantine();
+    await principalStore.UpdatePrincipalAsync(principal);
+    (await WebTestServerApplication.GetResponse<CompletePasskeyAuthentication.Response>(
+      await BuildValidAuthenticateCommand(integrationSoftwareAuthenticator), CancellationToken.None)).AsT0.PrincipalId.ShouldBe(principalId);
   }
 
   private static async Task QuarantinePrincipal(PrincipalId principalId)

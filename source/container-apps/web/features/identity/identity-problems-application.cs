@@ -91,9 +91,9 @@ public static class IdentityProblems
 
   public static SharedProblemDetails Quarantined() => new()
   {
-    Title = "Account quarantined",
+    Title = "Account locked",
     Status = 403,
-    Detail = "This account is currently restricted."
+    Detail = "This account is locked. Contact an administrator."
   };
 
   public static SharedProblemDetails InvalidScope(IReadOnlyCollection<string> unknownScopes) => new()

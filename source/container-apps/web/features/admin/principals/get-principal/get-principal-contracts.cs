@@ -57,6 +57,9 @@ public static partial class GetPrincipal
     }
   }
 
+  public sealed record LockChangeDto(
+    bool IsLocked, PrincipalId? ActorPrincipalId, PrincipalId? SubjectPrincipalId, string? SyncName, DateTimeOffset ChangedAt);
+
   public sealed class PrincipalDetailDto : ICloneable
   {
     public object Clone() => this;
@@ -70,7 +73,9 @@ public static partial class GetPrincipal
     [Description("Whether the principal can sign in.")]
     public bool IsActive { get; }
     [Description("Whether the principal is held back from acting.")]
-    public bool IsQuarantined { get; }
+    public bool IsLocked { get; }
+    [Description("Account lock changes, newest first.")]
+    public List<LockChangeDto> LockHistory { get; }
     [Description("Final surviving account when this principal was merged.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SurvivingAccount? SurvivingAccount { get; }
@@ -90,18 +95,20 @@ public static partial class GetPrincipal
       PrincipalKind principalKind,
       TrustTier trustTier,
       bool isActive,
-      bool isQuarantined,
+      bool isLocked,
       List<RoleId> roleIds,
       PrincipalProfileDto? principalProfileDto = null,
       List<string>? agentScopeGrants = null,
       List<ApprovedAgentScopeDto>? approvedAgentScopes = null,
-      SurvivingAccount? survivingAccount = null)
+      SurvivingAccount? survivingAccount = null,
+      List<LockChangeDto>? lockHistory = null)
     {
       PrincipalId = principalId;
       PrincipalKind = principalKind;
       TrustTier = trustTier;
       IsActive = isActive;
-      IsQuarantined = isQuarantined;
+      IsLocked = isLocked;
+      LockHistory = lockHistory ?? [];
       RoleIds = roleIds ?? [];
       PrincipalProfileDto = principalProfileDto;
       AgentScopeGrants = agentScopeGrants ?? [];
@@ -187,7 +194,7 @@ public static partial class GetPrincipal
       PrincipalKind.Human,
       TrustTier.Keyed,
       isActive: true,
-      isQuarantined: false,
+      isLocked: false,
       roleIds: [RoleIds.MemberRoleId],
       principalProfileDto: new PrincipalProfileDto("Ada Lovelace", "ada@example.com", "en-US", "US", "system", notifications: true),
       agentScopeGrants: [],
