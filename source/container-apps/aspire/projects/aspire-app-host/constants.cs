@@ -37,6 +37,8 @@
 // Parameters:ingress-port (the template's ingressPort port generator rewrites it per generated
 // app), and dev open forwards / opens that same port on every target.
 // PasskeyRpHostParameterName adds an optional public passkey host. Empty means no extra host.
+// PasskeyRpIdParameterName selects a permanent RP ID for that site. PasskeyOriginsParameterName
+// lists its exact sign-in origins, whose subdomains also need HTTPS bindings on ACA.
 // On Azure Container Apps it also binds the subdomain and managed certificate on the public app.
 // Both ACA targets reject localhost and root domains.
 // PublishTargetConfigurationKey: publish target switch. Aspire assigns each compute resource to

@@ -5,16 +5,17 @@ Not deployed: a public name in front of `dev run` is the AppHost user secret
 `passkey-rp-host` is not read. The repository `readme.md` section "Put a public name in front of
 `dev run`" is the operator's page for it.
 
-Web-server's `WebAuthnOptions:AllowedRpIds` includes the public
-ingress host. The C# default is `localhost`, which covers compose and a kind port-forward. Azure
+Web-server uses `WebAuthnOptions:Sites` for explicit RP IDs and
+`WebAuthnOptions:AllowedRpIds` for legacy hosts. The C# default is `localhost`, which covers compose and a kind port-forward. Azure
 Container Apps adds `ingress.<environment domain>` (the Container Apps environment's domain
 output, not the ingress endpoint, so web-server and ingress do not cycle). An app without the yarp
 flag has no ingress; on Azure Container Apps web-server is the public app and adds
 `web-server.<environment domain>` instead. A custom domain is the
 optional AppHost parameter `passkey-rp-host` (a bare DNS name, no scheme or port). Set it in
 AppHost user secrets or `Parameters__passkey-rp-host`. `dev deploy` copies a user-secret value
-into the aspire environment. It is emitted only when it is set and is not `localhost`. A custom
-domain adds its own entry beside `localhost` and, on ACA, beside the ingress host. A value that
+into the aspire environment. It is emitted only when it is set and is not `localhost`. Without
+`passkey-rp-id`, a custom domain adds its own entry beside `localhost` and, on ACA,
+beside the ingress host. With it, the custom domain selects the configured site. A value that
 is not a bare DNS name refuses the deploy.
 
 Passkeys work over the plain-http localhost URLs `dev open` prints: with `WebAuthnOptions:AllowedOrigins` empty,
@@ -83,9 +84,12 @@ Leave those aliases out of the legacy AllowedRpIds list.
 ## Move a live app
 
 Keep the original RP ID, account store and sign-in service. Configure DNS and
-valid HTTPS for both addresses before switching traffic. The ACA parameter binds
-one custom domain. Maintain the previous binding separately, for example on an
-existing front end routing to the same service. Verify it still works after deploy.
+valid HTTPS for both addresses before switching traffic. On ACA, set up the CNAME and TXT records
+above for every sign-in subdomain in `passkey-origins`. The CLI checks each name
+and prepares a managed certificate for each. Bicep binds them all to the public
+app. Use subdomains pointing directly to that app for this deployment path.
+Keep `PASSKEY_RP_HOST`, `PASSKEY_RP_ID` and `PASSKEY_ORIGINS` set on every
+release. Dropping the settings can change the RP ID or remove the old binding.
 For Microsoft 365 update registered redirects and `Authentication:Entra:PublicOrigin`
 separately.
 
@@ -117,6 +121,9 @@ Keep the old domain registered and serving both sign-in and
 are in use. The app serves the file at the RP ID host. If a marketing site
 serves that host, publish this exact JSON there for the example above, with
 HTTP 200 and Content-Type `application/json`. Keep it synchronized with Origins.
+If a separate front end handles sign-in, it must publish the file itself at the
+RP ID and forward each ceremony with the original public Host header. The
+upstream must accept that name. Sending the Azure FQDN selects a different RP ID.
 
 ```json
 {"origins":["https://app.example.com","https://login.new-name.com"]}

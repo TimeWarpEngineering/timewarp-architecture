@@ -22,6 +22,10 @@ internal static class AcaHost
     return host;
   }
 
+  internal static string[] CustomHosts(string host, string origins) =>
+    [.. PasskeyDomain.Origins(host, origins).Select(origin => Parse(new Uri(origin).Host)!)
+      .Prepend(host).Distinct(StringComparer.OrdinalIgnoreCase)];
+
   internal static string CertificateName(string host) =>
     "managed-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(host)))[..24];
 }

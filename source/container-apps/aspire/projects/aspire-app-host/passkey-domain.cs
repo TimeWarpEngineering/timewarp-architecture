@@ -19,7 +19,10 @@ internal static class PasskeyDomain
   private static HashSet<string> LoadSuffixes()
   {
     using var streamReader = new StreamReader(typeof(PasskeyDomain).Assembly.GetManifestResourceStream("public_suffix_list.dat")!);
-    var suffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var suffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+      "azurecontainerapps.io", "*.azurecontainerapps.io", "cloudapp.azure.com", "*.cloudapp.azure.com"
+    };
     var idnMapping = new System.Globalization.IdnMapping();
     while (streamReader.ReadLine() is { } line)
     {
@@ -38,7 +41,6 @@ internal static class PasskeyDomain
     return dot > 0 && host.Length <= 253 && Uri.CheckHostName(host) == UriHostNameType.Dns
       && host.Split('.').All(label => label.Length is > 0 and <= 63 && label[0] != '-' && label[^1] != '-'
         && label.All(character => char.IsAsciiLetterOrDigit(character) || character == '-'))
-      && !host.Equals("azurecontainerapps.io", StringComparison.OrdinalIgnoreCase)
       && !Suffixes.Contains(host)
       && (!Suffixes.Contains("*" + host[dot..]) || Suffixes.Contains("!" + host));
   }

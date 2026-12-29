@@ -14,11 +14,16 @@ internal class Validate_Should
   public static Task Refuse_Suffixes_Ambiguous_Hosts_And_Uncovered_Moves()
   {
     var webAuthnOptionsValidator = new WebAuthnOptionsValidator();
-    foreach (string suffix in new[] { "com", "co.uk", "github.io", "azurecontainerapps.io", "a.ck" })
+    foreach (string suffix in new[] { "com", "co.uk", "github.io", "azurecontainerapps.io", "eastus.azurecontainerapps.io",
+      "cloudapp.azure.com", "eastus.cloudapp.azure.com", "a.ck" })
     {
       webAuthnOptionsValidator.Validate(new WebAuthnOptions { AllowedRpIds = [suffix] }).IsValid.ShouldBeFalse();
     }
 
+    webAuthnOptionsValidator.Validate(new WebAuthnOptions
+    {
+      AllowedRpIds = ["ingress.happy.eastus.azurecontainerapps.io", "happy.eastus.azurecontainerapps.io"]
+    }).IsValid.ShouldBeTrue();
     var webAuthnOptions = new WebAuthnOptions { Sites = [new() { Host = "new.test", RpId = "old.test" }] };
     webAuthnOptionsValidator.Validate(webAuthnOptions).IsValid.ShouldBeFalse();
     webAuthnOptions.Sites[0].Origins = "https://old.test,https://new.test";

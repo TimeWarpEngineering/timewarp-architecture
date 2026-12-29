@@ -191,8 +191,8 @@ internal static class WebServerResource
 
     if (hostParameterResourceBuilder is not null)
     {
-      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host!), publishValueAsDefault: true);
-      webServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder));
+      Action<ContainerApp> bindDomains = AcaDomains.Bind(hostParameterResourceBuilder);
+      webServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => bindDomains(containerApp));
     }
   }
 

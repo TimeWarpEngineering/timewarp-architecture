@@ -23,6 +23,10 @@
 // of appsettings.json. Explicit sites take precedence over their own legacy ID.
 // The ingress overwrites X-Forwarded-Host and the InteractiveServer self-call forwards
 // it. Either header can select only an operator-configured host.
+// Deriving the RP ID from an arbitrary Host would let a caller choose the trust boundary.
+// The localhost default remains in production because its loopback origin is local to the
+// browser and cannot be served by a remote site. Anonymous Start returns 200 or 400,
+// revealing allowed names. This is acceptable because the host names are public.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;

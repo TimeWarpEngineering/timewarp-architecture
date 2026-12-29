@@ -1,6 +1,6 @@
 #region Purpose
 // Selects the WebAuthn Relying Party for a ceremony from the request host, matched against
-// WebAuthnOptions.AllowedRpIds — the per-request RP-ID selection at the heart of task 104-031.
+// WebAuthnOptions.Sites and the legacy AllowedRpIds list.
 #endregion
 
 #region Design
