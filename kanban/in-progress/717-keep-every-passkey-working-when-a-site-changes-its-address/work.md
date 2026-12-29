@@ -47,6 +47,7 @@ rename must not cost that person the account.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8, M9
+- Round 3: Done
 ## Notes
 
 - Chose one site per RP ID. Each site lists exact origins and must include both its public host and a native address for browsers without related origin support. The first native origin supplies the fallback address. No credential, verification or database changes.
@@ -111,3 +112,10 @@ Operators can now keep a permanent passkey RP ID while changing a public host on
 - `./bin/dev lint-skills` passed 17 skills and two evaluation files with Vally 0.19.0.
 - `./bin/dev template-smoke` passed the default app and CLI builds, 15 standalone tests and 734 generated project tests.
 - `ganda repo audit --fix` passed 50 checks with zero failures. Four existing warnings cover build settings, gitignore scope, workflow settings and written paths.
+
+### Review disposition
+
+- Three rounds, roster `general`, last at effort 2. Round 3 reviewed fix pass 3 (`1ec0d5360`) at `8f25bfdfd`.
+- M1 through M9 are fixed. M10 is a new nit, recorded as wontfix. Final counts: 5 bugs, 2 suggestions and 2 nits fixed, 1 nit wontfix, 0 open.
+- M10: two Design regions say `dev deploy` copies "the passkey host and four Entra parameters" from user secrets. It also copies the RP ID and origins. The code and the operator guide are correct, so the comment does not hold the walk. Correct it the next time either file changes.
+- Disposition: `accepted-exceptions`. See `review/disposition.md` and `review/round-3/`.
