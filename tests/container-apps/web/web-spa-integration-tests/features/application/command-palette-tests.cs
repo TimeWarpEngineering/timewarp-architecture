@@ -46,7 +46,9 @@ internal partial class CommandPalette_Should_
     commandPaletteState.Roster.Where(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static commandPaletteRow => commandPaletteRow.Target)
       .ShouldBe(
         [
-          .. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url),
+          .. PageRegistry.All
+            .Where(static pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute)
+            .Select(static pageRegistryEntry => pageRegistryEntry.Url),
           .. DesignSystemParts.PageOrder.Select(static part => DesignSystemPartLookup.Url(part)),
         ],
         ignoreOrder: true);
@@ -210,7 +212,7 @@ internal partial class CommandPalette_Should_
     foreach (string denied in new[]
     {
       "/Counter", "/Chat", "/DesignSystem", "/Admin/Roles", "/Admin/Principals", "/Admin/Feedback", "/Admin/Authentication",
-      "/Admin/AI", "/Admin/Setup",
+      "/Admin/AI", "/Admin/Setup", "/admin/microsoft-365", MicrosoftAdministration.DirectoryRoute,
       "/AgentLinks", "/Feedback", "Feedback.ListMyFeedback", "Credentials.AddPasskey", "Credentials.AddExistingPasskey", "Credentials.LinkMicrosoft365",
       "Role.OpenNewRole",
     })
@@ -275,10 +277,25 @@ internal partial class CommandPalette_Should_
 
   [Input("microsoft")]
   [Input("Microsoft 365")]
-  [Input("link microsoft")]
-  public static async Task Rank_Link_Microsoft_365_First_For_Its_Authored_Label(string query)
+  public static async Task Rank_Microsoft_Setup_First_For_Administrators(string query)
   {
     using PaletteSpa paletteSpa = new(Everything);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(paletteSpa);
+    await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
+
+    await spaTestScope.Send(new CommandPaletteState.FilterActionSet.Action(query));
+
+    CommandPaletteState commandPaletteState = spaTestScope.Store.GetState<CommandPaletteState>();
+    commandPaletteState.HighlightedCommandPaletteRow.ShouldNotBeNull().Target.ShouldBe("/admin/microsoft-365");
+    commandPaletteState.Matches.ShouldContain(static commandPaletteRow => commandPaletteRow.Target == "Credentials.LinkMicrosoft365");
+  }
+
+  [Input("microsoft", false)]
+  [Input("Microsoft 365", false)]
+  [Input("link microsoft", true)]
+  public static async Task Rank_Link_Microsoft_365_First_For_Its_Authored_Label(string query, bool canManageSettings)
+  {
+    using PaletteSpa paletteSpa = new(canManageSettings ? Everything : [.. Everything.Where(static permission => permission != PermissionIds.SettingsWrite)]);
     using SpaTestScope spaTestScope = SpaTestScope.Create(paletteSpa);
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
 

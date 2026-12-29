@@ -62,6 +62,7 @@ global using Microsoft.AspNetCore.DataProtection;
 global using Microsoft.AspNetCore.Http.Metadata;
 global using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 global using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
+global using TimeWarp.Architecture.Features.Admin.DirectorySync.Application;
 global using TimeWarp.Architecture.Features.Admin.Roles.Application;
 global using TimeWarp.Architecture.Features.AgentLinks.Application;
 global using TimeWarp.Architecture.Features.Feedback.Application;

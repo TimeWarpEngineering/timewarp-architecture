@@ -1,0 +1,18 @@
+/* Purpose: Let long identifiers wrap inside the narrow shell. */
+.twe-stack {
+  overflow-wrap: anywhere;
+}
+
+.actions { align-items: flex-start; }
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--twe-space-3);
+}
+dt { font-weight: 600; }
+dd { margin: 0; }
+@media (max-width: 40rem) {
+  dl { grid-template-columns: 1fr; gap: var(--twe-space-1); }
+  dd { margin-bottom: var(--twe-space-3); }
+}

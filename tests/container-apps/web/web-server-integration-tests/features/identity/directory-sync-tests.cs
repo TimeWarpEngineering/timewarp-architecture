@@ -27,9 +27,7 @@ internal class DirectorySync_Given_
       static Task<HttpResponseMessage> Reply(HttpStatusCode httpStatusCode, object data) =>
         Task.FromResult(new HttpResponseMessage(httpStatusCode) { Content = System.Net.Http.Json.JsonContent.Create(data) });
       if (httpRequestMessage.Method == HttpMethod.Post)
-      {
         return Reply(Expired ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, new { access_token = "fake" });
-      }
 
       httpRequestMessage.Headers.Authorization!.Parameter.ShouldBe("fake");
       if (Denied) return Reply(HttpStatusCode.Forbidden, new { });
@@ -164,7 +162,7 @@ internal class DirectorySync_Given_
     scenario.Graph.Count = 9;
     PrincipalId existingPrincipalId = await scenario.AddExistingAsync(scenario.Graph.Keys[7]);
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    DirectoryPage.Render(previewView, "token", scenario.Options.Value).ShouldContain("Existing account");
+    previewView.Rows!.SelectMany(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes).ShouldContain(difference => difference.Label == "Existing account");
     previewView.Rows!.Count.ShouldBe(9);
     scenario.Graph.Retries.ShouldBe(3);
     previewView.DirectorySnapshot.Profiles.ShouldBeEmpty();
@@ -188,11 +186,11 @@ internal class DirectorySync_Given_
     await scenario.InMemoryProfileStore.AddAsync(profile);
 
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    string html = DirectoryPage.Render(previewView, "token", scenario.Options.Value);
-    html.ShouldContain("Directory name · Mira Lane · Personal name kept");
-    html.ShouldContain("Directory email · mira@example.test · Personal email kept");
-    html.ShouldNotContain("My choice →");
-    html.ShouldNotContain("chosen@example.test →");
+    MicrosoftAdministration.Difference[] differences = previewView.Rows!.SelectMany(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes).ToArray();
+    differences.ShouldContain(difference => difference.Label == "Directory name" && difference.Note == "Mira Lane · Personal name kept");
+    differences.ShouldContain(difference => difference.Label == "Directory email" && difference.Note == "mira@example.test · Personal email kept");
+    differences.ShouldNotContain(difference => difference.Before == "My choice");
+    differences.ShouldNotContain(difference => difference.Before == "chosen@example.test");
 
     DirectorySnapshot directorySnapshot = (await scenario.ApplyAsync(previewView)).DirectorySnapshot;
     directorySnapshot.History.Single().Updated.Single().ShouldBe(principalId);
@@ -208,7 +206,7 @@ internal class DirectorySync_Given_
     PrincipalId ownerPrincipalId = await scenario.CreateAsync();
     scenario.Graph.Name = "Mira Stone";
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    DirectoryPage.Render(previewView, "token", scenario.Options.Value).ShouldContain("Mira Lane → Mira Stone");
+    previewView.Rows!.SelectMany(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes).ShouldContain(difference => difference.Before == "Mira Lane" && difference.After == "Mira Stone");
     scenario.Graph.Name = "Mira Hill";
     (await scenario.ApplyAsync(previewView)).DirectorySnapshot.History[0].Updated.ShouldBeEmpty();
     previewView = await scenario.PreviewAsync();
@@ -241,8 +239,7 @@ internal class DirectorySync_Given_
     await scenario.InMemoryPrincipalStore.AddCredentialAsync(Credential.Create(principalId, CredentialType.EntraAccount,
       EntraAccountHandle.Encode(foreign, scenario.Graph.Keys[1]), EntraIssuerMaterial.FromTenantId(foreign), EntraIdTokenClaims.ProviderLabel));
     scenario.Graph.Count = 2;
-    DirectorySync.View view = await scenario.PreviewAsync();
-    view.Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == scenario.Graph.Keys[1]).DirectoryChange.ShouldBe(DirectoryChange.New);
+    (await scenario.PreviewAsync()).Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == scenario.Graph.Keys[1]).DirectoryChange.ShouldBe(DirectoryChange.New);
     scenario.Graph.Count = 1;
     (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.Profiles.Values.Single().PrincipalId.ShouldBe(principalId);
     scenario.Graph.Name = "Updated Person";
@@ -384,11 +381,22 @@ internal class DirectorySync_Given_
   }
 
 #endif
+  private sealed class UnavailableProfiles : IProfileStore
+  {
+    public Task<IReadOnlyList<Profile>> FindManyAsync(IReadOnlyCollection<ProfileId> ids, CancellationToken cancellationToken = default) =>
+      throw new TimeoutException("Profile storage unavailable");
+
+    public Task<Profile?> FindAsync(ProfileId profileId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<IReadOnlyList<Profile>> SearchAsync(string term, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task AddAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+  }
+
   private sealed class Administrator : ICurrentPrincipalAccessor
   {
     internal PrincipalId PrincipalId { get; } = PrincipalId.New();
-    public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-      Task.FromResult<PrincipalId?>(PrincipalId);
+    public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) => Task.FromResult<PrincipalId?>(PrincipalId);
   }
 
   public static async Task Endpoint_Requires_Permission_Enabled_Sign_In_And_Antiforgery_And_Encodes_Names()
@@ -406,6 +414,8 @@ internal class DirectorySync_Given_
     serviceCollection.AddSingleton(scenario.Options);
     serviceCollection.AddSingleton<ISiteSettingsStore>(scenario.InMemorySiteSettingsStore);
     serviceCollection.AddSingleton(scenario.DirectoryStore);
+    serviceCollection.AddSingleton<IProfileStore, UnavailableProfiles>();
+    string? revision = null;
     Exception? failureException = null;
     serviceCollection.AddScoped(_ => failureException is null ? scenario.DirectorySync : throw failureException);
     serviceCollection.AddAntiforgery();
@@ -422,7 +432,16 @@ internal class DirectorySync_Given_
     webApplication.UseAuthentication();
     webApplication.MapGet("/session", (HttpContext httpContext) => httpContext.SignInAsync(IdentitySessionDefaults.Scheme,
       new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin")], IdentitySessionDefaults.Scheme))));
-    DirectoryPage.Map(webApplication);
+    webApplication.MapMethods("/directory", ["GET", "POST"], async (HttpContext httpContext) =>
+    {
+      DirectoryEndpoints directoryEndpoints = new(new HttpContextAccessor { HttpContext = httpContext });
+      OneOf<MicrosoftAdministration.DirectoryData, SharedProblemDetails> result = HttpMethods.IsGet(httpContext.Request.Method)
+        ? await directoryEndpoints.ReadAsync(httpContext.RequestAborted)
+        : revision is not null
+          ? await directoryEndpoints.ApplyAsync(httpContext.Request.Headers["RequestVerificationToken"].ToString(), revision, [scenario.Graph.Keys[0]], httpContext.RequestAborted)
+          : await directoryEndpoints.PreviewAsync(httpContext.Request.Headers["RequestVerificationToken"].ToString(), httpContext.RequestAborted);
+      return result.IsT0 ? Results.Json(result.AsT0) : Results.Json(result.AsT1, statusCode: result.AsT1.Status);
+    });
     await webApplication.StartAsync();
     using HttpClient httpClient = webApplication.GetTestClient();
     httpClient.BaseAddress = new Uri("https://example.test");
@@ -432,12 +451,11 @@ internal class DirectorySync_Given_
     string cookies = Cookies(sessionHttpResponseMessage);
     async Task<HttpResponseMessage> SendAsync(string? token = null)
     {
-      using HttpRequestMessage httpRequestMessage = new(token is null ? HttpMethod.Get : HttpMethod.Post, DirectoryPage.Route);
+      using HttpRequestMessage httpRequestMessage = new(token is null ? HttpMethod.Get : HttpMethod.Post, "/directory");
       httpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookies);
       if (token is not null)
       {
-        httpRequestMessage.Content = new FormUrlEncodedContent(new Dictionary<string, string>
-          { ["action"] = "preview", ["__RequestVerificationToken"] = token });
+        httpRequestMessage.Headers.TryAddWithoutValidation("RequestVerificationToken", token);
       }
 
       return await httpClient.SendAsync(httpRequestMessage);
@@ -450,10 +468,18 @@ internal class DirectorySync_Given_
     pageHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     cookies += "; " + Cookies(pageHttpResponseMessage);
     string html = await pageHttpResponseMessage.Content.ReadAsStringAsync();
-    string token = html.Split("name=\"__RequestVerificationToken\" value=\"")[1].Split('"')[0];
+    string token = JsonNode.Parse(html)!["token"]!.ToString();
     (await SendAsync("")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     using HttpResponseMessage previewHttpResponseMessage = await SendAsync(token);
-    (await previewHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("&lt;em&gt;Mira&lt;/em&gt;");
+    JsonNode.Parse(await previewHttpResponseMessage.Content.ReadAsStringAsync())!["rows"]![0]!["name"]!.ToString().ShouldBe("<em>Mira</em>");
+    revision = JsonNode.Parse(await previewHttpResponseMessage.Content.ReadAsStringAsync())!["revision"]!.ToString();
+    using HttpResponseMessage appliedHttpResponseMessage = await SendAsync(token);
+    appliedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    JsonNode appliedJsonNode = JsonNode.Parse(await appliedHttpResponseMessage.Content.ReadAsStringAsync())!;
+    appliedJsonNode["notice"]!.ToString().ShouldBe("Applied the reviewed selection.");
+    appliedJsonNode["history"]![0]!["administrator"]!.ToString().ShouldBe("Unknown administrator");
+    appliedJsonNode["history"]![0]!["created"]!.AsArray().Count.ShouldBe(1);
+    revision = null;
     failureException = new DirectoryBusyException();
     using HttpResponseMessage busyHttpResponseMessage = await SendAsync(token);
     busyHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);

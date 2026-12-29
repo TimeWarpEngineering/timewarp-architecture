@@ -57,6 +57,32 @@ internal sealed partial class SiteMapPage_Should_
 #endif
   }
 
+  public static async Task Show_Directory_Sync_When_Offered_After_First_Render()
+  {
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(userClaimsPrincipal: PrincipalWith([.. PermissionIds.All])).BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+    {
+      SiteMapPage? siteMapPage = null;
+      HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<CascadingAuthenticationState>(
+        ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+          ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
+          {
+            renderTreeBuilder.OpenComponent<SiteMapPage>(0);
+            renderTreeBuilder.AddComponentReferenceCapture(1, component => siteMapPage = (SiteMapPage)component);
+            renderTreeBuilder.CloseComponent();
+          })
+        }));
+      string[] Routes() => [.. ParseSiteMap(htmlRootComponent.ToHtmlString()).Entries.Select(static renderedEntry => renderedEntry.Route)];
+      Routes().ShouldNotContain(MicrosoftAdministration.DirectoryRoute);
+      SignInState signInState = serviceProvider.GetRequiredService<IStore>().GetState<SignInState>();
+      typeof(SignInState).GetProperty(nameof(SignInState.DirectorySyncAvailable))!.SetValue(signInState, true);
+      siteMapPage!.ReRender();
+      Routes().ShouldContain(MicrosoftAdministration.DirectoryRoute);
+    });
+  }
+
   public static async Task Render_Exact_NavigationDestinations_For_Plain_User()
   {
     ClaimsPrincipal plainUserClaimsPrincipal = PrincipalWith(PlainUserPermissions);

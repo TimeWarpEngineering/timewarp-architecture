@@ -74,6 +74,7 @@ global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Ai;
 global using TimeWarp.Architecture.Features.Admin.Principals;
 global using TimeWarp.Architecture.Features.Admin.Roles;
+global using TimeWarp.Architecture.Features.Admin.DirectorySync;
 global using TimeWarp.Architecture.Features.Admin.SiteSettings;
 global using TimeWarp.Architecture.Features.AgentChats;
 global using TimeWarp.Architecture.Features.AgentLinks;

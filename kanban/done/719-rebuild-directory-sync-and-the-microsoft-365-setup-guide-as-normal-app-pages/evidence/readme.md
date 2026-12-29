@@ -1,0 +1,25 @@
+- evidence/admin-directory-sync.png route /admin/directory-sync principal local passkey administrator look at manual read, consent and history
+- evidence/admin-directory-sync-dark.png route /admin/directory-sync principal local passkey administrator look at manual read, consent and history (dark)
+- evidence/admin-directory-sync-narrow.png route /admin/directory-sync principal local passkey administrator look at manual read, consent and history (390 px)
+- evidence/directory-preview.png route /admin/directory-sync principal local passkey administrator look at 321 synthetic people grouped with locks first
+- evidence/directory-preview-dark.png route /admin/directory-sync principal local passkey administrator look at 321 synthetic people grouped with locks first (dark)
+- evidence/directory-preview-narrow.png route /admin/directory-sync principal local passkey administrator look at 321 synthetic people grouped with locks first (390 px)
+- evidence/admin-authentication.png route /Admin/Authentication principal local passkey administrator look at separate links for registration and sync
+- evidence/admin-authentication-dark.png route /Admin/Authentication principal local passkey administrator look at separate links for registration and sync (dark)
+- evidence/admin-authentication-narrow.png route /Admin/Authentication principal local passkey administrator look at separate links for registration and sync (390 px)
+- evidence/admin-principals.png route /Admin/Principals principal local passkey administrator look at the reference shell, navigation and breadcrumb
+- evidence/admin-principals-dark.png route /Admin/Principals principal local passkey administrator look at the reference shell, navigation and breadcrumb (dark)
+- evidence/admin-principals-narrow.png route /Admin/Principals principal local passkey administrator look at the reference shell, navigation and breadcrumb (390 px)
+- evidence/admin-entra-provisioning.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the next step above labelled settings
+- evidence/admin-entra-provisioning-dark.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the next step above labelled settings (dark)
+- evidence/admin-entra-provisioning-narrow.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the next step above labelled settings (390 px)
+- evidence/admin-microsoft-365.png route /admin/microsoft-365 principal local passkey administrator look at the guide opened at the primary menu address
+- evidence/admin-entra-provisioning-guide-start.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the highlighted Microsoft 365 menu entry
+- evidence/admin-entra-provisioning-guide-plan.png route /admin/entra-provisioning?guide=plan principal local passkey administrator look at synthetic read authorization and Preview changes
+- evidence/authentication-page.png route /Admin/Authentication principal local passkey administrator look at Microsoft 365 administration links covers AuthenticationPage
+- evidence/entra-provisioning-link.png route /Admin/Authentication principal local passkey administrator look at setup guide entry point covers EntraProvisioningLink
+- evidence/nav-menu.png route /admin/directory-sync principal local passkey administrator look at the selected item and expanded Admin group covers NavMenu
+- evidence/directory-sync-page.png route /admin/directory-sync principal local passkey administrator look at the preview and UTC run time with administrator name covers DirectorySyncPage
+- evidence/microsoft-setup-page.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the approval prompt, proposed changes with No and Yes, and separate current settings covers MicrosoftSetupPage
+- evidence/microsoft-administration.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the browser protocol response after in-app navigation covers microsoft-administration
+- evidence/site-map-page.png route /SiteMap principal local passkey administrator look at Directory sync in Admin after a delayed sign-in methods response on refresh covers SiteMapPage

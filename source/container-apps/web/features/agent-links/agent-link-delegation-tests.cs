@@ -22,6 +22,8 @@
 // 6: a grant offers every delegable permission the human holds, so every contract whose policy
 // is a delegable permission id must list the agent scheme. The in-app assistant's contracts
 // (AgentChats) are out of scope by the task (the human's own tool) and are skipped by namespace.
+// Task 719 requires the three directory operations to check settings.write in a browser session only.
+// Assert both properties for each one and still require an agent-reachable settings.write operation.
 // The feedback permissions are expected reachable only under `postgres`: a generated app without
 // it has no feedback contracts (template.json excludes features/feedback), task 633.
 #endregion
@@ -223,10 +225,23 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static Task DelegablePolicy_Should_AcceptTheAgentScheme()
     {
+      HashSet<Type> browserOnly =
+      [
+        typeof(Admin.DirectorySync.ReadDirectory),
+        typeof(Admin.DirectorySync.PreviewDirectory),
+        typeof(Admin.DirectorySync.ApplyDirectory)
+      ];
       List<string> sessionOnly = [];
       HashSet<string> reachable = [with(StringComparer.Ordinal)];
       foreach ((Type contractType, string policy, string schemes) in PermissionContracts())
       {
+        if (browserOnly.Remove(contractType))
+        {
+          policy.ShouldBe(PermissionIds.SettingsWrite);
+          schemes.ShouldBe(AuthenticationSchemeNames.IdentitySession);
+          continue;
+        }
+
         if (!PermissionIds.All.Contains(policy) || !DelegationRules.IsDelegable(policy))
         {
           continue;
@@ -247,6 +262,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
         }
       }
 
+      browserOnly.ShouldBeEmpty("All three directory contracts must declare their authorization policy.");
       sessionOnly.ShouldBeEmpty(
         "A grant can list every delegable permission, so a contract whose policy is one must accept the agent scheme "
         + "(AuthenticationSchemeNames.SessionOrAgentToken).");

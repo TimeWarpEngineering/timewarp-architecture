@@ -1,0 +1,24 @@
+/* Purpose: Let long identifiers wrap inside the narrow shell. */
+.twe-stack {
+  overflow-wrap: anywhere;
+}
+
+.actions { align-items: flex-start; }
+p + .group, .group p + .person { margin-top: var(--twe-space-3); }
+.group {
+  padding-block: var(--twe-space-3);
+  border-top: 1px solid var(--twe-rule);
+}
+.group summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: var(--twe-space-2);
+}
+.person {
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--twe-space-2);
+  padding-block: var(--twe-space-3);
+  border-top: 1px solid var(--twe-rule);
+}

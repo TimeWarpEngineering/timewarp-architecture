@@ -34,6 +34,15 @@ public static class NavigationMatch
     return NavLinkMatch.All;
   }
 
+  public static string Destination(PageRegistryEntry pageRegistryEntry, string relativePath)
+  {
+    ArgumentNullException.ThrowIfNull(pageRegistryEntry);
+    ArgumentNullException.ThrowIfNull(relativePath);
+    string path = Normalize(relativePath);
+    return pageRegistryEntry.RouteTemplates.Skip(1).Any(template => path.Equals(Normalize(template), StringComparison.OrdinalIgnoreCase))
+      ? "/" + relativePath.TrimStart('/') : pageRegistryEntry.Url;
+  }
+
   public static bool ContainsChildPath(IEnumerable<PageRegistryEntry> entries, string relativePath)
   {
     ArgumentNullException.ThrowIfNull(entries);
@@ -47,7 +56,8 @@ public static class NavigationMatch
         continue;
       }
 
-      if (path.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase))
+      if (path.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase) ||
+          pageRegistryEntry.RouteTemplates.Skip(1).Any(template => path.Equals(Normalize(template), StringComparison.OrdinalIgnoreCase)))
       {
         return true;
       }

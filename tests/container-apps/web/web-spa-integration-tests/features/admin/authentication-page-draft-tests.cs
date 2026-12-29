@@ -310,7 +310,7 @@ internal partial class AuthenticationDraft_Should_
       string html = await RenderAsync(spaTestScope);
       bool on = wired && enabled;
       bool specific = on && entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted;
-      html.Contains("OpenEntraGuide", StringComparison.Ordinal).ShouldBe(!wired);
+      html.ShouldContain("OpenEntraGuide");
       html.Contains("Offer Microsoft 365 sign-in", StringComparison.Ordinal).ShouldBe(wired);
       html.Contains("Let new people", StringComparison.Ordinal).ShouldBe(on);
       html.Contains("TenantAcceptanceMode\"", StringComparison.Ordinal).ShouldBe(on);

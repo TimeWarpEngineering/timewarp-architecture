@@ -100,6 +100,13 @@ wiring. Rediscover to check directory state, then verify an actual sign-in.
 
 ## Browser guide
 
+Admin → Microsoft 365 sign-in opens the guide in the app shell. Only authorizing
+discovery or an approved write takes you to Microsoft. The server handles the
+form post and returns you to the preview or apply step. The JSON protocol at
+`/admin/entra-provisioning` without a guide query remains available.
+Admin → Directory sync appears when the home directory is configured and sign-in
+is offered. Review the lock group first and apply only the selected changes.
+
 Open **Set up or upgrade Microsoft 365 sign-in** from Admin Setup or Admin
 Authentication. Both open `/admin/entra-provisioning?guide=start`. In Authentication,
 save Restricted mode and the intended tenants before discovery. Review the
@@ -192,7 +199,7 @@ edits. Credential matching uses only the home tenant and object ID. Role
 assignment remains with the app.
 
 To customize eligibility register an `IDirectoryInclusion` implementation in
-the web server before `DirectoryPage.Register`. Return null from `SkipReason`
+the web server before `DirectoryEndpoints.Register`. Return null from `SkipReason`
 for an included person and a short administrator-facing reason otherwise.
 Review a fresh preview after changing this rule.
 The latest 50 run summaries retain UTC timestamps, counts, administrator and affected account
