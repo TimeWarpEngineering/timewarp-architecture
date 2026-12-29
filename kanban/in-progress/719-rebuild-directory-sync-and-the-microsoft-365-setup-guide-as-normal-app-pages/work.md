@@ -7,6 +7,8 @@ Task 719 implementation, 2026-12-29.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:15:06Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:27:40Z
 - Conflict: verify found origin/master (8dca54e66) conflicting in source/Directory.Build.props, source/container-apps/web/projects/web-server/web-server-open-api-excluded-routes.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-29T16:15:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 26fd3b25-396e-4e88-927d-3daeeaa30c99, max-turns 200, artifacts verdict.json — 2026-12-29T16:33:43Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T16:57:03Z
 
 ## Goal (implementer restatement)
 
@@ -144,6 +146,33 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - `./bin/dev check-version` passed for beta.51 against published beta.50.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and the live task 674 kanban-landed notice).
 
+#### Review round 1 fixes
+
+- M1. TWA0059 follows conversions before testing the content type. Both typed and indexed response headers have regression cases.
+- M2 and M6. The guide uses a typed next action, an explicit reconciliation flag and one step URL mapping. The render test caught a double-encoded ampersand in the challenge URL. The form now builds its query from the shared guide URL.
+- M3 and M8. History batches distinct administrator IDs into one profile read. A failed lookup logs a warning and shows Unknown administrator while preserving the committed result. Removed the unused failure flag and message.
+- M4, M5, M9 and M10. Action buttons fit their labels, preview rows align, groups have a stable order after locks and history uses UTC. Authentication places both links inside Microsoft 365.
+- M7. Navigation checks the current offer for the menu, site map, palette and agent. The menu applies the shared filter when it renders so changes after sign-in or a settings save take effect.
+- `DOTNET_PROCESSOR_COUNT=6 ./bin/dev build` passed with zero warnings and zero errors after correcting analyzer diagnostics and the form URL.
+- `TIMEWARP_TEST_PORT_BASE=38400 DOTNET_PROCESSOR_COUNT=6 ./bin/dev test <files> --max-parallel 1` ran the six project test files together. None has a standalone JARIBU_MULTI guard. The navigation fixture and global imports compile with the SPA test project.
+- `tests/analyzers/timewarp-architecture-analyzers-tests/server-html-analyzer-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs` passed, including a profile timeout after apply.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed, including the refused browser challenge redirect.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs` passed on a targeted rerun after fixing the challenge URL. Covers discovery, approval, apply, recovery, mixed preview ordering and UTC history.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` passed for configured and unconfigured administrators.
+- `tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed.
+- Smoke with Playwright CLI against the Development Release web server at https://localhost:51729 using the local virtual administrator passkey. Expect natural button widths, room above preview dividers and UTC history. Retook all 24 linked screenshots, including the 321-person preview in light, dark and 390 px views. Verified 24 distinct PNGs with one index entry and a results link each. The intercepted apply sent 60 selected keys and excluded the unticked lock. Invalid tokens returned 400 and a stale preview returned the recovery notice. No live Graph writes.
+
+- With a synthetic approval and expired response, the browser posted confirm, the approved revision and the antiforgery token to `?guide=start&challenge=true` and followed the simulated redirect to `?guide=expired`. A disabled provisioning client shows its setup instruction there.
+
+- `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and the live task 674 kanban-landed notice).
+
+### Review disposition
+
+- Round 1 at 92d3d206d, effort 3, roster `general`. Result: fix pass needed, 10 open findings (3 bugs, 4 suggestions, 3 nits), none fixed or wontfix yet. Findings: `review/round-1/`.
+- The restatement matches the task and the 2026-12-29 send-back. No misread.
+- One targeted check outside the worktree ran the built `ServerHtmlAnalyzer` on a four-line sample. It reported `Response.ContentType` and `Results.Content`, and missed `Response.Headers.ContentType` and `Response.Headers["Content-Type"]` (M1). No build, test run or audit was run by the reviewer.
+
 ### Browser evidence
 
 - `/admin/directory-sync` [admin-directory-sync](evidence/admin-directory-sync.png) [dark](evidence/admin-directory-sync-dark.png) [390 px](evidence/admin-directory-sync-narrow.png)
@@ -160,3 +189,7 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - `/admin/directory-sync` [directory-sync-page](evidence/directory-sync-page.png)
 - `/admin/entra-provisioning?guide=start` [microsoft-setup-page](evidence/microsoft-setup-page.png)
 - `/admin/entra-provisioning?guide=start` [microsoft-administration](evidence/microsoft-administration.png)
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
