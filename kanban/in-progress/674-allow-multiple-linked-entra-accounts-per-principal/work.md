@@ -1,4 +1,5 @@
 ## Session
+- 2026-12-30 resumed PR #928 after task 719 merged.
 - Fix pass 4 addresses the stale Entra challenge 401 expectation in CI run 52572788162.
 - Fix pass 3 addresses round 2 M8–M12 and repeats the generated app smoke.
 - Fix pass 2 addresses round 1 M1–M7, including a reloadable Settings confirmation, browser refusals, proof checks, account labels and evidence.
@@ -8,6 +9,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T16:19:27Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:13:36Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:44:39Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T18:27:20Z
 
 ## Goal (implementer restatement)
 Let one person explicitly link more than one Microsoft 365 account to the same Architecture principal, including distinct accounts from one tenant and accounts from different accepted tenants. Each active account can sign in to the same principal with the same application roles and permissions. The Entra account is a sign-in credential. Architecture continues to own authorization and the local profile.
@@ -23,6 +25,17 @@ Let one person explicitly link more than one Microsoft 365 account to the same A
 - Task 719 is running in another worktree. It rebuilds the Directory sync page and the Microsoft 365 setup guide and touches `NavMenu.razor`, `AuthenticationPage.razor`, `SignInState` and the entra-provisioning endpoints. Stay out of those unless this card needs them.
 - Directory sync matches people by the linked tenant and object ID. Check that a principal with two linked accounts, one of them in the home organization, is still matched, updated and locked correctly, and that an account from another organization is never treated as a home directory person.
 - Screenshots: save one for each changed page or component under the name the evidence rule gives, one readme line per file, plain names in a `covers` clause without file extensions.
+
+Merge origin/master into the task branch and resolve. One file conflicts, `web-server-open-api-excluded-routes.cs`:
+- keep master's version of the list (719 removed the two `DirectoryPage.Route` entries and changed the two provisioning entries to `MicrosoftAdministration.ProtocolPath`);
+- add this task's one new line for `ConfirmEntraMergeEndpoint.RoutePath`.
+
+Then check what a clean text merge does not show:
+- 719 replaced `DirectoryPage` by the feature slice `features/admin/directory-sync` and changed `directory-sync-tests.cs`. Make sure this task's rule still holds there: a person with two linked accounts is matched by the home organization's account, and an account of another organization is never treated as a home directory person.
+- 719 added TWA0059, which rejects HTML written in server code. The build has to pass with it.
+- `Directory.Build.props` changed on both sides. Keep one version that is not released yet.
+
+Run the build, the tests this task touches, the directory sync tests and the template smoke again. Change nothing else.
 
 ## Review
 
@@ -137,3 +150,29 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
   - `open-api-operation-security-tests.cs` passed 7/7. Expect empty challenge security and a credential on every operation documenting 401.
   - `open-api-anonymous-intent-tests.cs` passed 6/6. Expect a 302 describing Settings, a 403 for disabled sign-in and no 401.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings covering build settings, gitignore scope, workflow settings and written paths.
+
+#### 2026-12-30 integration with task 719
+
+Smoke by linking an account from each accepted organization as above, then preview and apply a home directory update followed by a departure. Expect only the home tenant and object ID pair to match, update and lock the principal. A foreign credential with the same object ID as a home directory entry leaves that entry new.
+
+- Kept master's OpenAPI exclusions and added the confirmation POST. Preserved the directory endpoint tests and the home-handle regression. The Settings UI and its evidence are unchanged by this resolution.
+- `./bin/dev build` passed with 0 warnings and 0 errors including TWA0059 after compacting the merged 503-line directory test file to satisfy TWA0038.
+- `TIMEWARP_TEST_PORT_BASE=33500 ./bin/dev test <files below>` passed all 16 selections in one invocation. The CLI ran files without a standalone guard through their project class filters. The two supporting fixtures declare no tests.
+- `source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed (standalone).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/add-existing-passkey-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/credential-availability-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-link-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-last-used-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-link-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-authentication-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-settings-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/open-api-anonymous-intent-tests.cs` passed (project).
+- `tests/container-apps/web/web-server-integration-tests/open-api-operation-security-tests.cs` passed (project).
+- `tests/container-apps/web/web-spa-integration-tests/features/identity/credential-availability-tests.cs` passed (project).
+- `tests/container-apps/web/web-spa-integration-tests/features/identity/credential-list-render-tests.cs` passed (project).
+- `tests/container-apps/web/web-spa-integration-tests/features/identity/credential-row-presenter-tests.cs` passed (project).
+- `./bin/dev check-version` passed. Source 2.0.0-beta.51 is one increment ahead of NuGet 2.0.0-beta.50.
+- `DOTNET_PROCESSOR_COUNT=8 ./bin/dev template-smoke` passed the default app build, generated CLI, standalone tests and Jaribu suites.
+- `ganda repo audit --fix` passed with 50 checks, 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths). No fixes were written.
