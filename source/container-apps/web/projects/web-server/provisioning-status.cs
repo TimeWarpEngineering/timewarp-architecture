@@ -49,17 +49,18 @@ internal static class ProvisioningStatus
       _ when !restricted => "Save Restricted mode and the intended tenants in Authentication first.",
       _ => null
     };
-    string? action = instruction is not null ? null : step switch
+    GuideAction guideAction = instruction is not null ? GuideAction.None : step switch
     {
-      "plan" => "plan",
-      "apply" when plan?.CanApply == true => "apply",
-      _ when plan?.CanApply == true => "confirm",
-      _ => "discover"
+      "plan" => GuideAction.Plan,
+      "apply" when plan?.CanApply == true => GuideAction.Apply,
+      _ when plan?.CanApply == true => GuideAction.Confirm,
+      _ => GuideAction.Discover
     };
     return Results.Json(new MicrosoftAdministration.GuideData(token, status,
       entraAuthenticationOptions.IsWired ? Identifier(entraAuthenticationOptions.ClientId) : "Not wired", Source("ClientId"),
       entraAuthenticationOptions.IsWired ? authority : "Inactive", Source("TenantId"), home,
-      siteSettings?.EntraTenantAcceptanceMode.ToString(), tenants, message, instruction, action,
+      siteSettings?.EntraTenantAcceptanceMode.ToString(), tenants, message, instruction, guideAction,
+      status == "Issuing password" && plan?.CanApply != true,
       plan is null ? null : new(plan.Action, plan.Client, plan.Audience, plan.Callback, plan.Operation,
         plan.CreatePrincipal, plan.AddPassword, plan.Revision, plan.CanApply)));
   }

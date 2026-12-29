@@ -31,8 +31,16 @@ public sealed class ServerHtmlAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    bool IsHtml(IOperation valueOperation) => valueOperation.ConstantValue is { HasValue: true, Value: string media } &&
-      media.Split(';')[0].Trim().Equals("text/html", System.StringComparison.OrdinalIgnoreCase);
+    static bool IsHtml(IOperation valueOperation)
+    {
+      while (valueOperation is IConversionOperation conversionOperation)
+      {
+        valueOperation = conversionOperation.Operand;
+      }
+
+      return valueOperation.ConstantValue is { HasValue: true, Value: string media } &&
+        media.Split(';')[0].Trim().Equals("text/html", System.StringComparison.OrdinalIgnoreCase);
+    }
 
     bool report = operation switch
     {

@@ -4,6 +4,16 @@
 
 namespace TimeWarp.Architecture.Features;
 
+[JsonConverter(typeof(JsonStringEnumConverter<GuideAction>))]
+public enum GuideAction
+{
+  [JsonStringEnumMemberName("none")] None,
+  [JsonStringEnumMemberName("discover")] Discover,
+  [JsonStringEnumMemberName("confirm")] Confirm,
+  [JsonStringEnumMemberName("plan")] Plan,
+  [JsonStringEnumMemberName("apply")] Apply
+}
+
 public enum DirectoryChange { New, Changed, Lock, Unlock, Skipped }
 
 public static class MicrosoftAdministration
@@ -22,12 +32,12 @@ public static class MicrosoftAdministration
     string[] Updated, string[] Locked, string[] Unlocked, int Skipped, int Refused);
 
   public sealed record DirectoryData(string Token, Uri ConsentUri, string? Notice, string? Revision,
-    bool Failed, Row[]? Rows, Run[] History);
+    Row[]? Rows, Run[] History);
 
   public sealed record Plan(string Action, string? Client, string Audience, string Callback,
     string Operation, bool CreatePrincipal, bool AddPassword, string Revision, bool CanApply);
 
   public sealed record GuideData(string Token, string? Status, string Client, string ClientSource,
     string Authority, string AuthoritySource, string Home, string? Mode, string Tenants,
-    string Message, string? Instruction, string? Action, Plan? Plan);
+    string Message, string? Instruction, [property: JsonPropertyName("action")] GuideAction GuideAction, bool RequiresReconciliation, Plan? Plan);
 }

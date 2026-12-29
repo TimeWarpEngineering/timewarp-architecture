@@ -3,7 +3,8 @@
   overflow-wrap: anywhere;
 }
 
-.twe-stack > .twe-stack { align-items: flex-start; }
+.actions { align-items: flex-start; }
+p + .group, .group p + .person { margin-top: var(--twe-space-3); }
 .group {
   padding-block: var(--twe-space-3);
   border-top: 1px solid var(--twe-rule);
@@ -15,6 +16,7 @@
 }
 .person {
   display: grid;
+  align-items: center;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--twe-space-2);
   padding-block: var(--twe-space-3);

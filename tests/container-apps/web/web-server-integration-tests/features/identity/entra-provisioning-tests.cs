@@ -380,6 +380,13 @@ internal class EntraProvisioning_Given_
         html.ShouldNotContain("synthetic");
         string approved = Revision(html);
         if (!create) html.ShouldContain("Application configuration");
+        using HttpResponseMessage refusedHttpResponseMessage = await SendAsync(
+          MicrosoftAdministration.GuideUrl + "start&challenge=true", $"{session}; {antiforgery}", new()
+          {
+            ["action"] = "confirm", ["revision"] = "stale", ["__RequestVerificationToken"] = token
+          });
+        refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        refusedHttpResponseMessage.Headers.Location!.ToString().ShouldBe(MicrosoftAdministration.GuideUrl + "expired");
         string stale = await GrantAsync(write, approved);
         await SavePolicyAsync(EntraTenantAcceptanceMode.Restricted);
         (await (await PostAsync("confirm", revision: approved)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
@@ -402,6 +409,7 @@ internal class EntraProvisioning_Given_
         {
           string blocked = await PreviewAsync();
           blocked.ShouldContain("Issuing password");
+          JsonNode.Parse(blocked)!["requiresReconciliation"]!.GetValue<bool>().ShouldBeTrue();
           blocked.ShouldNotContain("\"confirm\"");
           webApplicationBuilder.Configuration["EntraProvisioning:ReconciledOperation"] = directoryHandler.PasswordName;
           (await PreviewAsync()).ShouldNotContain("\"confirm\"");

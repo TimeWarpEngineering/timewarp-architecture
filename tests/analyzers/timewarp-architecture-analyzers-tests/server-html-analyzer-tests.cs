@@ -16,6 +16,15 @@ internal class Server_Html_Given_
       ReferenceAssemblies = ReferenceAssemblies.Net.Net80
     };
     csharpAnalyzerTest.TestState.Sources.Add(("web-server/Endpoint.cs", """
+      struct StringValues
+      {
+        public static implicit operator StringValues(string value) => default;
+      }
+      class Headers
+      {
+        public StringValues ContentType { get; set; }
+        public StringValues this[string key] { set { } }
+      }
       class Results
       {
         string ContentType { get; set; }
@@ -25,6 +34,10 @@ internal class Server_Html_Given_
           const string html = "text/html; charset=utf-8";
           Content({|TWA0059:html|});
           {|TWA0059:ContentType = "TEXT/HTML"|};
+          Headers headers = new Headers();
+          {|TWA0059:headers.ContentType = html|};
+          {|TWA0059:headers["Content-Type"] = "text/html"|};
+          headers["Content-Type"] = "application/json";
           string document = {|TWA0059:"<!DOCTYPE html>"|};
           string page = $"{|TWA0059:<html lang='en'>|}{name}</html>";
           Content("application/json");

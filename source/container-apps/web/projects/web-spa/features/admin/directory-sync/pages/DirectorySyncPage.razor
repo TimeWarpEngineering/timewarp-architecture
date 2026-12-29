@@ -39,7 +39,7 @@
     else
     {
       <Section Title="Read people">
-        <div class="twe-stack">
+        <div class="twe-stack actions">
         <p>Preview changes before applying them. Free licences count.</p>
         <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
         <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
@@ -50,7 +50,7 @@
       {
         <Section Title="Preview">
           <p>Only ticked changes will be applied. Unticked new accounts and locks stay unticked after Apply.</p>
-          @foreach (var group in rows.GroupBy(row => row.DirectoryChange).OrderBy(group => group.Key != DirectoryChange.Lock))
+          @foreach (var group in rows.GroupBy(row => row.DirectoryChange).OrderBy(group => group.Key != DirectoryChange.Lock).ThenBy(group => group.Key))
           {
             <details class="group" open="@(group.Key == DirectoryChange.Lock)">
               <summary>@Heading(group.Key) · @group.Count()</summary>
@@ -85,18 +85,14 @@
         </Section>
       }
       <Section Title="Run history">
-        @if (data.Failed)
-        {
-          <p>History unavailable.</p>
-        }
-        else if (data.History.Length == 0)
+        @if (data.History.Length == 0)
         {
           <p>No runs yet.</p>
         }
         @foreach (var run in data.History)
         {
           <article>
-            <strong>@run.At.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture) · @run.Administrator</strong>
+            <strong>@run.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture) · @run.Administrator</strong>
             <p>@run.Created.Length created · @run.Updated.Length updated · @run.Skipped skipped · @run.Locked.Length locked · @run.Unlocked.Length unlocked · @run.Refused refused</p>
             <details>
               <summary>Account IDs</summary>

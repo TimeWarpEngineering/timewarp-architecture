@@ -33,5 +33,5 @@ public static partial class ApplyDirectory
   public sealed record Response(MicrosoftAdministration.DirectoryData DirectoryData);
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    _ => new Response(new("mock", new Uri("https://portal.azure.com/"), "Directory sync is offline.", null, false, null, []));
+    _ => new Response(new("mock", new Uri("https://portal.azure.com/"), "Directory sync is offline.", null, null, []));
 }

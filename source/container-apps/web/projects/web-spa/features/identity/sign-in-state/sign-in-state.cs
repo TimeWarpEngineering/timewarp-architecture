@@ -47,9 +47,6 @@ public sealed partial class SignInState : State<SignInState>
 
   public bool DirectorySyncAvailable { get; private set; }
 
-  public bool IsRouteAvailable(string route) =>
-    DirectorySyncAvailable || !string.Equals(route, MicrosoftAdministration.DirectoryRoute, StringComparison.OrdinalIgnoreCase);
-
   public bool OfferedMethodsFailed { get; private set; }
 
   public PasskeyAudience PasskeyAudience { get; private set; }

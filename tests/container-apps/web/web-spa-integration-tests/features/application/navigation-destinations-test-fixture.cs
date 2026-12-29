@@ -26,7 +26,7 @@ internal partial class Destinations_Should_
     return next < 0 ? markdown[start..] : markdown[start..next];
   }
 
-  private static async Task<string[]> AssertSameDestinationsAsync(string[]? permissions, string because)
+  private static async Task<string[]> AssertSameDestinationsAsync(string[]? permissions, string because, bool directoryAvailable = false)
   {
     using DestinationSpa destinationSpa = new(permissions);
     using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
@@ -35,6 +35,10 @@ internal partial class Destinations_Should_
     IActionCatalog actionCatalog = serviceProvider.GetRequiredService<IActionCatalog>();
     ClaimsPrincipal userClaimsPrincipal = destinationSpa.UserClaimsPrincipal;
     bool signedIn = permissions is not null;
+    if (directoryAvailable)
+    {
+      typeof(SignInState).GetProperty(nameof(SignInState.DirectorySyncAvailable))!.SetValue(spaTestScope.Store.GetState<SignInState>(), true);
+    }
 
     string[] destinations = [.. (await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService)).Select(static pageRegistryEntry => pageRegistryEntry.Url)];
     destinations.ShouldContain("/", because);
@@ -379,6 +383,7 @@ internal partial class Destinations_Should_
       serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
       serviceCollection.AddTimeWarpStatePersistence();
       serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<IAuthorizationHandler, DirectoryAvailabilityHandler>();
       serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
       serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
       serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();

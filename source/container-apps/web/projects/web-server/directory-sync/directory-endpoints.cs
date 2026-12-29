@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-internal sealed class DirectoryEndpoints(IHttpContextAccessor httpContextAccessor) : IDirectoryOperations
+internal sealed partial class DirectoryEndpoints(IHttpContextAccessor httpContextAccessor) : IDirectoryOperations
 {
   internal static void Register(IServiceCollection serviceCollection)
   {
@@ -69,16 +69,6 @@ internal sealed class DirectoryEndpoints(IHttpContextAccessor httpContextAccesso
       {
         view = new(await serviceProvider.GetRequiredService<DirectoryStore>().ReadAsync(cancellationToken));
       }
-
-      foreach (DirectoryRun directoryRun in view.DirectorySnapshot.History)
-      {
-        Profile? profile = await serviceProvider.GetRequiredService<IProfileStore>()
-          .FindAsync(ProfileId.From(directoryRun.ActorPrincipalId.Value), cancellationToken);
-        static string[] Ids(PrincipalId[] accounts) => accounts.Select(principalId => principalId.Value.ToString()).ToArray();
-        history.Add(new(directoryRun.At, profile?.DisplayName ?? profile?.Email ?? "Unknown administrator",
-          directoryRun.ActorPrincipalId.Value.ToString(), Ids(directoryRun.Created), Ids(directoryRun.Updated), Ids(directoryRun.Locked), Ids(directoryRun.Unlocked),
-          directoryRun.Skipped, directoryRun.Refused));
-      }
     }
     catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
     {
@@ -92,10 +82,37 @@ internal sealed class DirectoryEndpoints(IHttpContextAccessor httpContextAccesso
       };
     }
 
+    Dictionary<ProfileId, Profile> administrators = [];
+    ProfileId[] actors = view.DirectorySnapshot.History.Select(directoryRun => ProfileId.From(directoryRun.ActorPrincipalId.Value)).Distinct().ToArray();
+    if (actors.Length > 0)
+    {
+      try
+      {
+        IReadOnlyList<Profile> profiles = await serviceProvider.GetRequiredService<IProfileStore>().FindManyAsync(actors, cancellationToken);
+        administrators = profiles.ToDictionary(profile => profile.Id);
+      }
+      catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+      {
+        LogHistoryLookupFailure(serviceProvider.GetRequiredService<ILogger<DirectoryEndpoints>>(), exception.GetBaseException().GetType().Name);
+      }
+    }
+
+    foreach (DirectoryRun directoryRun in view.DirectorySnapshot.History)
+    {
+      administrators.TryGetValue(ProfileId.From(directoryRun.ActorPrincipalId.Value), out Profile? profile);
+      static string[] Ids(PrincipalId[] accounts) => accounts.Select(principalId => principalId.Value.ToString()).ToArray();
+      history.Add(new(directoryRun.At, profile?.DisplayName ?? profile?.Email ?? "Unknown administrator",
+        directoryRun.ActorPrincipalId.Value.ToString(), Ids(directoryRun.Created), Ids(directoryRun.Updated), Ids(directoryRun.Locked), Ids(directoryRun.Unlocked),
+        directoryRun.Skipped, directoryRun.Refused));
+    }
+
     string consent = $"https://portal.azure.com/{entraAuthenticationOptions.HomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{Uri.EscapeDataString(entraAuthenticationOptions.ClientId)}";
     return new MicrosoftAdministration.DirectoryData(antiforgery.GetAndStoreTokens(httpContext).RequestToken!,
-      new Uri(consent), view.Notice, view.Revision, view.Failed, view.Rows?.Select(Project).ToArray(), history.ToArray());
+      new Uri(consent), view.Notice, view.Revision, view.Rows?.Select(Project).ToArray(), history.ToArray());
   }
+
+  [LoggerMessage(Level = LogLevel.Warning, Message = "Directory history administrator lookup failed with {FailureType}")]
+  private static partial void LogHistoryLookupFailure(ILogger logger, string failureType);
 
   internal static MicrosoftAdministration.Row Project(DirectoryRow directoryRow)
   {

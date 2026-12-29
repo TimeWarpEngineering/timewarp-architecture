@@ -10,6 +10,15 @@
 namespace TimeWarp.Architecture.Features.Admin.SiteSettings;
 
 public enum GuideStep { Start, Plan, Apply, AuthorizationFailed, Denied, Forbidden, Failed, Expired, Cancelled, Result }
+internal static class GuideSteps
+{
+  internal static string UrlValue(GuideStep guideStep) =>
+    guideStep == GuideStep.AuthorizationFailed ? "authorization-failed" : guideStep.ToString().ToLowerInvariant();
+
+  internal static GuideStep Parse(string? value) => Enum.GetValues<GuideStep>()
+    .FirstOrDefault(guideStep => string.Equals(UrlValue(guideStep), value, StringComparison.OrdinalIgnoreCase));
+}
+
 public enum GuideOperation { Load, Plan, Apply, Cancel }
 
 [StateAccess]
@@ -50,7 +59,7 @@ public sealed partial class MicrosoftState : State<MicrosoftState>
         {
           await using IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>(
             "import", cancellationToken, "./js/features/microsoft-administration.js");
-          string step = action.GuideStep == GuideStep.AuthorizationFailed ? "authorization-failed" : action.GuideStep.ToString().ToLowerInvariant();
+          string step = GuideSteps.UrlValue(action.GuideStep);
           MicrosoftState.GuideData = await moduleJSObjectReference.InvokeAsync<MicrosoftAdministration.GuideData>(
             "request", cancellationToken, MicrosoftAdministration.ProtocolPath + "?guide=" + step,
             action.GuideOperation == GuideOperation.Load ? "" : action.GuideOperation.ToString().ToLowerInvariant(), guideData?.Token ?? "");

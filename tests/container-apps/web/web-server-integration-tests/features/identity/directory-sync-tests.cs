@@ -365,6 +365,18 @@ internal class DirectorySync_Given_
   }
 
 #endif
+  private sealed class UnavailableProfiles : IProfileStore
+  {
+    public Task<IReadOnlyList<Profile>> FindManyAsync(IReadOnlyCollection<ProfileId> ids, CancellationToken cancellationToken = default) =>
+      throw new TimeoutException("Profile storage unavailable");
+
+    public Task<Profile?> FindAsync(ProfileId profileId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<IReadOnlyList<Profile>> SearchAsync(string term, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task AddAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+  }
+
   private sealed class Administrator : ICurrentPrincipalAccessor
   {
     internal PrincipalId PrincipalId { get; } = PrincipalId.New();
@@ -387,6 +399,8 @@ internal class DirectorySync_Given_
     serviceCollection.AddSingleton(scenario.Options);
     serviceCollection.AddSingleton<ISiteSettingsStore>(scenario.InMemorySiteSettingsStore);
     serviceCollection.AddSingleton(scenario.DirectoryStore);
+    serviceCollection.AddSingleton<IProfileStore, UnavailableProfiles>();
+    string? revision = null;
     Exception? failureException = null;
     serviceCollection.AddScoped(_ => failureException is null ? scenario.DirectorySync : throw failureException);
     serviceCollection.AddAntiforgery();
@@ -408,7 +422,9 @@ internal class DirectorySync_Given_
       DirectoryEndpoints directoryEndpoints = new(new HttpContextAccessor { HttpContext = httpContext });
       OneOf<MicrosoftAdministration.DirectoryData, SharedProblemDetails> result = HttpMethods.IsGet(httpContext.Request.Method)
         ? await directoryEndpoints.ReadAsync(httpContext.RequestAborted)
-        : await directoryEndpoints.PreviewAsync(httpContext.Request.Headers["RequestVerificationToken"].ToString(), httpContext.RequestAborted);
+        : revision is not null
+          ? await directoryEndpoints.ApplyAsync(httpContext.Request.Headers["RequestVerificationToken"].ToString(), revision, [scenario.Graph.Keys[0]], httpContext.RequestAborted)
+          : await directoryEndpoints.PreviewAsync(httpContext.Request.Headers["RequestVerificationToken"].ToString(), httpContext.RequestAborted);
       return result.IsT0 ? Results.Json(result.AsT0) : Results.Json(result.AsT1, statusCode: result.AsT1.Status);
     });
     await webApplication.StartAsync();
@@ -441,6 +457,14 @@ internal class DirectorySync_Given_
     (await SendAsync("")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     using HttpResponseMessage previewHttpResponseMessage = await SendAsync(token);
     JsonNode.Parse(await previewHttpResponseMessage.Content.ReadAsStringAsync())!["rows"]![0]!["name"]!.ToString().ShouldBe("<em>Mira</em>");
+    revision = JsonNode.Parse(await previewHttpResponseMessage.Content.ReadAsStringAsync())!["revision"]!.ToString();
+    using HttpResponseMessage appliedHttpResponseMessage = await SendAsync(token);
+    appliedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    JsonNode appliedJsonNode = JsonNode.Parse(await appliedHttpResponseMessage.Content.ReadAsStringAsync())!;
+    appliedJsonNode["notice"]!.ToString().ShouldBe("Applied the reviewed selection.");
+    appliedJsonNode["history"]![0]!["administrator"]!.ToString().ShouldBe("Unknown administrator");
+    appliedJsonNode["history"]![0]!["created"]!.AsArray().Count.ShouldBe(1);
+    revision = null;
     failureException = new DirectoryBusyException();
     using HttpResponseMessage busyHttpResponseMessage = await SendAsync(token);
     busyHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);

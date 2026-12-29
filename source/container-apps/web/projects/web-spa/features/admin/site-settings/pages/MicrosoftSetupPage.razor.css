@@ -3,6 +3,8 @@
   overflow-wrap: anywhere;
 }
 
+.actions { align-items: flex-start; }
+
 dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);

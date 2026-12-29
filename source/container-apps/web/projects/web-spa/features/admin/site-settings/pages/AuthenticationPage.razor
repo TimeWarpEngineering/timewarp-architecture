@@ -320,16 +320,6 @@
 <TimeWarpPage Title="Authentication">
   @if (SiteSettingsState.HasSnapshot && PolicySource is not null)
   {
-    @if (Rules.CanOffer)
-    {
-      <div class="twe-stack">
-        <EntraProvisioningLink />
-        @if (SignInState.DirectorySyncAvailable)
-        {
-          <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
-        }
-      </div>
-    }
     @if (!Rules.CanOffer)
     {
       <div class="authentication-setup">
@@ -359,6 +349,13 @@
                        data-entra-allow-bootstrap="@(Command.EntraAllowBootstrap ? "true" : "false")"
                        data-passkey-prompt="@Command.PasskeyPromptMode"
                        data-tenant-mode="@Command.EntraTenantAcceptanceMode">
+            <div class="twe-stack">
+              <EntraProvisioningLink />
+              @if (SignInState.DirectorySyncAvailable)
+              {
+                <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
+              }
+            </div>
             <FormGrid>
               <div class="authentication-row" id="@(Rules.ShowAccountCreation ? null : "setup-allow-bootstrap")">
                 <div id="@(Rules.ShowOrganizationMode ? null : "setup-tenant-mode")">

@@ -5,8 +5,7 @@
   public static Icon? NavIcon => new Icons.Regular.Size20.Key();
   public static string Title => "Microsoft 365 sign-in";
   [SupplyParameterFromQuery(Name = "guide")] public string? Step { get; set; }
-  private GuideStep CurrentGuideStep => Step == "authorization-failed" ? GuideStep.AuthorizationFailed :
-    Enum.TryParse(Step, true, out GuideStep guideStep) ? guideStep : GuideStep.Start;
+  private GuideStep CurrentGuideStep => GuideSteps.Parse(Step);
   private Task LoadAsync() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Load);
   private Task CancelAsync() => MicrosoftState.ReadMicrosoft(GuideStep.Start, GuideOperation.Cancel);
 
@@ -31,24 +30,30 @@
     else
     {
       <Section Title="Next step">
-        <div class="twe-stack">
+        <div class="twe-stack actions">
         @if (!string.IsNullOrEmpty(data.Message)) { <p role="status">@data.Message</p> }
-        @if (data.Action is "discover" or "confirm")
+        @switch (data.GuideAction)
         {
-          <form method="post" action="/admin/entra-provisioning?guide=start&amp;challenge=true">
-            <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
-            <input type="hidden" name="action" value="@data.Action" />
-            <input type="hidden" name="revision" value="@data.Plan?.Revision" />
-            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">@(data.Action == "discover" ? "Discover registration" : "Approve changes and authorize write")</FluentButton>
-          </form>
-        }
-        else if (data.Action is "plan" or "apply")
-        {
-          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, data.Action == "plan" ? GuideOperation.Plan : GuideOperation.Apply))">@(data.Action == "plan" ? "Preview changes" : "Apply approved changes")</FluentButton>
-        }
-        else
-        {
-          <p>@data.Instruction</p>
+          case GuideAction.Discover:
+          case GuideAction.Confirm:
+            <form method="post" action="@(MicrosoftAdministration.GuideUrl + "start&challenge=true")">
+              <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
+              <input type="hidden" name="action" value="@(data.GuideAction == GuideAction.Discover ? "discover" : "confirm")" />
+              <input type="hidden" name="revision" value="@data.Plan?.Revision" />
+              <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">@(data.GuideAction == GuideAction.Discover ? "Discover registration" : "Approve changes and authorize write")</FluentButton>
+            </form>
+            break;
+          case GuideAction.Plan:
+            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Plan))">Preview changes</FluentButton>
+            break;
+          case GuideAction.Apply:
+            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Apply))">Apply approved changes</FluentButton>
+            break;
+          case GuideAction.None:
+            <p>@data.Instruction</p>
+            break;
+          default:
+            throw new InvalidOperationException("Unknown setup action.");
         }
         @if (data.Status is not null)
         {
@@ -78,7 +83,7 @@
               Restricted keeps the saved list above and includes this home. Site settings stay unchanged.</p>
           }
         }
-        @if (data.Status == "Issuing password" && data.Plan?.CanApply != true)
+        @if (data.RequiresReconciliation)
         {
           <p>Have the directory administrator remove the orphan credential named for this operation. Set EntraProvisioning:ReconciledOperation to the operation ID, restart and rediscover. Never delete the journal.</p>
         }

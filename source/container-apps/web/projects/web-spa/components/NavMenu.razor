@@ -77,8 +77,8 @@
       ? new ClaimsPrincipal(new ClaimsIdentity())
       : (await AuthenticationState).User;
 
-    TopGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.Sidebar);
-    BottomGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.SidebarBottom);
+    TopGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.Sidebar, deferAvailability: true);
+    BottomGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.SidebarBottom, deferAvailability: true);
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -181,7 +181,7 @@
   private RenderFragment Groups(IReadOnlyList<PageNavGroup> groups) => @<text>
     @foreach (PageNavGroup group in groups)
     {
-      PageRegistryEntry[] available = group.Pages.Where(pageRegistryEntry => SignInState.IsRouteAvailable(pageRegistryEntry.Url)).ToArray();
+      PageRegistryEntry[] available = group.Pages.Where(pageRegistryEntry => NavigationDestinations.IsAvailable(pageRegistryEntry, SignInState.DirectorySyncAvailable)).ToArray();
       if (available.Length == 0) continue;
       if (group.Title.Length == 0)
       {
