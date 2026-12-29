@@ -90,7 +90,7 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
       {
         Terminal.WriteErrorLine($"aspire destroy failed (exit {destroyCommandOutput.ExitCode}).".Red());
         string runtime = AspireDeploy.ContainerRuntime(Environment.GetEnvironmentVariable(AspireDeploy.ContainerRuntimeVariable));
-        foreach (string line in AspireDeployText.BuildManualCleanupLines(deployPreflight.DeployTarget, runtime, deployPreflight.CustomHost))
+        foreach (string line in AspireDeployText.BuildManualCleanupLines(deployPreflight.DeployTarget, runtime, deployPreflight.CustomHosts))
         {
           Terminal.WriteLine(line);
         }
@@ -99,7 +99,7 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget, deployPreflight.CustomHost))
+      foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget, deployPreflight.CustomHosts))
       {
         Terminal.WriteLine(line);
       }

@@ -27,7 +27,8 @@ other host needs https, or an explicit `AllowedOrigins` list (an exact match, no
 
 For `aca` and `aca-neon`, the same parameter also binds HTTPS on the public app.
 Use one subdomain such as `app.example.com`. Leave it unset for the initial deployment
-so Azure assigns the public FQDN and verification ID. For a live app, start here.
+so Azure assigns the public FQDN and verification ID. If users already have passkeys on that
+address, follow [Move a live app](#move-a-live-app) before adding a subdomain.
 
 ```bash
 dotnet user-secrets set 'Parameters:passkey-rp-host' app.example.com --project source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj
@@ -56,7 +57,8 @@ Keep it on every deployment so the generated Bicep retains the binding.
 3. Keep the direct CNAME and TXT records in place. A proxy or intermediate CNAME can break
    issuance and automatic renewal. Keep public HTTP ingress accessible to DigiCert and, if
    the root has CAA records, allow `0 issue digicert.com`. After `dev deprovision`, remove
-   both records at your DNS provider to avoid a dangling alias.
+   both records for every custom host to avoid dangling aliases. Supply the same
+   host and origins to deprovision so the reminders include every name.
 
 See Microsoft's [managed certificate requirements](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates),
 [hostname registration](https://learn.microsoft.com/cli/azure/containerapp/hostname) and
@@ -85,13 +87,29 @@ Leave those aliases out of the legacy AllowedRpIds list.
 
 Keep the original RP ID, account store and sign-in service. Configure DNS and
 valid HTTPS for both addresses before switching traffic. On ACA, set up the CNAME and TXT records
-above for every sign-in subdomain in `passkey-origins`. The CLI checks each name
+above for every custom sign-in subdomain in `passkey-origins`. The CLI checks each name
 and prepares a managed certificate for each. Bicep binds them all to the public
-app. Use subdomains pointing directly to that app for this deployment path.
+app. ACA deploys support custom subdomains only. Each must have a CNAME
+pointing directly at the public app. This excludes root domains and sign-in
+origins served by a separate front end from this ACA deployment path.
 Keep `PASSKEY_RP_HOST`, `PASSKEY_RP_ID` and `PASSKEY_ORIGINS` set on every
 release. Dropping the settings can change the RP ID or remove the old binding.
 For Microsoft 365 update registered redirects and `Authentication:Entra:PublicOrigin`
 separately.
+
+If users signed up at the default Azure address, keep that exact address as
+the RP ID and first origin. Azure already serves it over HTTPS. Only the new
+custom host needs DNS records and a managed certificate. Keep the original app
+and environment running. Substitute your actual FQDN below, including the
+`web-server` prefix in an app without yarp.
+
+```sh
+old=ingress.environment.centralus.azurecontainerapps.io
+env 'Parameters__passkey-rp-host=login.new-name.com' \
+    "Parameters__passkey-rp-id=$old" \
+    "Parameters__passkey-origins=https://$old,https://login.new-name.com" \
+    dev deploy --target aca
+```
 
 For a move from `app.example.com` to `portal.example.com` with an existing parent
 RP ID, use the following values. Both hosts can use this ID in every WebAuthn
@@ -121,9 +139,11 @@ Keep the old domain registered and serving both sign-in and
 are in use. The app serves the file at the RP ID host. If a marketing site
 serves that host, publish this exact JSON there for the example above, with
 HTTP 200 and Content-Type `application/json`. Keep it synchronized with Origins.
-If a separate front end handles sign-in, it must publish the file itself at the
+Outside the ACA deployment path, if a separate front end handles sign-in, it must publish the file itself at the
 RP ID and forward each ceremony with the original public Host header. The
-upstream must accept that name. Sending the Azure FQDN selects a different RP ID.
+upstream must accept that name. The Azure FQDN selects the original RP ID
+when it is itself the permanent ID. Substituting it for another public host
+can select the wrong site.
 
 ```json
 {"origins":["https://app.example.com","https://login.new-name.com"]}

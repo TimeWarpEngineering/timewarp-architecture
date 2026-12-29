@@ -42,6 +42,26 @@ internal class Records_Given_
     return Task.CompletedTask;
   }
 
+  public static Task CustomHosts_Should_Leave_Azure_Managed_Origins_Unbound()
+  {
+    const string host = "login.new-name.com";
+    const string azure = "ingress.environment.centralus.azurecontainerapps.io";
+    TimeWarp.Architecture.Aspire.AcaHost.CustomHosts(host, $"https://{azure},https://{host}").Single().ShouldBe(host);
+    TimeWarp.Architecture.Aspire.AcaHost.CustomHosts(azure, "").ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  public static Task RootOrigin_Should_Identify_The_Unsupported_Subdomain_Setting()
+  {
+    ArgumentException argumentException = Should.Throw<ArgumentException>(() =>
+      TimeWarp.Architecture.Aspire.AcaHost.CustomHosts("login.new-name.com", "https://example.com,https://login.new-name.com"));
+    argumentException.Message.ShouldContain("passkey-origins");
+    argumentException.Message.ShouldContain("example.com");
+    argumentException.Message.ShouldContain("subdomains");
+    argumentException.Message.ShouldNotContain("passkey-rp-host");
+    return Task.CompletedTask;
+  }
+
   public static Task InvalidHost_Should_RefuseBeforeLookup()
   {
     foreach (string value in new[] { "example.com", "https://app.example.com", "app.example.com:443", "a_b.example.com", "127.0.0.1", "*.example.com" })

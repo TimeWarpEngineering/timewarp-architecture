@@ -7,6 +7,8 @@ Task 717 implementer, 2026-12-29, uncapped.
 - Fix pass 2, 2026-12-29. Addressed round 1 findings M1 through M6.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:24:36Z
 
+- Fix pass 3, 2026-12-29. Address round 2 findings M7 through M9.
+
 ## Goal (implementer restatement)
 
 Keep every passkey working when a site changes its address
@@ -36,6 +38,10 @@ rename must not cost that person the account.
 - With the new setting absent, today's behaviour is unchanged, `localhost` included
 - One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
 
+- M7 Keep the Azure-assigned address out of CustomHosts and cover the move in the guide and publish tests.
+- M8 Print the DNS cleanup reminder for each custom host on both deprovision paths.
+- M9 Name passkey-origins and the rejected host and explain the ACA subdomain restriction.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
@@ -51,9 +57,13 @@ rename must not cost that person the account.
 - M2 and M3. Supplemental suffix rules cover shared Azure regions. Only SecurityError selects the original address, with separate creation guidance. Dismissing a prompt keeps its usual message.
 - M5 and M6. Documented release variables and restored the trust decisions about request hosts, localhost and public host discovery. The agreement tests check both new parameters and the deploy variable inventory.
 
+- M7. Exclude names ending in `.azurecontainerapps.io` from DNS checks, custom bindings and managed certificates. Keep the original FQDN in the site's RP ID and exact origins. Verified generated Bicep locally without changing live Azure resources.
+- M8. Deploy and deprovision resolve the same ordered list from environment settings or AppHost secrets. Both success and manual removal reminders cover each custom host.
+- M9. A root-domain origin reports the rejected name and `passkey-origins`. The guide documents the direct CNAME requirement and the Azure FQDN move.
+
 ## Results
 
-Operators can now keep a permanent passkey RP ID while changing a public host on Azure Container Apps, compose or Kubernetes. The server selects exact origins per RP ID, serves the related-origin document on that ID's host, and offers the original sign-in address when cross-domain use fails. Azure retains HTTPS bindings for both sign-in subdomains. Cancelling the browser prompt keeps the usual dismissal message. Existing host-based defaults remain available. The deployment guide covers both moves, external hosting of the document and continued ownership of the old domain. See the [login fallback](evidence/login.png) and [evidence notes](evidence/readme.md).
+Operators can now keep a permanent passkey RP ID while changing a public host on Azure Container Apps, compose or Kubernetes. The server selects exact origins per RP ID, serves the related-origin document on that ID's host, and offers the original sign-in address when cross-domain use fails. Azure retains HTTPS bindings for custom sign-in subdomains and continues serving its default address without a custom certificate. Deprovisioning lists the DNS records to remove for every custom host. Cancelling the browser prompt keeps the usual dismissal message. Existing host-based defaults remain available. The deployment guide covers both moves, external hosting of the document and continued ownership of the old domain. See the [login fallback](evidence/login.png) and [evidence notes](evidence/readme.md).
 
 ### How to validate
 
@@ -87,3 +97,16 @@ Operators can now keep a permanent passkey RP ID while changing a public host on
 - `./bin/dev lint-skills` passed using Vally 0.19.0.
 - `./bin/dev template-smoke` passed the default generated app build, CLI and generated test checks.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The four existing warnings cover build settings, gitignore scope, workflow settings and written paths.
+
+#### Fix pass 3
+
+- Smoke — publish the guide's default Azure address move to ACA. Check the generated custom domains and certificates. Exercise cleanup with two custom names and validation with a root-domain origin.
+- Expect — keep the Azure address as RP ID and first origin. Bind only the new custom name. Both cleanup paths name each custom CNAME and verification TXT record. The root-domain error names the rejected origin host and setting.
+- `./bin/dev build` passed with zero errors and warnings, including after aligning blank environment value handling with publish.
+- `./bin/dev test` ran these three project files together. All 19 tests passed. None has a standalone runfile guard.
+  - `tests/container-apps/aspire/aspire-tests/aca-domain-publish-tests.cs` passed 3.
+  - `tests/tools/dev-cli-tests/aca-dns-tests.cs` passed 7.
+  - `tests/tools/dev-cli-tests/aspire-deploy-operator-text-given-tests.cs` passed 9.
+- `./bin/dev lint-skills` passed 17 skills and two evaluation files with Vally 0.19.0.
+- `./bin/dev template-smoke` passed the default app and CLI builds, 15 standalone tests and 734 generated project tests.
+- `ganda repo audit --fix` passed 50 checks with zero failures. Four existing warnings cover build settings, gitignore scope, workflow settings and written paths.

@@ -24,14 +24,15 @@ internal class AcaDomainPublishParameters_Given_
   public static async Task Publish_Should_Preserve_The_Original_Site_On_Every_Target()
   {
     const string host = "login.new-name.com";
-    const string rpId = "app.example.com";
-    const string origins = $"https://{rpId},https://{host}";
-    foreach ((string target, string step) in new[]
+    const string original = "app.example.com";
+    foreach ((string target, string step, string rpId) in new[]
     {
-      ("compose", "publish-compose"), ("kubernetes", "publish-k8s"),
-      ("aca", "publish-azure-environment"), ("aca-neon", "publish-azure-environment")
+      ("compose", "publish-compose", original), ("kubernetes", "publish-k8s", original),
+      ("aca", "publish-azure-environment", original), ("aca-neon", "publish-azure-environment", original),
+      ("aca", "publish-azure-environment", $"{Edge}.environment.centralus.azurecontainerapps.io")
     })
     {
+      string origins = $"https://{rpId},https://{host}";
       string directory = Directory.CreateTempSubdirectory("passkey-site-").FullName;
       try
       {
@@ -59,10 +60,17 @@ internal class AcaDomainPublishParameters_Given_
         {
           web.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
           web.ShouldContain(Edge + ".${aca_env_outputs_azure_container_apps_environment_default_domain}");
-          Parameter("passkey-rp-host-1").ShouldBe(rpId);
           string edge = files.Single(text => text.Contains("customDomains:", StringComparison.Ordinal));
           string domains = edge.Split("customDomains:", StringSplitOptions.None)[1].Split(']')[0];
           domains.ShouldContain("name: passkey_rp_host\n");
+          if (rpId != original)
+          {
+            domains.ShouldNotContain("passkey_rp_host_1");
+            domains.Split("/managedCertificates/", StringSplitOptions.None).Length.ShouldBe(2);
+            continue;
+          }
+
+          Parameter("passkey-rp-host-1").ShouldBe(rpId);
           domains.ShouldContain("name: passkey_rp_host_1");
           domains.Split("/managedCertificates/", StringSplitOptions.None).Length.ShouldBe(3);
         }

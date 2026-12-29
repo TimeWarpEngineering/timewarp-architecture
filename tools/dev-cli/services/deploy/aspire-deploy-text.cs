@@ -60,14 +60,14 @@ internal static class AspireDeployText
     + $"  az containerapp env certificate delete --name {DeployOperate.PwshQuote(environmentName)} "
     + $"{string.Join(' ', scope.Select(DeployOperate.PwshQuote))} --certificate {DeployOperate.PwshQuote(certificate)}";
 
-  private static string[] DnsCleanupLines(string? host) =>
-    host is null ? [] : [$"DNS records remain. After removal, delete the CNAME for {host} and TXT for asuid.{host}."];
+  private static IEnumerable<string> DnsCleanupLines(string[]? hosts) =>
+    (hosts ?? []).Select(host => $"DNS records remain. After removal, delete the CNAME for {host} and TXT for asuid.{host}.");
 
-  internal static string[] BuildManualCleanupLines(DeployTarget deployTarget, string containerRuntime, string? customHost = null) =>
+  internal static string[] BuildManualCleanupLines(DeployTarget deployTarget, string containerRuntime, string[]? customHosts = null) =>
   [
     "`aspire destroy` only knows deployments recorded on the machine (and checkout) that ran `aspire deploy`. If the stack is still running, remove it by hand — this deletes its data:",
     .. ManualRemovalLines(deployTarget, containerRuntime),
-    .. DnsCleanupLines(customHost),
+    .. DnsCleanupLines(customHosts),
   ];
 
   private static string[] ManualRemovalLines(DeployTarget deployTarget, string containerRuntime) =>
@@ -105,8 +105,8 @@ internal static class AspireDeployText
     "  az keyvault purge --name <vault>",
   ];
 
-  internal static string[] BuildPostDestroyLines(DeployTarget deployTarget, string? customHost = null) =>
-    [.. PostDestroyLines(deployTarget), .. DnsCleanupLines(customHost)];
+  internal static string[] BuildPostDestroyLines(DeployTarget deployTarget, string[]? customHosts = null) =>
+    [.. PostDestroyLines(deployTarget), .. DnsCleanupLines(customHosts)];
 
   private static string[] PostDestroyLines(DeployTarget deployTarget) =>
     deployTarget == AspireDeploy.ContainerAppsDeployTarget

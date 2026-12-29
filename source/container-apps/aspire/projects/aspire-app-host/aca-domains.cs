@@ -15,13 +15,15 @@ internal static class AcaDomains
     string origins = PublishParameter.Read(distributedApplicationBuilder, PasskeyOriginsParameterName);
     string[] hosts = AcaHost.CustomHosts(host, origins);
     List<Action<ContainerApp>> bindings = [];
-    for (int index = 0; index < hosts.Length; index++)
+    int alias = 0;
+    foreach (string domain in hosts)
     {
-      string suffix = index == 0 ? "" : $"-{index}";
-      IResourceBuilder<ParameterResource> domainParameterResourceBuilder = index == 0 ? hostParameterResourceBuilder
-        : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName + suffix, hosts[index], publishValueAsDefault: true);
+      bool primary = domain.Equals(host, StringComparison.OrdinalIgnoreCase);
+      string suffix = primary ? "" : $"-{++alias}";
+      IResourceBuilder<ParameterResource> domainParameterResourceBuilder = primary ? hostParameterResourceBuilder
+        : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName + suffix, domain, publishValueAsDefault: true);
       IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(
-        ManagedCertificateParameterName + suffix, AcaHost.CertificateName(hosts[index]), publishValueAsDefault: true);
+        ManagedCertificateParameterName + suffix, AcaHost.CertificateName(domain), publishValueAsDefault: true);
       bindings.Add(containerApp => containerApp.ConfigureCustomDomain(domainParameterResourceBuilder, certificateParameterResourceBuilder));
     }
 
