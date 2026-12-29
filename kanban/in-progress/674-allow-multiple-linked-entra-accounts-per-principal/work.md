@@ -1,6 +1,7 @@
 ## Session
 2026-12-29 · task 674 implementation
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T15:54:33Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2758d678-1285-48bc-bc80-789ebb7a29e4, max-turns 120, artifacts verdict.json — 2026-12-29T15:58:52Z
 
 ## Goal (implementer restatement)
 Let one person explicitly link more than one Microsoft 365 account to the same Architecture principal, including distinct accounts from one tenant and accounts from different accepted tenants. Each active account can sign in to the same principal with the same application roles and permissions. The Entra account is a sign-in credential. Architecture continues to own authorization and the local profile.
@@ -16,6 +17,10 @@ Let one person explicitly link more than one Microsoft 365 account to the same A
 - Task 719 is running in another worktree. It rebuilds the Directory sync page and the Microsoft 365 setup guide and touches `NavMenu.razor`, `AuthenticationPage.razor`, `SignInState` and the entra-provisioning endpoints. Stay out of those unless this card needs them.
 - Directory sync matches people by the linked tenant and object ID. Check that a principal with two linked accounts, one of them in the home organization, is still matched, updated and locked correctly, and that an account from another organization is never treated as a home directory person.
 - Screenshots: save one for each changed page or component under the name the evidence rule gives, one readme line per file, plain names in a `covers` clause without file extensions.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
 ## Notes
 
@@ -63,3 +68,9 @@ Smoke with two accepted organizations on the development app.
 - `./bin/dev template-smoke` passed. The default generated app built cleanly, standalone checks passed, and the generated Jaribu suites passed 701 web, 14 API and 19 common tests.
 - `./bin/dev check-version` passed for 2.0.0-beta.51 after the first check found beta.50 already published. Updated only the shared version property after the smoke run. No release was cut.
 - `ganda repo audit --fix` passed 50 checks with 0 failures after shortening the shipped authentication guide to the 500-line cap. Four warnings remain for build-settings, gitignore-scope, workflow-settings and written-paths.
+
+### Review
+
+- Round 1 (2026-12-29, effort 2, roster general) reviewed b36cdd5d8. Two bugs, four suggestions and one nit are open. No disposition yet. A fix pass is needed.
+- Findings are in review/round-1/, framework in review/review-framework.md.
+- The goal restatement matches the task. No misread.
