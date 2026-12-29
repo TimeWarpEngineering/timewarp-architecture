@@ -137,9 +137,3 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
   - `open-api-operation-security-tests.cs` passed 7/7. Expect empty challenge security and a credential on every operation documenting 401.
   - `open-api-anonymous-intent-tests.cs` passed 6/6. Expect a 302 describing Settings, a 403 for disabled sign-in and no 401.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings covering build settings, gitignore scope, workflow settings and written paths.
-
-## Parked
-
-2026-12-29 at merge: PR #928 conflicts with master. Conflicting files: source/container-apps/web/projects/web-server/web-server-open-api-excluded-routes.cs Merge origin/master into the branch and resolve.
-
-No failing command output.
