@@ -9,6 +9,7 @@ Task 719 implementation, 2026-12-29.
 - Conflict: verify found origin/master (8dca54e66) conflicting in source/Directory.Build.props, source/container-apps/web/projects/web-server/web-server-open-api-excluded-routes.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-29T16:15:11Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 26fd3b25-396e-4e88-927d-3daeeaa30c99, max-turns 200, artifacts verdict.json — 2026-12-29T16:33:43Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T16:57:03Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:11:21Z
 
 ## Goal (implementer restatement)
 
@@ -105,9 +106,14 @@ It wants every changed UI file covered and named exactly by its rule. It refused
 - Do not report Done until every changed .razor, .razor.cs, .razor.css and .ts file is covered by such a name.
 - Retake all screenshots after part 2. Include the preview with a few hundred synthetic people, light, dark and 390 px.
 
+#### Review round 2 follow-up
+
+- M11. Apply availability when the site map renders, as NavMenu does, and test a late change to DirectorySyncAvailable.
+- M12. Put the plan in its own Proposed changes section after Next step, keep every fact, label the values, show Yes or No, introduce the approval and retake microsoft-setup-page.png.
+
 ## Results
 
-Directory sync and Microsoft 365 setup now use the app shell, registry, settings permission and separate state actions. Three generated session-only operations read directory history, preview people and apply selected keys. The two writes validate the browser antiforgery token. The guide presents the next step above labelled settings and highlights both menu addresses. Sync keeps manual preview and apply, groups locks first and shows administrator names in history. The guide keeps delegated grants on the server and returns to the matching app step after authorization. Existing callers can still use the JSON protocol without `guide`. TWA0059 rejects whole HTML documents and HTML responses in server code.
+Directory sync and Microsoft 365 setup now use the app shell, registry, settings permission and separate state actions. Three generated session-only operations read directory history, preview people and apply selected keys. The two writes validate the browser antiforgery token. The site map updates when the server reports Directory sync availability after sign-in. The guide presents the next step above separate proposed changes and current settings and highlights both menu addresses. Sync keeps manual preview and apply, groups locks first and shows administrator names in history. The guide keeps delegated grants on the server and returns to the matching app step after authorization. Existing callers can still use the JSON protocol without `guide`. TWA0059 rejects whole HTML documents and HTML responses in server code.
 
 ### How to validate
 
@@ -167,14 +173,28 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and the live task 674 kanban-landed notice).
 
+#### Review round 2 fixes
+
+- M11. The site map caches policy results and filters each group against current availability at render time, omitting empty groups.
+- M12. The approval prompt directs the administrator to Proposed changes, with labelled values including Yes or No for each write. Current settings follow separately.
+- `DOTNET_PROCESSOR_COUNT=6 ./bin/dev build` passed with zero warnings and errors after correcting two test identifiers.
+- `TIMEWARP_TEST_PORT_BASE=38400 DOTNET_PROCESSOR_COUNT=6 ./bin/dev test <files> --max-parallel 1` ran these project tests together. Neither is a standalone JARIBU_MULTI runfile.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/site-map-page-tests.cs` passed, including availability changing after the first render.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs` passed on a targeted rerun after allowing scoped CSS attributes in the label and value assertions.
+- Smoke with Playwright CLI and a virtual administrator passkey against the Release web server in Development on https://localhost:51729. Aspire dashboard port 22124 remained occupied. Open /SiteMap directly and refresh with the sign-in methods request delayed three seconds. Expect Directory sync under Admin on both visits. Both passed.
+- Smoke with a synthetic confirmation response on the start route. Expect the approval prompt, upgrade details and separate settings. Confirmed both flags and no overflow at 390 px. Used a complete synthetic response after the initial intercepted request stalled. No live Graph calls.
+- `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, kanban-landed for live task 674, workflow-settings and written-paths).
+
 ### Review disposition
 
 - Round 1 at 92d3d206d, effort 3, roster `general`. Result: fix pass needed, 10 open findings (3 bugs, 4 suggestions, 3 nits), none fixed or wontfix yet. Findings: `review/round-1/`.
 - The restatement matches the task and the 2026-12-29 send-back. No misread.
 - One targeted check outside the worktree ran the built `ServerHtmlAnalyzer` on a four-line sample. It reported `Response.ContentType` and `Results.Content`, and missed `Response.Headers.ContentType` and `Response.Headers["Content-Type"]` (M1). No build, test run or audit was run by the reviewer.
+- Round 2 at bc3061cd9, effort 2, roster `general`, fix delta only. M1 to M10 are fixed. Result: fix pass needed, 2 open findings (1 bug M11, 1 suggestion M12), none wontfix. The reviewer ran no build, test, audit or targeted command.
 
 ### Browser evidence
 
+- `/SiteMap` [site map after refresh](evidence/site-map-page.png)
 - `/admin/directory-sync` [admin-directory-sync](evidence/admin-directory-sync.png) [dark](evidence/admin-directory-sync-dark.png) [390 px](evidence/admin-directory-sync-narrow.png)
 - `/admin/directory-sync` [directory-preview](evidence/directory-preview.png) [dark](evidence/directory-preview-dark.png) [390 px](evidence/directory-preview-narrow.png)
 - `/Admin/Authentication` [admin-authentication](evidence/admin-authentication.png) [dark](evidence/admin-authentication-dark.png) [390 px](evidence/admin-authentication-narrow.png)
@@ -193,3 +213,4 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
+- Round 2: Blocked — open M11, M12

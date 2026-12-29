@@ -20,5 +20,6 @@
 - evidence/entra-provisioning-link.png route /Admin/Authentication principal local passkey administrator look at setup guide entry point covers EntraProvisioningLink
 - evidence/nav-menu.png route /admin/directory-sync principal local passkey administrator look at the selected item and expanded Admin group covers NavMenu
 - evidence/directory-sync-page.png route /admin/directory-sync principal local passkey administrator look at the preview and UTC run time with administrator name covers DirectorySyncPage
-- evidence/microsoft-setup-page.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at synthetic upgrade approval and current settings covers MicrosoftSetupPage
+- evidence/microsoft-setup-page.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the approval prompt, proposed changes with No and Yes, and separate current settings covers MicrosoftSetupPage
 - evidence/microsoft-administration.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the browser protocol response after in-app navigation covers microsoft-administration
+- evidence/site-map-page.png route /SiteMap principal local passkey administrator look at Directory sync in Admin after a delayed sign-in methods response on refresh covers SiteMapPage
