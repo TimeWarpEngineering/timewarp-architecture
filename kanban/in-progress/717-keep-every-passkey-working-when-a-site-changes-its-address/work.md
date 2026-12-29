@@ -11,6 +11,7 @@ Task 717 implementer, 2026-12-29, uncapped.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:58:13Z
 
 - Fix pass 4, 2026-12-29. Restore AppHost parameter scan agreement for the two defaulted Azure domain parameters flagged by CI run 52536485209.
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T14:25:07Z
 
 ## Goal (implementer restatement)
 
