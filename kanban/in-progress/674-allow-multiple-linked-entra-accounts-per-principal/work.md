@@ -1,4 +1,5 @@
 ## Session
+- Fix pass 4 addresses the stale Entra challenge 401 expectation in CI run 52572788162.
 - Fix pass 3 addresses round 2 M8–M12 and repeats the generated app smoke.
 - Fix pass 2 addresses round 1 M1–M7, including a reloadable Settings confirmation, browser refusals, proof checks, account labels and evidence.
 2026-12-29 · task 674 implementation
@@ -125,3 +126,11 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
 - Browser smoke with `aspire run --isolated` and Playwright CLI found that Blazor's submit handler canceled the native POST. Switched to a native submit handler and repeated the build, tests and browser check. A virtual passkey authenticated the caller and Playwright supplied the preview GET. Clicking Merge disabled the button and sent one real POST. The server rejected the synthetic proof and returned [neutral guidance](evidence/settings-unavailable.png). Expect the same guidance after revisiting a spent confirmation.
 - M12. `DOTNET_PROCESSOR_COUNT=8 ./bin/dev template-smoke` passed on the final changes. SmokeDefault and the generated CLI built successfully. Standalone roles, weather and hello passed 6/6, 5/5 and 4/4. Generated web, API and shared test projects passed 701/701, 14/14 and 19/19.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build settings, gitignore scope, workflow settings and written paths). After smoke the first audit flagged auth.md at 501 lines. Shortened the new paragraph to meet the 500-line cap and reran the audit.
+
+#### Fix pass 4
+
+- [CI run 52572788162](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52572788162/job/162677497863) failed one of 810 web-server tests. The operation security test still required a 401 on the anonymous Entra challenge after the Settings redirect change. Removed its exception from the credential requirement for all operations documenting 401.
+- Smoke with `./bin/dev build` (passed with 0 warnings and 0 errors), then `TIMEWARP_TEST_PORT_BASE=33500 ./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-{operation-security,anonymous-intent}-tests.cs`. Both files lack standalone JARIBU_MULTI guards and ran through the CLI project selector.
+  - `open-api-operation-security-tests.cs` passed 7/7. Expect empty challenge security and a credential on every operation documenting 401.
+  - `open-api-anonymous-intent-tests.cs` passed 6/6. Expect a 302 describing Settings, a 403 for disabled sign-in and no 401.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings covering build settings, gitignore scope, workflow settings and written paths.
