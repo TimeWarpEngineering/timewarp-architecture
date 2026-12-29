@@ -1,0 +1,1 @@
+- evidence/login.png route /Login principal anonymous look at the original HTTPS address offered after a simulated browser SecurityError on new-name.test

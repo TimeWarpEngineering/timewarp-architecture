@@ -59,12 +59,12 @@
 // app-to-app traffic by Host. Web.Server's per-request WebAuthn RP-ID selection reads the public
 // host from X-Forwarded-Host (HttpRequestHostAccessor only — no UseForwardedHeaders, which would also
 // rewrite scheme and remote IP). The forwarded host only SELECTS among pre-approved RP IDs
-// (WebAuthnOptions.AllowedRpIds), so a forged value can never mint a credential for an RP ID the
+// (WebAuthnOptions.Sites or AllowedRpIds), so a forged value can never mint a credential for an RP ID the
 // operator did not approve; where web-server is directly reachable (run mode) a client can send its
 // own X-Forwarded-Host exactly as it can send its own Host, and selection-only is what makes both
 // safe — full argument in HttpRequestHostAccessor's Design region. Applied to Web.Server routes
 // only; the api/grpc backends do no host-based selection and keep YARP's defaults.
-// a deployed target's public host is on WebAuthnOptions:AllowedRpIds. Azure Container
+// A deployed host selects a permanent RP ID in Sites or its own ID in AllowedRpIds. Azure Container
 // Apps uses ingress.<environment default domain> (GetOutput of
 // AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN, not the ingress endpoint, so web-server and
 // ingress do not cycle). Compose and Kubernetes serve localhost, already allowed. Without the yarp
@@ -162,7 +162,7 @@
 // http://_http.web-server resolves ONLY services__web-server__http__0. The web routes below target
 // the named-endpoint cluster (http://_http.web-server), which is NOT a resource reference — this
 // explicit reference keeps the services__web-server__* env injected so the ingress can resolve that
-// address. The browser's public host must be an allowed passkey RP ID on the first deploy. ACA's
+// address. The browser's public host must select an allowed passkey RP ID on the first deploy. ACA's
 // FQDN is ingress.<environment domain>. Referencing the ingress endpoint would cycle web-server and
 // ingress; both sides reference the environment instead. localhost is already in the C# default, so
 // compose and kubernetes add a host only for a custom domain.
@@ -347,10 +347,7 @@ internal static class IngressResource
     }
 
 #if web
-    if (hostParameterResourceBuilder is not null)
-    {
-      appHostProjects.WebServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__0", hostParameterResourceBuilder);
-    }
+    WebServerResource.AddPasskeyHost(appHostProjects.WebServerResourceBuilder, hostParameterResourceBuilder, 0);
 
     if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHostReferenceExpression)
     {

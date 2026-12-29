@@ -61,11 +61,70 @@ See Microsoft's [managed certificate requirements](https://learn.microsoft.com/a
 [hostname registration](https://learn.microsoft.com/cli/azure/containerapp/hostname) and
 [certificate commands](https://learn.microsoft.com/cli/azure/containerapp/env/certificate).
 
+## Choose the permanent RP ID before the first sign-up
+
+Each passkey belongs to one relying party ID (RP ID). Changing that ID orphans
+existing passkeys. With no new settings, each public host remains its own RP ID.
+For a new service at `app.example.com`, set `Parameters:passkey-rp-host` to
+`app.example.com` for routing and TLS and `Parameters:passkey-rp-id` to
+`example.com` for passkeys. Only the configured app origin is accepted. Other
+subdomains receive no permission. Choose a lowercase domain you control below
+a public suffix. Avoid shared hosting domains.
+
+Set these AppHost parameters via user secrets or environment on Azure Container
+Apps, compose and Kubernetes. The app workflow reads `PASSKEY_RP_HOST`,
+`PASSKEY_RP_ID` and `PASSKEY_ORIGINS`. For multiple parties configure web-server
+`WebAuthnOptions:Sites` directly, one entry per RP ID with `Host`, `RpId` and a
+comma-separated `Origins` string. Each host belongs to one party. Use exact HTTPS
+origins including any non-default port, without a trailing slash. Omit Origins
+only for a single host equal to or below its RP ID on the standard HTTPS port.
+Leave those aliases out of the legacy AllowedRpIds list.
+
 ## Move a live app
 
-Passkeys stay with the host where they were created. Keep an administrator signed in at the
-Azure address, which remains allowed. If only existing accounts can use passkeys, briefly open
-sign-up, create an account and passkey on the new host, then grant that account the Administrator
-role from the old address. Close sign-up, verify the new administrator can sign in and lock the
-old account. For Microsoft 365, update the registered redirect addresses and set
-`Authentication:Entra:PublicOrigin` separately.
+Keep the original RP ID, account store and sign-in service. Configure DNS and
+valid HTTPS for both addresses before switching traffic. The ACA parameter binds
+one custom domain. Maintain the previous binding separately, for example on an
+existing front end routing to the same service. Verify it still works after deploy.
+For Microsoft 365 update registered redirects and `Authentication:Entra:PublicOrigin`
+separately.
+
+For a move from `app.example.com` to `portal.example.com` with an existing parent
+RP ID, use the following values. Both hosts can use this ID in every WebAuthn
+browser. New registrations also use it.
+
+```sh
+env 'Parameters__passkey-rp-host=portal.example.com' \
+    'Parameters__passkey-rp-id=example.com' \
+    'Parameters__passkey-origins=https://app.example.com,https://portal.example.com' \
+    dev deploy --target compose
+```
+
+If credentials were created for `app.example.com` itself, keep that exact ID
+even for a sibling move. Use [Related Origin Requests](https://web.dev/articles/webauthn-related-origin-requests)
+as for a completely different domain. For example, moving to `login.new-name.com`
+uses these settings.
+
+```sh
+env 'Parameters__passkey-rp-host=login.new-name.com' \
+    'Parameters__passkey-rp-id=app.example.com' \
+    'Parameters__passkey-origins=https://app.example.com,https://login.new-name.com' \
+    dev deploy --target aca-neon
+```
+
+Keep the old domain registered and serving both sign-in and
+`https://app.example.com/.well-known/webauthn` for as long as these passkeys
+are in use. The app serves the file at the RP ID host. If a marketing site
+serves that host, publish this exact JSON there for the example above, with
+HTTP 200 and Content-Type `application/json`. Keep it synchronized with Origins.
+
+```json
+{"origins":["https://app.example.com","https://login.new-name.com"]}
+```
+
+For a parent RP ID the file belongs on the parent host. List the original
+sign-in origin first. The app suggests the first listed address at or under
+the RP ID if the browser refuses cross-domain use. Chrome and Edge support
+related origins from 128, Safari from 18, and [Mozilla has implemented
+support in Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=2010193).
+Test the original passkey at both addresses before announcing the move.

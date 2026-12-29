@@ -180,6 +180,17 @@ internal class PasskeyHost_Given_
     return Task.CompletedTask;
   }
 
+  public static Task Permanent_Rp_Id_Should_Require_Coverage()
+  {
+    DeployPipeline.PasskeyHostProblem("app.example.com", "example.com").ShouldBeNull();
+    DeployPipeline.PasskeyHostProblem("app.example.com", "com").ShouldNotBeNull();
+    DeployPipeline.PasskeyHostProblem("app.github.io", "github.io").ShouldNotBeNull();
+    DeployPipeline.PasskeyHostProblem("new.test", "old.test").ShouldNotBeNull();
+    DeployPipeline.PasskeyHostProblem("new.test", "old.test", "https://old.test,https://new.test").ShouldBeNull();
+    DeployPipeline.PasskeyHostProblem("new.test", "old.test", "https://old.test,https://new.test/path").ShouldNotBeNull();
+    return Task.CompletedTask;
+  }
+
   public static Task SchemePortOrIp_Should_BeRefusedWithoutEchoingTheValue()
   {
     string? scheme = DeployPipeline.PasskeyHostProblem("https://app.example");

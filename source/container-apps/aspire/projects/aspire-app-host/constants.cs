@@ -90,6 +90,8 @@ internal class Constants
   public const string ComposeEnvironmentResourceName = "compose";
   public const string PostgresPublishedDataVolumeName = "postgres-data";
   public const string IngressPortParameterName = "ingress-port";
+  public const string PasskeyRpIdParameterName = "passkey-rp-id";
+  public const string PasskeyOriginsParameterName = "passkey-origins";
   public const string PasskeyRpHostParameterName = "passkey-rp-host";
   public const string ManagedCertificateParameterName = "managed-certificate";
   public const string EntraTenantIdParameterName = "entra-tenant-id";

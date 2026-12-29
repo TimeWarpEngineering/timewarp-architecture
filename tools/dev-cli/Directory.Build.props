@@ -79,4 +79,8 @@
     <PackageReference Include="TimeWarp.Terminal" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../source/container-apps/aspire/projects/aspire-app-host/passkey-domain.cs" Link="passkey-domain.cs" />
+    <EmbeddedResource Include="../../source/container-apps/aspire/projects/aspire-app-host/public-suffix-list.dat" LogicalName="public_suffix_list.dat" />
+  </ItemGroup>
 </Project>

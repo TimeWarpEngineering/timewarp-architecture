@@ -106,7 +106,7 @@ public sealed class PasskeyCeremonyClient
 
     if (credentialResult.IsT1)
     {
-      return credentialResult.AsT1;
+      return credentialResult.AsT1 with { FallbackOrigin = startResult.AsT0.FallbackOrigin };
     }
 
     using var jsonDocument = JsonDocument.Parse(credentialResult.AsT0);
@@ -167,7 +167,7 @@ public sealed class PasskeyCeremonyClient
 
     if (assertionResult.IsT1)
     {
-      return assertionResult.AsT1;
+      return assertionResult.AsT1 with { FallbackOrigin = startResult.AsT0.FallbackOrigin };
     }
 
     using var jsonDocument = JsonDocument.Parse(assertionResult.AsT0);
@@ -230,7 +230,7 @@ public sealed class PasskeyCeremonyClient
 
     if (assertionResult.IsT1)
     {
-      return assertionResult.AsT1;
+      return assertionResult.AsT1 with { FallbackOrigin = startResult.AsT0.FallbackOrigin };
     }
 
     using var jsonDocument = JsonDocument.Parse(assertionResult.AsT0);

@@ -11,6 +11,23 @@ internal class Validate_Should
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Validate_Should>();
 
+  public static Task Refuse_Suffixes_Ambiguous_Hosts_And_Uncovered_Moves()
+  {
+    var webAuthnOptionsValidator = new WebAuthnOptionsValidator();
+    foreach (string suffix in new[] { "com", "co.uk", "github.io", "azurecontainerapps.io", "a.ck" })
+    {
+      webAuthnOptionsValidator.Validate(new WebAuthnOptions { AllowedRpIds = [suffix] }).IsValid.ShouldBeFalse();
+    }
+
+    var webAuthnOptions = new WebAuthnOptions { Sites = [new() { Host = "new.test", RpId = "old.test" }] };
+    webAuthnOptionsValidator.Validate(webAuthnOptions).IsValid.ShouldBeFalse();
+    webAuthnOptions.Sites[0].Origins = "https://old.test,https://new.test";
+    webAuthnOptionsValidator.Validate(webAuthnOptions).IsValid.ShouldBeTrue();
+    webAuthnOptions.Sites.Add(new() { Host = "new.test", RpId = "new.test" });
+    webAuthnOptionsValidator.Validate(webAuthnOptions).IsValid.ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
   public static Task Be_Valid_Given_Dns_Entries()
 
   {

@@ -74,6 +74,13 @@ internal static class PasskeyCeremonyFailureReporting
     return errorName switch
     {
       "AbortError" => null,
+      "SecurityError" or "NotAllowedError" or "NotSupportedError" when passkeyCeremonyFailure.FallbackOrigin is { } origin =>
+        new OutcomeNotification
+        (
+          MessageBarIntent.Warning,
+          "Try the original sign-in address",
+          $"If this browser cannot use your passkey here, sign in at {origin} with the same passkey."
+        ),
       "NotAllowedError" when !isCreateCeremony => new OutcomeNotification
       (
         MessageBarIntent.Warning,

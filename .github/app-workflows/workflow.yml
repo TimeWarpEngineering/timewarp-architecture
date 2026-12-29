@@ -257,6 +257,8 @@ jobs:
           AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           PASSKEY_RP_HOST: ${{ vars.PASSKEY_RP_HOST }}
+          PASSKEY_RP_ID: ${{ vars.PASSKEY_RP_ID }}
+          PASSKEY_ORIGINS: ${{ vars.PASSKEY_ORIGINS }}
           ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
           ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID }}
           ENTRA_PUBLIC_ORIGIN: ${{ vars.ENTRA_PUBLIC_ORIGIN }}
@@ -279,6 +281,8 @@ jobs:
           $env:Azure__Location = $env:AZURE_LOCATION
           $env:Azure__ResourceGroup = $env:AZURE_RESOURCE_GROUP
           if ($env:PASSKEY_RP_HOST) { ${env:Parameters__passkey-rp-host} = $env:PASSKEY_RP_HOST }
+          if ($env:PASSKEY_RP_ID) { ${env:Parameters__passkey-rp-id} = $env:PASSKEY_RP_ID }
+          if ($env:PASSKEY_ORIGINS) { ${env:Parameters__passkey-origins} = $env:PASSKEY_ORIGINS }
           if ($env:ENTRA_CLIENT_ID) { ${env:Parameters__entra-client-id} = $env:ENTRA_CLIENT_ID }
           if ($env:ENTRA_TENANT_ID) { ${env:Parameters__entra-tenant-id} = $env:ENTRA_TENANT_ID }
           if ($env:ENTRA_PUBLIC_ORIGIN) { ${env:Parameters__entra-public-origin} = $env:ENTRA_PUBLIC_ORIGIN }

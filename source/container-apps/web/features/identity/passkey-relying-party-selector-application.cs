@@ -36,6 +36,12 @@ public sealed class PasskeyRelyingPartySelector
     HostEnvironment = hostEnvironment;
   }
 
+  public string? FallbackOrigin(WebAuthnRelyingParty webAuthnRelyingParty)
+  {
+    if (RequestHostAccessor.GetRequestHost() is not { } host || Aspire.PasskeyDomain.IsNative(host, webAuthnRelyingParty.Id)) return null;
+    return webAuthnRelyingParty.Origins.FirstOrDefault(origin => Aspire.PasskeyDomain.IsNative(new Uri(origin).Host, webAuthnRelyingParty.Id));
+  }
+
   public OneOf<WebAuthnRelyingParty, SharedProblemDetails> Select()
   {
     string? requestHost = RequestHostAccessor.GetRequestHost();

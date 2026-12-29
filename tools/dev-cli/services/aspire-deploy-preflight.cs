@@ -256,7 +256,10 @@ internal static class AspireDeployPreflight
         aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
       string? passkeyHost = environment(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter))
         ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter));
-      string? passkeyProblem = DeployPipeline.PasskeyHostProblem(passkeyHost);
+      string Setting(string parameter) => environment(AspireDeployParameters.ParameterEnvironmentVariable(parameter))
+        ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(parameter)) ?? "";
+      string? passkeyProblem = DeployPipeline.PasskeyHostProblem(passkeyHost,
+        Setting(AspireDeployParameters.PasskeyRpIdParameter), Setting(AspireDeployParameters.PasskeyOriginsParameter));
       if (passkeyProblem is not null)
       {
         return FailReport(terminal, verb, [passkeyProblem]);
