@@ -202,6 +202,7 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - One targeted check outside the worktree ran the built `ServerHtmlAnalyzer` on a four-line sample. It reported `Response.ContentType` and `Results.Content`, and missed `Response.Headers.ContentType` and `Response.Headers["Content-Type"]` (M1). No build, test run or audit was run by the reviewer.
 - Round 2 at bc3061cd9, effort 2, roster `general`, fix delta only. M1 to M10 are fixed. Result: fix pass needed, 2 open findings (1 bug M11, 1 suggestion M12), none wontfix. The reviewer ran no build, test, audit or targeted command.
 - Round 3 at ae2f85bc4, effort 2, roster `general`, fix delta only. M11 and M12 are fixed and there are no new findings. Final counts: 4 bugs, 5 suggestions and 3 nits, all fixed, 0 open, 0 wontfix. Disposition: `clean`. Framework: `review/review-framework.md`. Last merged round: `review/round-3/merged.md`. The reviewer ran no build, test, audit or targeted command.
+- Round 4 at 8a04c2b59, effort 1, roster `general`, CI fix delta only (command palette tests). The three updated cases are the three that failed in run 52572382621, and the changed expectations follow from the two new registry pages. No new findings. Final counts unchanged: 12 fixed, 0 open, 0 wontfix. Disposition: `clean`. Last merged round: `review/round-4/merged.md`. CI had not yet run on the fix when this was written. The reviewer ran no build, test, audit or targeted command.
 
 ### Browser evidence
 
@@ -226,3 +227,4 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
 - Round 2: Blocked — open M11, M12
 - Round 3: Done
+- Round 4: Done
