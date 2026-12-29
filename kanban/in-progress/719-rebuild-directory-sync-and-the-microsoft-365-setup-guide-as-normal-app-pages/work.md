@@ -10,6 +10,7 @@ Task 719 implementation, 2026-12-29.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 26fd3b25-396e-4e88-927d-3daeeaa30c99, max-turns 200, artifacts verdict.json — 2026-12-29T16:33:43Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T16:57:03Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:11:21Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:43:34Z
 
 ## Goal (implementer restatement)
 
@@ -184,6 +185,15 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - Smoke with Playwright CLI and a virtual administrator passkey against the Release web server in Development on https://localhost:51729. Aspire dashboard port 22124 remained occupied. Open /SiteMap directly and refresh with the sign-in methods request delayed three seconds. Expect Directory sync under Admin on both visits. Both passed.
 - Smoke with a synthetic confirmation response on the start route. Expect the approval prompt, upgrade details and separate settings. Confirmed both flags and no overflow at 390 px. Used a complete synthetic response after the initial intercepted request stalled. No live Graph calls.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, kanban-landed for live task 674, workflow-settings and written-paths).
+
+#### CI fix pass 4
+
+[Integration run 52572382621](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52572382621/job/162676358467) failed three command palette assertions. The fixture has no directory availability handler. The Microsoft 365 sign-in page now wins a name prefix match for administrators. Updated the tests without changing production ranking or permissions.
+
+- Smoke the palette with and without settings write access. Expect Directory sync to stay hidden without configuration. Expect “Microsoft 365” to highlight setup for administrators and account linking for users who can link but cannot manage settings. Expect “link microsoft” to highlight account linking for administrators too.
+- `./bin/dev build` passed with zero warnings and errors after correcting TWA0023 in the new assertion.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` passed all 51 command palette tests through the project runner. This file has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
 
 ### Review disposition
 
