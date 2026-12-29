@@ -11,7 +11,7 @@
 ; TWA0004, TWA0023, and TWA0038. TimeWarp.SourceGenerators reports TWA0053 and TWA0054
 ; (comment rules, timewarp-source-generators task 048). Do not reuse those IDs here. IDs stay TWA*.
 ; TimeWarp.SourceGenerators owns TWA0055 (override calls base). Do not reuse it here.
-; Next free id: TWA0059 (across this project and timewarp-architecture-analyzers).
+; Next free id: TWA0060 (across this project and timewarp-architecture-analyzers).
 ; History: task 486. Task 489-001 took TWA0047–TWA0049. Task 506 took TWA0050. Task 458-010 took TWA0051. Task 550 took TWA0052. Task 562-001 reserved TWA0053 and TWA0054. Task 567 took TWA0055. Task 573 took TWA0056. Task 631 took TWA0057. Task 706 moved the agent id rule to TWA0058.
 
 ### New Rules
@@ -62,3 +62,4 @@ TWA0052 | Design | Warning | FormFieldCheckboxAnalyzer: FormField wraps a lone F
 TWA0056 | Design | Warning | GuidIdAnalyzer: Guid property, field or parameter named Id/…Id (or Guid collection named …Ids) is not a [TypedId] type and not [ExternalId(reason)], or [ExternalId] has an empty reason
 TWA0057 | Design | Warning | TemplateFlagConstantsAnalyzer: compound template-flag directive condition is not wrapped whole in one pair of parentheses
 TWA0058 | Design | Warning | AgentIdReferenceAnalyzer: agent-visible [CatalogAction] takes a [TypedId] (parameter or command property) that no [ReferenceableResource] list query returns and that is not [HandlerStamped(reason)]
+TWA0059 | Design | Error | ServerHtmlAnalyzer: whole HTML pages belong in web-spa

@@ -170,6 +170,7 @@ public static class Program
     }
 
     serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+    serviceCollection.AddScoped<IAuthorizationHandler, DirectoryAvailabilityHandler>();
     serviceCollection.AddFluentUIComponents();
     serviceCollection.AddScoped<IConfirmationService, DialogConfirmationService>();
     serviceCollection.AddSingleton(TimeProvider.System);

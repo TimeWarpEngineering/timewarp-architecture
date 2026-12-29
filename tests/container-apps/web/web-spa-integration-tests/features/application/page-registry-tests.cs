@@ -30,7 +30,7 @@ internal class All_Should_
     foreach (string expected in new[]
     {
       "HomePage", "SettingsPage", "AgentLinksPage", "ProfilePage",
-      "RolesListPage", "PrincipalsPage", "AuthenticationPage",
+      "RolesListPage", "PrincipalsPage", "AuthenticationPage", "DirectorySyncPage", "MicrosoftSetupPage",
 #if postgres
       "FeedbackAdminListPage",
 #endif
@@ -120,6 +120,10 @@ internal class All_Should_
 
     NavigationMatch.For(rolesPageRegistryEntry).ShouldBe(NavLinkMatch.All);
     NavigationMatch.ContainsChildPath(admin, "/Admin/Roles/" + roleId).ShouldBeTrue();
+    NavigationMatch.ContainsChildPath(PageRegistry.All, "/admin/entra-provisioning?guide=plan").ShouldBeTrue();
+    PageRegistryEntry guidePageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.Url == "/admin/microsoft-365");
+    NavigationMatch.Destination(guidePageRegistryEntry, "admin/entra-provisioning?guide=start").ShouldBe("/admin/entra-provisioning?guide=start");
+    NavigationMatch.Destination(guidePageRegistryEntry, "Admin/Authentication").ShouldBe("/admin/microsoft-365");
     NavigationMatch.ContainsChildPath(admin, "/Admin/Roles/New").ShouldBeTrue();
     NavigationMatch.ContainsChildPath(admin, "/Admin/Principals/" + roleId).ShouldBeTrue();
 #if postgres

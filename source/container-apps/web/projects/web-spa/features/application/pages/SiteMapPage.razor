@@ -4,12 +4,13 @@
 @*
   Purpose: Human-readable site map of every NavigationDestinations entry the current principal may open.
 
-  Design: Task 558. Reads SiteMapGroups.ForAsync(user, AuthorizationService), which delegates directly
+  Design: Task 558. Reads SiteMapGroups.ForAsync, which delegates directly
   to NavigationDestinations.ForAsync — the same policy-filtered PageRegistry.All source used by Ctrl-K
   (CommandPaletteRoster) and the agent site_map tool (AgentSiteMap). Each group renders in a shared
   Section card; each destination renders its Title via RouteLink (left-click dispatches
   RouteState.ChangeRoute with no TWA0050 opt-out), its route, and its [Page] Description. Re-reads
-  only when the cascaded AuthenticationState task changes (sign-in or sign-out).
+  policy results only when the cascaded AuthenticationState task changes. Like the sidebar, checks
+  availability on each render because offered methods can arrive after authentication.
 *@
 
 @code {
@@ -38,7 +39,7 @@
       ? new ClaimsPrincipal(new ClaimsIdentity())
       : (await AuthenticationStateTask).User;
 
-    Groups = await SiteMapGroups.ForAsync(user, AuthorizationService);
+    Groups = await SiteMapGroups.ForAsync(user, AuthorizationService, deferAvailability: true);
   }
 }
 
@@ -48,9 +49,11 @@
     <div class="twe-sitemap" data-qa="SiteMap">
       @foreach (SiteMapGroup group in Groups)
       {
+        PageRegistryEntry[] available = group.Pages.Where(pageRegistryEntry => NavigationDestinations.IsAvailable(pageRegistryEntry, SignInState.DirectorySyncAvailable)).ToArray();
+        if (available.Length == 0) continue;
         <Section Title="@group.Heading" data-qa="SiteMapGroup" data-sitemap-group="@group.Name">
           <ul class="twe-sitemap__list">
-            @foreach (PageRegistryEntry destination in group.Pages)
+            @foreach (PageRegistryEntry destination in available)
             {
               <li class="twe-sitemap__item" data-qa="SiteMapEntry" data-route="@destination.Url">
                 <div class="twe-sitemap__header">

@@ -34,6 +34,8 @@
   // reports Href in component markup; the opt-out above names why the menu keeps real anchors
   // (active-item Match and middle-click). The same pages are reachable as State actions through
   // the Ctrl-K palette and the agent's navigate tool, which call RouteState.ChangeRoute.
+  // Fluent measures the expanded height on mount. Remount a category when the available count
+  // changes after sign-in methods load so the next category never covers the last link.
   // A category has no icon. In the rail its title is collapsed and the expand chevron is the mark.
   // Link text stays in the tree (clipped, not display:none). The title tooltip is set only while
   // the column is the rail (the 880–1279 default, or data-twe-nav="rail"), so a full-width label
@@ -75,8 +77,8 @@
       ? new ClaimsPrincipal(new ClaimsIdentity())
       : (await AuthenticationState).User;
 
-    TopGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.Sidebar);
-    BottomGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.SidebarBottom);
+    TopGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.Sidebar, deferAvailability: true);
+    BottomGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.SidebarBottom, deferAvailability: true);
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -170,35 +172,31 @@
   private RenderFragment Items(IEnumerable<PageRegistryEntry> pages) => @<text>
     @foreach (PageRegistryEntry destination in pages)
     {
-      <FluentNavItem IconRest=destination.NavIcon Href=@destination.Url Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
+      <FluentNavItem IconRest=destination.NavIcon Href=@NavigationMatch.Destination(destination, NavigationManager.ToBaseRelativePath(NavigationManager.Uri)) Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
         <span class="twe-nav__label">@destination.Title</span>
       </FluentNavItem>
-      @if (destination.Url.Equals("/Admin/Authentication", StringComparison.OrdinalIgnoreCase) && SignInState.DirectorySyncAvailable)
-      {
-        <FluentNavItem IconRest=@(new Icons.Regular.Size20.People()) Href="/admin/directory-sync" Target="LinkTarget.Self" Tooltip=@ItemTooltip("Directory sync")>
-          <span class="twe-nav__label">Directory sync</span>
-        </FluentNavItem>
-      }
     }
   </text>;
 
   private RenderFragment Groups(IReadOnlyList<PageNavGroup> groups) => @<text>
     @foreach (PageNavGroup group in groups)
     {
+      PageRegistryEntry[] available = group.Pages.Where(pageRegistryEntry => NavigationDestinations.IsAvailable(pageRegistryEntry, SignInState.DirectorySyncAvailable)).ToArray();
+      if (available.Length == 0) continue;
       if (group.Title.Length == 0)
       {
-        @Items(group.Pages)
+        @Items(available)
       }
-      else if (CategoryOwnsPath(group.Pages))
+      else if (CategoryOwnsPath(available))
       {
-        <FluentNavCategory Title=@group.Title Class="twe-nav__category" Expanded="true">
-          @Items(group.Pages)
+        <FluentNavCategory @key="(group.Title, available.Length)" Title=@group.Title Class="twe-nav__category" Expanded="true">
+          @Items(available)
         </FluentNavCategory>
       }
       else
       {
-        <FluentNavCategory Title=@group.Title Class="twe-nav__category">
-          @Items(group.Pages)
+        <FluentNavCategory @key="(group.Title, available.Length)" Title=@group.Title Class="twe-nav__category">
+          @Items(available)
         </FluentNavCategory>
       }
     }

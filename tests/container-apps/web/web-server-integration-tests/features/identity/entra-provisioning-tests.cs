@@ -219,6 +219,8 @@ internal class EntraProvisioning_Given_
     webApplicationBuilder.Configuration["EntraProvisioning:Enabled"] = "false";
     EntraProvisioningEndpoints.Register(webApplicationBuilder);
     await using WebApplication webApplication = webApplicationBuilder.Build();
+    EntraProvisioningEndpoints.UseProtocol(webApplication);
+    webApplication.UseRouting();
     EntraProvisioningEndpoints.Map(webApplication);
     await webApplication.StartAsync();
     using HttpClient httpClient = webApplication.GetTestClient();
@@ -295,6 +297,8 @@ internal class EntraProvisioning_Given_
       }
 
       await using WebApplication webApplication = webApplicationBuilder.Build();
+      EntraProvisioningEndpoints.UseProtocol(webApplication);
+      webApplication.UseRouting();
       webApplication.UseAuthentication();
       webApplication.MapGet("/session", (HttpContext httpContext) => httpContext.SignInAsync(IdentitySessionDefaults.Scheme,
         new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin")], IdentitySessionDefaults.Scheme))));
@@ -320,7 +324,7 @@ internal class EntraProvisioning_Given_
       string antiforgery = Cookies(statusHttpResponseMessage);
       (await SendAsync(Route, session, new() { ["action"] = "discover" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       Task<HttpResponseMessage> PostAsync(string action, string handle = "", string revision = "", string? other = null) =>
-        SendAsync(guide ? EntraProvisioningGuide.Url + "start" : Route, $"{other ?? session}; {antiforgery}; {handle}", new()
+        SendAsync(guide ? MicrosoftAdministration.GuideUrl + "start" : Route, $"{other ?? session}; {antiforgery}; {handle}", new()
         {
           ["action"] = action, ["revision"] = revision, ["__RequestVerificationToken"] = token
         });
@@ -340,19 +344,19 @@ internal class EntraProvisioning_Given_
         if (failure is not null)
         {
           string step = failure == "invalid_grant" ? "authorization-failed" : "denied";
-          callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(EntraProvisioningGuide.Url + step);
-          return await (await SendAsync(EntraProvisioningGuide.Url + step, session)).Content.ReadAsStringAsync();
+          callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(MicrosoftAdministration.GuideUrl + step);
+          return await (await SendAsync(MicrosoftAdministration.ProtocolPath + "?guide=" + step, session)).Content.ReadAsStringAsync();
         }
 
-        if (guide) callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(EntraProvisioningGuide.Url + (revision is null ? "plan" : "apply"));
+        if (guide) callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(MicrosoftAdministration.GuideUrl + (revision is null ? "plan" : "apply"));
         return denied ? "" : Cookies(callbackHttpResponseMessage);
       }
 
       if (guide)
       {
         async Task<string> GuideAsync(string step) =>
-          await (await SendAsync(EntraProvisioningGuide.Url + step, session)).Content.ReadAsStringAsync();
-        (await GuideAsync("start")).ShouldContain("Discover registration");
+          await (await SendAsync(MicrosoftAdministration.ProtocolPath + "?guide=" + step, session)).Content.ReadAsStringAsync();
+        JsonNode.Parse(await GuideAsync("start"))!["action"]!.ToString().ShouldBe("discover");
         (await GrantAsync(read, failure: "access_denied")).ShouldContain("Tenant consent missing");
         (await GrantAsync("openid", failure: "missing_scope")).ShouldContain("Tenant consent missing");
         (await GrantAsync(read, failure: "invalid_grant")).ShouldContain("Authorization did not complete");
@@ -370,12 +374,19 @@ internal class EntraProvisioning_Given_
         (await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync()).ShouldContain("Administrator approval required");
         directoryHandler.DeniedHttpStatusCode = null;
         async Task<string> PreviewAsync() => await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync();
-        static string Revision(string preview) => preview.Split("name=\"revision\" value=\"")[1].Split('"')[0];
+        static string Revision(string preview) => JsonNode.Parse(preview)!["plan"]!["revision"]!.ToString();
         string html = await PreviewAsync();
-        html.ShouldContain(create ? "<h2>Create" : "<h2>Upgrade");
+        JsonNode.Parse(html)!["plan"]!["action"]!.ToString().ShouldBe(create ? "Create" : "Upgrade");
         html.ShouldNotContain("synthetic");
         string approved = Revision(html);
         if (!create) html.ShouldContain("Application configuration");
+        using HttpResponseMessage refusedHttpResponseMessage = await SendAsync(
+          MicrosoftAdministration.GuideUrl + "start&challenge=true", $"{session}; {antiforgery}", new()
+          {
+            ["action"] = "confirm", ["revision"] = "stale", ["__RequestVerificationToken"] = token
+          });
+        refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        refusedHttpResponseMessage.Headers.Location!.ToString().ShouldBe(MicrosoftAdministration.GuideUrl + "expired");
         string stale = await GrantAsync(write, approved);
         await SavePolicyAsync(EntraTenantAcceptanceMode.Restricted);
         (await (await PostAsync("confirm", revision: approved)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
@@ -385,7 +396,7 @@ internal class EntraProvisioning_Given_
         (await (await PostAsync("confirm", revision: approved)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
         approved = Revision(await PreviewAsync());
         string grant = await GrantAsync(write, approved);
-        (await GuideAsync("apply")).ShouldContain("Apply approved changes");
+        JsonNode.Parse(await GuideAsync("apply"))!["action"]!.ToString().ShouldBe("apply");
         directoryHandler.Writes.ShouldBe(0);
         directoryHandler.LosePassword = create;
         directoryHandler.LoseCreate = !create;
@@ -397,21 +408,22 @@ internal class EntraProvisioning_Given_
         if (create)
         {
           string blocked = await PreviewAsync();
-          blocked.ShouldContain("EntraProvisioning:ReconciledOperation");
-          blocked.ShouldNotContain("Approve changes");
+          blocked.ShouldContain("Issuing password");
+          JsonNode.Parse(blocked)!["requiresReconciliation"]!.GetValue<bool>().ShouldBeTrue();
+          blocked.ShouldNotContain("\"confirm\"");
           webApplicationBuilder.Configuration["EntraProvisioning:ReconciledOperation"] = directoryHandler.PasswordName;
-          (await PreviewAsync()).ShouldNotContain("Approve changes");
+          (await PreviewAsync()).ShouldNotContain("\"confirm\"");
           directoryHandler.Passwords = 0;
           directoryHandler.LosePassword = false;
           string resumed = await PreviewAsync();
-          resumed.ShouldNotContain("remove the orphan credential");
+          JsonNode.Parse(resumed)!["plan"]!["canApply"]!.GetValue<bool>().ShouldBeTrue();
           (await (await PostAsync("apply", await GrantAsync(write, Revision(resumed)))).Content.ReadAsStringAsync())
             .ShouldContain("Readback or verification failed");
           directoryHandler.FailRead = false;
         }
 
         string retry = await PreviewAsync();
-        retry.ShouldContain("<h2>Verify");
+        JsonNode.Parse(retry)!["plan"]!["action"]!.ToString().ShouldBe("Verify");
         string retryRevision = Revision(retry);
         string result = await (await PostAsync("apply", await GrantAsync(write, retryRevision))).Content.ReadAsStringAsync();
         directoryHandler.Writes.ShouldBe(create ? 4 : 1);

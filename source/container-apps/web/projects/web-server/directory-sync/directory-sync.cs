@@ -23,7 +23,7 @@ internal sealed partial class DirectorySync(DirectoryStore directoryStore, Direc
   }
 
   internal sealed record View(DirectorySnapshot DirectorySnapshot, List<DirectoryRow>? Rows = null,
-    string? Notice = null, string? Revision = null, bool Failed = false);
+    string? Notice = null, string? Revision = null);
 
   internal async Task<View> ExecuteAsync(PrincipalId actorPrincipalId, string action, string? revision,
     HashSet<Guid> selected, CancellationToken cancellationToken)

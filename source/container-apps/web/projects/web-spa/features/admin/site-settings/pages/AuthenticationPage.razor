@@ -9,7 +9,7 @@
   Keep a dirty command across unrelated store updates, accepting a newer version only
   if the stored policy is unchanged. FormPrefillScope tracks navigation and drafts.
   A lookup is a preview until Add. Checklist anchors wrap the revealing control
-  when their own field is hidden. The guide owns a separate GET form.
+  when their own field is hidden. The guide uses the saved policy.
 *@
 
 @code {
@@ -349,6 +349,13 @@
                        data-entra-allow-bootstrap="@(Command.EntraAllowBootstrap ? "true" : "false")"
                        data-passkey-prompt="@Command.PasskeyPromptMode"
                        data-tenant-mode="@Command.EntraTenantAcceptanceMode">
+            <div class="twe-stack">
+              <EntraProvisioningLink />
+              @if (SignInState.DirectorySyncAvailable)
+              {
+                <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
+              }
+            </div>
             <FormGrid>
               <div class="authentication-row" id="@(Rules.ShowAccountCreation ? null : "setup-allow-bootstrap")">
                 <div id="@(Rules.ShowOrganizationMode ? null : "setup-tenant-mode")">

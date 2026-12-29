@@ -50,10 +50,8 @@ internal static class WebServerOpenApiExcludedRoutes
   internal static readonly OpenApiExcludedRoute[] All =
   [
     new("GET", Program.WebAuthnRoute, "Anonymous WebAuthn related origins document on the relying party host."),
-    new("GET", DirectoryPage.Route, "Administrator directory preview and history."),
-    new("POST", DirectoryPage.Route, "Administrator directory sync forms."),
-    new("GET", EntraProvisioningEndpoints.Route, "Administrator browser page for Microsoft 365 provisioning (HTML)."),
-    new("POST", EntraProvisioningEndpoints.Route, "Administrator form submissions for Microsoft 365 provisioning."),
+    new("GET", MicrosoftAdministration.ProtocolPath, "Microsoft 365 provisioning status."),
+    new("POST", MicrosoftAdministration.ProtocolPath, "Administrator form submissions for Microsoft 365 provisioning."),
     new("GET", BrandStylesheet.Path, "Brand stylesheet (text/css) rendered from BrandOptions. Anonymous."),
     new("GET", BrandDocument.Path, "BrandOptions as application/json for the WebAssembly host. Anonymous."),
     new("GET", WebManifest.Path, "Web app manifest (" + WebManifest.ContentType + "). Anonymous."),

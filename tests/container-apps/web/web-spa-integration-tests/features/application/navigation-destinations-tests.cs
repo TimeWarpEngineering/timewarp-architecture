@@ -30,7 +30,7 @@
 // Each principal's set is pinned: anonymous sees Home and Site map; plain user sees Home, Profile,
 // Settings, AgentLinks, Feedback (when postgres), and Site map (with only Home in the sidebar and
 // the account pages in the account menu); developer sees no Admin page and no Settings;
-// administrator sees every registry page.
+// administrator sees every available registry page.
 // The guard reads agent sources (agent/** and page-agent-context.cs) to ensure no hand-written
 // route literals or page type/member references reappear.
 // The registry test checks typed [Nav] rules: NavGroups match NavGroup enum declaration order and
@@ -66,7 +66,10 @@ internal partial class Destinations_Should_
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Administrator()
   {
     string[] destinations = await AssertSameDestinationsAsync([.. PermissionIds.All], "Administrator");
-    destinations.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    destinations.ShouldNotContain(MicrosoftAdministration.DirectoryRoute);
+    string[] configured = await AssertSameDestinationsAsync([.. PermissionIds.All], "Configured administrator", directoryAvailable: true);
+    configured.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    destinations.ShouldBe([.. PageRegistry.All.Where(pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute).Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
   }
 
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Plain_User()

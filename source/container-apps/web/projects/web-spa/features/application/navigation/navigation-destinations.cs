@@ -15,6 +15,9 @@
 // A page is kept when its Policy authorizes the principal through IAuthorizationService (policy
 // name == permission id). The Anonymous policy always succeeds, and an empty policy string is
 // treated the same. There is no category gate: a menu group shows when one of its pages does.
+// The sidebar and site map cache policy results and apply availability at render time, because the
+// offered methods arrive after sign-in and can change when Authentication is saved.
+// All other consumers check the same scoped state through the availability requirement.
 // Sign in is not a registry page. Signed-out surfaces add CommandPaletteRoster.SignInRow themselves.
 #endregion
 
@@ -22,6 +25,9 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class NavigationDestinations
 {
+  internal static bool IsAvailable(PageRegistryEntry pageRegistryEntry, bool directoryAvailable) =>
+    directoryAvailable || pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute;
+
   public static Task<IReadOnlyList<PageRegistryEntry>> ForAsync
   (
     ClaimsPrincipal userClaimsPrincipal,
@@ -33,7 +39,8 @@ public static class NavigationDestinations
   (
     ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    IEnumerable<PageRegistryEntry> pages
+    IEnumerable<PageRegistryEntry> pages,
+    bool deferAvailability = false
   )
   {
     ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
@@ -42,6 +49,12 @@ public static class NavigationDestinations
     List<PageRegistryEntry> permitted = [];
     foreach (PageRegistryEntry pageRegistryEntry in pages)
     {
+      if (!deferAvailability && !IsAvailable(pageRegistryEntry, directoryAvailable: false) &&
+          !(await authorizationService.AuthorizeAsync(userClaimsPrincipal, null, new DirectoryAvailable())).Succeeded)
+      {
+        continue;
+      }
+
       if (await IsAuthorizedAsync(userClaimsPrincipal, authorizationService, pageRegistryEntry.Policy))
       {
         permitted.Add(pageRegistryEntry);
@@ -55,15 +68,17 @@ public static class NavigationDestinations
   (
     ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    NavPlacement navPlacement
+    NavPlacement navPlacement,
+    bool deferAvailability = false
   ) =>
-    GroupsForAsync(userClaimsPrincipal, authorizationService, PageRegistry.ForPlacement(navPlacement));
+    GroupsForAsync(userClaimsPrincipal, authorizationService, PageRegistry.ForPlacement(navPlacement), deferAvailability);
 
   public static async Task<IReadOnlyList<PageNavGroup>> GroupsForAsync
   (
     ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    IEnumerable<PageNavGroup> groups
+    IEnumerable<PageNavGroup> groups,
+    bool deferAvailability = false
   )
   {
     ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
@@ -72,7 +87,7 @@ public static class NavigationDestinations
     List<PageNavGroup> permittedGroups = [];
     foreach (PageNavGroup pageNavGroup in groups)
     {
-      IReadOnlyList<PageRegistryEntry> permittedPages = await ForAsync(userClaimsPrincipal, authorizationService, pageNavGroup.Pages);
+      IReadOnlyList<PageRegistryEntry> permittedPages = await ForAsync(userClaimsPrincipal, authorizationService, pageNavGroup.Pages, deferAvailability);
       if (permittedPages.Count > 0)
       {
         permittedGroups.Add(pageNavGroup with { Pages = permittedPages });
