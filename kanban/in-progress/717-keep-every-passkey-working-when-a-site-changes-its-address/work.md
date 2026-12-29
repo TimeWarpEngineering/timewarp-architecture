@@ -39,7 +39,7 @@ rename must not cost that person the account.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M7, M8, M9
 ## Notes
 
 - Chose one site per RP ID. Each site lists exact origins and must include both its public host and a native address for browsers without related origin support. The first native origin supplies the fallback address. No credential, verification or database changes.
