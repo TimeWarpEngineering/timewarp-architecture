@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// A top-level code redirect carries the SameSite=Lax local cookie for link session validation.
 // RFC 219 D10: AddOpenIdConnect("entra") with cookieScheme left to the existing identity-session
 // cookie. Do not call AddMicrosoftIdentityWebAppAuthentication — that helper steals DefaultScheme.
 // OnTicketReceived always HandleResponse, then EntraTicketHttp (attach/bootstrap/sync-hit +
@@ -59,6 +60,7 @@ public static class EntraAuthenticationRegistration
         openIdConnectOptions.ClientSecret = entraAuthenticationOptions.ClientSecret;
         openIdConnectOptions.CallbackPath = string.IsNullOrWhiteSpace(entraAuthenticationOptions.CallbackPath) ? "/signin-oidc" : entraAuthenticationOptions.CallbackPath;
         openIdConnectOptions.ResponseType = "code";
+        openIdConnectOptions.ResponseMode = "query";
         openIdConnectOptions.UsePkce = true;
         openIdConnectOptions.SaveTokens = false;
         openIdConnectOptions.GetClaimsFromUserInfoEndpoint = false;

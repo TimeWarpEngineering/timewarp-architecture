@@ -1,5 +1,5 @@
 #region Purpose
-// Validated Entra claims held between the OIDC ticket and the bootstrap choose-page decision.
+// Validated Entra claims held between the OIDC ticket and the bootstrap or merge decision.
 #endregion
 
 #region Design
@@ -18,5 +18,7 @@ public sealed class ParkedEntraClaims
   }
 
   public EntraIdTokenClaims EntraIdTokenClaims { get; }
+  public PrincipalId? CallerPrincipalId { get; init; }
+  public PrincipalId? OwnerPrincipalId { get; init; }
   public string Destination { get; }
 }

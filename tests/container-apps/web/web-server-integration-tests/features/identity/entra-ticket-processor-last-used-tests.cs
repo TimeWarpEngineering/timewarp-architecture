@@ -184,7 +184,7 @@ internal class LastUsed_Given_
       Claims(objectId, "steve@contoso.com"),
       EntraTicketProcessor.ModeLink,
       callerPrincipal.Id,
-      CancellationToken.None)).AsT0.ShouldBe(callerPrincipal.Id);
+      CancellationToken.None, ownerPrincipal.Id)).AsT0.ShouldBe(callerPrincipal.Id);
 
     Credential storedCredential = (await inMemoryPrincipalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle))!;
     storedCredential.PrincipalId.ShouldBe(callerPrincipal.Id);

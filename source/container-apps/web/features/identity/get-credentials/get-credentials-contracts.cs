@@ -21,9 +21,9 @@
 // Task 248-001 discriminators: Nickname (user-chosen, RenameCredential), Label (provider name —
 // AAGUID map / Entra display — immutable), RegisteredWith (attachment + browser/OS FAMILY captured at
 // registration; never a raw User-Agent), and Fingerprint — the last 8 hex of SHA-256(handle),
-// computed server-side (CredentialFingerprint). Fingerprint is the ONLY thing derived from the
-// handle that may cross the wire: it is one-way and 32 bits, so it discriminates rows without
-// disclosing material. The reflection + json.ShouldNotContain pins on Handle/PublicMaterial stay.
+// computed server-side (CredentialFingerprint). Fingerprint is derived from the
+// handle. It is one-way and 32 bits, so it discriminates rows without
+// disclosing material. TenantLabel identifies the organization without the object id. The reflection + json.ShouldNotContain pins on Handle/PublicMaterial stay.
 // Task 248-002: LastUsedAt (nullable; null = never used) is the server's stamp from
 // Credential.LastUsedAt; the SPA renders it relative ("Last used 3 minutes ago" / "Never used") and
 // restates it in the revoke confirmation. It is the last ctor parameter and defaults to null so the
@@ -38,8 +38,7 @@
 // agents need scope credential:manage → AgentScopePermissionSeed.
 // Server-owned availability (task 282): the server decides which actions are valid now and ships
 // the answer as typed flags — CredentialSummary.CanRevoke / CanRename per row and
-// Response.CanLinkMicrosoft365 for the page — all computed from Identity's CredentialRules, the same
-// predicates RevokeCredential.Handler and EntraAccountLinker enforce. The SPA reads the flags to
+// Response.CanLinkMicrosoft365 for the page — computed from CredentialRules and EntraSignInOffer. The SPA reads the flags to
 // show or hide its buttons and keeps no copy of the rules; the endpoints still refuse a stale action
 // and return 409. Typed flags, not an allowed-names list: the compiler checks every read, and there is no
 // string vocabulary for the two sides to agree on. The flags ride on this read because Settings and
@@ -110,7 +109,7 @@ public static partial class GetCredentials
   {
     [Description("The caller's credentials.")]
     public IReadOnlyList<CredentialSummary> Credentials { get; }
-    [Description("True when Microsoft 365 sign-in is offered and the caller has not linked an account yet.")]
+    [Description("True when Microsoft 365 sign-in is offered.")]
     public bool CanLinkMicrosoft365 { get; }
     [Description("True when the caller may add a passkey to this account under the site's passkey audience.")]
     public bool CanAddPasskey { get; }
@@ -149,6 +148,8 @@ public static partial class GetCredentials
     public DateTimeOffset? LastUsedAt { get; }
     [Description("Display-only external account text (Entra preferred_username); null when not captured.")]
     public string? AccountHint { get; }
+    [Description("Organization name and tenant identifier for a linked Microsoft 365 account.")]
+    public string? TenantLabel { get; }
     [Description("True when the server would revoke this credential now (active, and not the last active one).")]
     public bool CanRevoke { get; }
     [Description("True when renaming this credential applies (active).")]
@@ -194,7 +195,8 @@ public static partial class GetCredentials
       DateTimeOffset? lastUsedAt = null,
       string? accountHint = null,
       bool canRevoke = false,
-      bool canRename = false
+      bool canRename = false,
+      string? tenantLabel = null
     )
     {
       if (credentialId.IsEmpty)
@@ -213,6 +215,7 @@ public static partial class GetCredentials
       Fingerprint = Guard.Against.NullOrWhiteSpace(fingerprint);
       LastUsedAt = lastUsedAt;
       AccountHint = accountHint;
+      TenantLabel = tenantLabel;
       CanRevoke = canRevoke;
       CanRename = canRename;
     }

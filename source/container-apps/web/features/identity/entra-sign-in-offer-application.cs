@@ -27,6 +27,9 @@ public static class EntraSignInOffer
     ArgumentNullException.ThrowIfNull(entraAuthenticationOptions);
     ArgumentNullException.ThrowIfNull(siteSettingsStore);
     SiteSettings? siteSettings = await siteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-    return entraAuthenticationOptions.IsWired && siteSettings is { EntraSignInEnabled: true };
+    return IsOffered(entraAuthenticationOptions, siteSettings);
   }
+
+  internal static bool IsOffered(EntraAuthenticationOptions entraAuthenticationOptions, SiteSettings? siteSettings) =>
+    entraAuthenticationOptions.IsWired && siteSettings is { EntraSignInEnabled: true };
 }

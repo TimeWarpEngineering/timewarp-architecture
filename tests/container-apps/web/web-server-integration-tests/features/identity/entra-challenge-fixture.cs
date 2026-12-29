@@ -8,7 +8,7 @@
 // OpenIdConnect. Challenge immediately completes the ticket via EntraTicketHttp using tid/oid/iss
 // from test headers. CredentialUsageRecorder is registered as the singleton the real host's
 // InMemoryIdentityStoresModule provides, so a test can assert the last-used stamp end-to-end
-// The settings row is Restricted and lists TrustedTenantId; options.ClientId wires Microsoft 365 and
+// The settings row is Restricted and lists both trusted tenants; options.ClientId wires Microsoft 365 and
 // options.TenantId is the OIDC authority (and, as a GUID, the home tenant). Each test class calls StartAsync in its SetupOnce and owns that host.
 #endregion
 
@@ -21,6 +21,8 @@ internal static class EntraChallengeFixture
 
   [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+  [ExternalId("Microsoft Entra mints the tenant id.")]
+  public static readonly Guid PartnerTenantId = Guid.Parse("00000000-0000-0000-0000-000000000002");
   [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid UntrustedTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
@@ -80,7 +82,7 @@ internal static class EntraChallengeFixture
     {
       endpointDiscoveryOptions.DisableAutoDiscovery = true;
       endpointDiscoveryOptions.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
-      endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint);
+      endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint) || type == typeof(ConfirmEntraMergeEndpoint);
     });
 
     WebApplication webApplication = webApplicationBuilder.Build();
@@ -131,7 +133,7 @@ internal static class EntraChallengeFixture
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
-        entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
+        entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId), EntraAcceptedTenant.IdOnly(PartnerTenantId)]));
 
     return webApplication;
   }

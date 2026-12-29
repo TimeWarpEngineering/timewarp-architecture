@@ -1,5 +1,5 @@
 #region Purpose
-// Marker outcome: bootstrap token is valid and unknown; the host must park claims and offer a choice.
+// Park validated claims for bootstrap or explicit confirmation of a merge with the proved owner.
 #endregion
 
 #region Design
@@ -11,4 +11,4 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-public readonly struct EntraChoiceRequired;
+public readonly record struct EntraChoiceRequired(PrincipalId? OwnerPrincipalId = null);

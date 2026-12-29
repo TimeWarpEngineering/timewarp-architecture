@@ -4,8 +4,9 @@
 
 #region Design
 // Shared by OpenIdConnect OnTicketReceived and the test fake handler so both paths HandleResponse
-// (never let OIDC sign in as the ambient user), then IssueAsync(identity-session) and redirect —
+// (never let OIDC sign in as the ambient user). Bootstrap issues the local session
 // except unknown-handle bootstrap, which parks claims and 302s to /Login/Microsoft365/Choose.
+// Link retains the original session. Foreign ownership parks proof for a signed-in confirmation POST.
 // Problem responses use the contract-seam serializer so SPA/tests see the same camelCase shape.
 // MarkResponseStart after Redirect/WriteAsJson so FastEndpoints does not replace the status with 204.
 // TryRead / null-principal failures log one Warning (reason, scheme, claim types only, principal
@@ -64,6 +65,13 @@ public static class EntraTicketHttp
       return;
     }
 
+    bool linking = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
+    if (linking && (callerPrincipalId is null || callerPrincipalId != await browserSessionService.GetCurrentPrincipalIdAsync(cancellationToken)))
+    {
+      await WriteProblemAsync(httpContext, IdentityProblems.Unauthenticated(), cancellationToken);
+      return;
+    }
+
     OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await entraTicketProcessor.ProcessAsync(
       entraIdTokenClaims,
       mode,
@@ -78,6 +86,35 @@ public static class EntraTicketHttp
     if (result.IsT1)
     {
       IParkedEntraClaimsStore parkedEntraClaimsStore = httpContext.RequestServices.GetRequiredService<IParkedEntraClaimsStore>();
+      if (result.AsT1.OwnerPrincipalId is PrincipalId ownerPrincipalId)
+      {
+        string proof = parkedEntraClaimsStore.Park(new ParkedEntraClaims(entraIdTokenClaims, returnUrl)
+        {
+          CallerPrincipalId = callerPrincipalId,
+          OwnerPrincipalId = ownerPrincipalId
+        });
+        string account = System.Net.WebUtility.HtmlEncode(entraIdTokenClaims.AccountHint ?? entraIdTokenClaims.ObjectId.ToString("D"));
+        httpContext.Response.StatusCode = StatusCodes.Status200OK;
+        httpContext.Response.Headers.CacheControl = "no-store";
+        httpContext.Response.Headers.ContentSecurityPolicy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'";
+        httpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+        httpContext.Response.ContentType = "text/html; charset=utf-8";
+        await httpContext.Response.WriteAsync($"""
+          <!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Confirm account merge</title><main>
+          <h1>Merge accounts?</h1>
+          <p><bdi>{account}</bdi> (organization {entraIdTokenClaims.TenantId:D}) already signs in to another account.</p>
+          <p>All its active sign-in methods and roles will move to your current account. The other account will be retired.
+          Only continue if you control both accounts and recognize all their sign-in methods.</p>
+          <form method="post" action="/{ConfirmEntraMergeEndpoint.RoutePath}">
+          <input type="hidden" name="proof" value="{proof}">
+          <button type="submit">Merge into my current account</button> <a href="/Settings">Cancel</a>
+          </form></main></html>
+          """, cancellationToken);
+        httpContext.MarkResponseStart();
+        return;
+      }
+
       string parkId = parkedEntraClaimsStore.Park(new ParkedEntraClaims(entraIdTokenClaims, returnUrl));
       httpContext.Response.Cookies.Append(
         EntraChoiceCookie.CookieName,
@@ -102,7 +139,11 @@ public static class EntraTicketHttp
       return;
     }
 
-    await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);
+    if (!linking)
+    {
+      await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);
+    }
+
     httpContext.Response.Redirect(returnUrl);
     httpContext.MarkResponseStart();
   }

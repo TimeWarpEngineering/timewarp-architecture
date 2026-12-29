@@ -15,7 +15,7 @@
   private bool IsBusy => ActionTrackingState.IsActive;
   private IReadOnlyList<GetCredentials.CredentialSummary> Passkeys => CredentialsState.ActivePasskeys;
   private IReadOnlyList<GetCredentials.CredentialSummary> EntraAccounts => CredentialsState.ActiveEntraAccounts;
-  private bool ShowMicrosoft365 => SignInState.Microsoft365Offered is true;
+  private bool ShowMicrosoft365 => SignInState.Microsoft365Offered is true || EntraAccounts.Count > 0;
   private bool CanLinkMicrosoft365 => CredentialsState.CanLinkMicrosoft365;
   private bool CanAddPasskey => SignInState.PasskeyOffered is true && CredentialsState.CanAddPasskey;
 
@@ -155,12 +155,13 @@
                           TitleDataQa="Microsoft365AccountLabel"
                           RevokeLabel="Unlink"
                           RevokeDataQa="Unlink"
-                          RevokeDisabledHint="Add a passkey first"
+                          RevokeDisabledHint="Add another sign-in method first"
                           RevokeDisabledHintDataQa="UnlinkMicrosoft365Hint"
                           OnRevoke="ConfirmRevokeAsync"
                           OnRename="RenameAsync" />
           @if (CanLinkMicrosoft365)
           {
+            <p>Choose the Microsoft account you want to link. Each linked account can sign in to this profile with all your roles and permissions.</p>
             <FluentButton Appearance="ButtonAppearance.Primary"
                           data-qa="LinkMicrosoft365"
                           Disabled="@IsBusy"

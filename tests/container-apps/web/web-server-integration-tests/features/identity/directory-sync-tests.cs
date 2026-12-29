@@ -232,6 +232,25 @@ internal class DirectorySync_Given_
     internal Task<DirectoryProfile?> ReadAsync(PrincipalId principalId) => directoryProfiles.FindAsync(principalId);
   }
 
+  public static async Task Match_Update_And_Lock_Only_By_Home_Handle()
+  {
+    using Scenario scenario = new();
+    await scenario.EnableAsync();
+    Guid foreign = Guid.NewGuid();
+    PrincipalId principalId = await scenario.AddExistingAsync(scenario.Graph.Keys[0]);
+    await scenario.InMemoryPrincipalStore.AddCredentialAsync(Credential.Create(principalId, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(foreign, scenario.Graph.Keys[1]), EntraIssuerMaterial.FromTenantId(foreign), EntraIdTokenClaims.ProviderLabel));
+    scenario.Graph.Count = 2;
+    DirectorySync.View view = await scenario.PreviewAsync();
+    view.Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == scenario.Graph.Keys[1]).DirectoryChange.ShouldBe(DirectoryChange.New);
+    scenario.Graph.Count = 1;
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.Profiles.Values.Single().PrincipalId.ShouldBe(principalId);
+    scenario.Graph.Name = "Updated Person";
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.History[0].Updated.ShouldContain(principalId);
+    scenario.Graph.Count = 0;
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.History[0].Locked.ShouldContain(principalId);
+  }
+
   public static async Task Resolve_Survivor_Before_Another_Apply()
   {
     using Scenario scenario = new();

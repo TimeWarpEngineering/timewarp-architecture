@@ -68,21 +68,46 @@ internal class Challenge_Link_Given_
     Credential entraCredential = Credential.Create(
       ownerPrincipal.Id,
       CredentialType.EntraAccount,
-      EntraAccountHandle.Encode(TrustedTenantId, objectId),
-      EntraIssuerMaterial.FromTenantId(TrustedTenantId),
+      EntraAccountHandle.Encode(PartnerTenantId, objectId),
+      EntraIssuerMaterial.FromTenantId(PartnerTenantId),
       "Microsoft 365");
     await PrincipalStore.AddCredentialAsync(entraCredential);
+
+    Guid extraObjectId = Guid.NewGuid();
+    await PrincipalStore.AddCredentialAsync(Credential.Create(ownerPrincipal.Id, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(PartnerTenantId, extraObjectId), EntraIssuerMaterial.FromTenantId(PartnerTenantId), "Microsoft 365"));
+    Credential revokedCredential = Credential.Create(ownerPrincipal.Id, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(PartnerTenantId, Guid.NewGuid()), EntraIssuerMaterial.FromTenantId(PartnerTenantId), "Microsoft 365");
+    revokedCredential.Revoke();
+    await PrincipalStore.AddCredentialAsync(revokedCredential);
 
     Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
     callerPrincipal.SetDisplayName("Caller");
     await PrincipalStore.AddPrincipalAsync(callerPrincipal);
     string cookie = await SignInAsync(callerPrincipal.Id);
 
-    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("link", TrustedTenantId, objectId, cookie);
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    (await SendChallengeAsync("link", TrustedTenantId, objectId, cookie)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("link", PartnerTenantId, objectId, cookie, "other@example.test");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
+    html.ShouldContain("other@example.test");
+    (await PrincipalStore.GetPrincipalAsync(ownerPrincipal.Id))!.IsActive.ShouldBeTrue();
+    string proof = html.Split("name=\"proof\" value=\"")[1].Split('"')[0];
+    using HttpRequestMessage confirmHttpRequestMessage = new(HttpMethod.Post, "/api/identity/entra/confirm-merge");
+    confirmHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookie);
+    confirmHttpRequestMessage.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["proof"] = proof });
+    (await HttpClient!.SendAsync(confirmHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    (await PrincipalStore.ListCredentialsAsync(callerPrincipal.Id)).Count.ShouldBe(3);
+    (await PrincipalStore.GetCredentialAsync(revokedCredential.Id))!.PrincipalId.ShouldBe(ownerPrincipal.Id);
+    (await PrincipalStore.GetCredentialAsync(revokedCredential.Id))!.IsRevoked.ShouldBeTrue();
+    (await SendChallengeAsync("bootstrap", PartnerTenantId, extraObjectId)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    using HttpRequestMessage replayHttpRequestMessage = new(HttpMethod.Post, "/api/identity/entra/confirm-merge");
+    replayHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookie);
+    replayHttpRequestMessage.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["proof"] = proof });
+    (await HttpClient!.SendAsync(replayHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     Credential? foundCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
-      EntraAccountHandle.Encode(TrustedTenantId, objectId));
+      EntraAccountHandle.Encode(PartnerTenantId, objectId));
     foundCredential.ShouldNotBeNull();
     foundCredential!.PrincipalId.ShouldBe(callerPrincipal.Id);
     Principal? retiredPrincipal = await PrincipalStore.GetPrincipalAsync(ownerPrincipal.Id);
@@ -146,17 +171,17 @@ internal class Challenge_Link_Given_
       TrustedTenantId,
       objectId,
       cookie,
-      preferredUsername: "Steven.Cramer@TimeWarp.Enterprises");
+      preferredUsername: "alex@example.test");
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
     Credential? foundCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(TrustedTenantId, objectId));
     foundCredential.ShouldNotBeNull();
     foundCredential!.Label.ShouldBe(EntraIdTokenClaims.ProviderLabel);
-    foundCredential.AccountHint.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
+    foundCredential.AccountHint.ShouldBe("alex@example.test");
   }
 
-  public static async Task Link_Second_Active_Entra_Should_409()
+  public static async Task Link_Second_Active_Entra_Should_Succeed()
   {
     PrincipalStore.ShouldNotBeNull();
     Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
@@ -168,13 +193,12 @@ internal class Challenge_Link_Given_
         CredentialType.EntraAccount,
         EntraAccountHandle.Encode(TrustedTenantId, firstObjectId),
         EntraIssuerMaterial.FromTenantId(TrustedTenantId),
-        "Steven.Cramer@TimeWarp.Enterprises"));
+        "alex@example.test"));
     string cookie = await SignInAsync(callerPrincipal.Id);
 
     HttpResponseMessage httpResponseMessage = await SendChallengeAsync("link", TrustedTenantId, Guid.NewGuid(), cookie);
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
-    sharedProblemDetails.Title.ShouldBe("Microsoft 365 already linked");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    (await PrincipalStore.ListCredentialsAsync(callerPrincipal.Id)).Count.ShouldBe(2);
   }
 
   private static Task<HttpResponseMessage> SendChallengeAsync(

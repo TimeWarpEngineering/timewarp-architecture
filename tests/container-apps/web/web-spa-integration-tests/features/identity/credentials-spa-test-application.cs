@@ -102,7 +102,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
     return new Response
     (
       [.. visible.Select(credentialSummary => WithFlags(credentialSummary, canRevoke: canRevoke && credentialSummary.IsActive, canRename: credentialSummary.IsActive))],
-      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credentialSummary => credentialSummary.CredentialType)),
+      Microsoft365Offered,
       CanAddPasskey
     );
   }

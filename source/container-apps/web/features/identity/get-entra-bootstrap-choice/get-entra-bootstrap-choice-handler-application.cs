@@ -28,7 +28,7 @@ public sealed partial class GetEntraBootstrapChoice
     {
       if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
         || !ParkedEntraClaimsStore.TryGet(parkId, out ParkedEntraClaims? parkedEntraClaims)
-        || parkedEntraClaims is null)
+        || parkedEntraClaims is not { CallerPrincipalId: null })
       {
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(valid: false, "/"));
       }

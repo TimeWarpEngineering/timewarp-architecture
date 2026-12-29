@@ -3,12 +3,7 @@
 #endregion
 
 #region Design
-// One copy of each rule (task 275): RevokeCredential.Handler enforces CanRevoke (409 LastCredential
-// otherwise) and EntraAccountLinker enforces HoldsMicrosoft365 (409 Microsoft365AlreadyLinked).
-// GetCredentials calls the same predicates to set its availability flags (CredentialSummary.CanRevoke,
-// Response.CanLinkMicrosoft365 — task 282), so what the client shows and what the server enforces
-// cannot drift. Inputs are counts and types rather than Credential instances, so callers apply the
-// rule to whatever shape they hold. The SPA keeps no copy of these rules: it reads the flags.
+// Revoke and GetCredentials share the last-active guard. Link availability follows EntraSignInOffer.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -17,10 +12,4 @@ public static class CredentialRules
 {
   public static bool CanRevoke(int activeCredentialCount) =>
     activeCredentialCount > 1;
-
-  public static bool HoldsMicrosoft365(IEnumerable<CredentialType> activeCredentialTypes) =>
-    activeCredentialTypes.Contains(CredentialType.EntraAccount);
-
-  public static bool CanLinkMicrosoft365(bool microsoft365Offered, IEnumerable<CredentialType> activeCredentialTypes) =>
-    microsoft365Offered && !HoldsMicrosoft365(activeCredentialTypes);
 }

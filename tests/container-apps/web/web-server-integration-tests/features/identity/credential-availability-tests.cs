@@ -1,7 +1,7 @@
 #region Purpose
 // GetCredentials availability flags: CanRevoke only while the caller holds more than one active
 // credential, CanRename on every active credential, and CanLinkMicrosoft365 only while Microsoft 365 sign-in
-// is offered and none is linked — the same CredentialRules the handlers enforce — and a stale Revoke is still 409.
+// is offered — the same CredentialRules the handlers enforce — and a stale Revoke is still 409.
 #endregion
 
 #region Design
@@ -45,13 +45,6 @@ internal class CredentialRules_
     return Task.CompletedTask;
   }
 
-  public static Task Allow_Link_Microsoft365_Only_When_Offered_And_Not_Linked()
-  {
-    CredentialRules.CanLinkMicrosoft365(true, [CredentialType.Passkey]).ShouldBeTrue();
-    CredentialRules.CanLinkMicrosoft365(true, [CredentialType.Passkey, CredentialType.EntraAccount]).ShouldBeFalse();
-    CredentialRules.CanLinkMicrosoft365(false, [CredentialType.Passkey]).ShouldBeFalse();
-    return Task.CompletedTask;
-  }
 }
 
 internal class GetCredentialsAvailability_Returns_
@@ -152,7 +145,7 @@ internal class GetCredentialsAvailability_Returns_
     response.CanLinkMicrosoft365.ShouldBeTrue();
   }
 
-  public static async Task No_CanLinkMicrosoft365_Given_Entra_Offered_And_An_Active_Account_Linked()
+  public static async Task CanLinkMicrosoft365_Given_Entra_Offered_And_An_Active_Account_Linked()
   {
     (PrincipalId principalId, HttpClient httpClient) = await PrincipalAsync(1);
     using HttpClient _ = httpClient;
@@ -162,7 +155,7 @@ internal class GetCredentialsAvailability_Returns_
     GetCredentials.Response response = await ListAsync(httpClient);
 
     response.Credentials.ShouldContain(static credentialSummary => credentialSummary.CredentialType == CredentialType.EntraAccount && credentialSummary.IsActive);
-    response.CanLinkMicrosoft365.ShouldBeFalse();
+    response.CanLinkMicrosoft365.ShouldBeTrue();
   }
 
   private static Task<HttpResponseMessage> RevokeAsync(HttpClient httpClient, CredentialId credentialId)

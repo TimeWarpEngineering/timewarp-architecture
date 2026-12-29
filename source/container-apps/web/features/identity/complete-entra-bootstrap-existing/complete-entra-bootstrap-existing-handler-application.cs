@@ -58,7 +58,7 @@ public sealed partial class CompleteEntraBootstrapExisting
     {
       if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
         || !ParkedEntraClaimsStore.TryGet(parkId, out ParkedEntraClaims? parkedPeekParkedEntraClaims)
-        || parkedPeekParkedEntraClaims is null)
+        || parkedPeekParkedEntraClaims is not { CallerPrincipalId: null })
       {
         return IdentityProblems.EntraChoiceExpired();
       }
@@ -110,7 +110,7 @@ public sealed partial class CompleteEntraBootstrapExisting
         return IdentityProblems.Quarantined();
       }
 
-      if (!ParkedEntraClaimsStore.TryConsume(parkId, out ParkedEntraClaims? parkedEntraClaims) || parkedEntraClaims is null)
+      if (!ParkedEntraClaimsStore.TryConsume(parkId, out ParkedEntraClaims? parkedEntraClaims) || parkedEntraClaims is not { CallerPrincipalId: null })
       {
         return IdentityProblems.EntraChoiceExpired();
       }

@@ -21,6 +21,20 @@ protocol state that will never be EF entities — a distributed deployment would
 cache (Redis), not tables — so their stores live beside the ceremonies/tokens they serve rather
 than in `persistence/`.
 
+## Linked Microsoft 365 accounts
+
+A human principal can hold multiple Entra credentials from one or more accepted tenants.
+Each link requires a signed-in caller and a fresh Microsoft challenge. A passkey assertion
+proves the local account in the bootstrap choice. The canonical tenant and object ID pair
+identifies one credential globally, even after revocation. Usernames are display hints.
+Every active link signs in to the same local profile and application roles under current
+tenant policy. Only the credential used receives the usage stamp. Directory sync looks up
+the home tenant and directory object ID together.
+
+If a different principal owns the proved credential, Settings asks for explicit merge
+confirmation. The server binds the one-use proof to both accounts and rechecks ownership,
+tenant policy and the signed-in principal before merging.
+
 ## Principal merge
 
 The web host coordinates the whole merge. Both accounts must be active humans.

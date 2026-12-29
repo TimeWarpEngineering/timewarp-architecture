@@ -7,7 +7,7 @@
 // is the store-side decision. Every entry point checks the issuer first: a mismatch logs Warning
 // with expected vs token issuer URIs (not secrets) and returns a 400 whose detail names that check.
 // The link mode and the already-have attach go to EntraAccountLinker (link, merge, and
-// one-Microsoft-365-per-principal rules live there). Last-used stamps and the account hint refresh
+// credential ownership rules live there). Last-used stamps and the account hint refresh
 // go to EntraSignInStamp. Both are built here from the injected stores, so the DI registration is
 // this one type.
 // Sync-hit is Find-by-handle of an active EntraAccount. Revoked rows are non-hits for sync
@@ -69,7 +69,8 @@ public sealed class EntraTicketProcessor
     EntraIdTokenClaims entraIdTokenClaims,
     string mode,
     PrincipalId? linkCallerPrincipalId,
-    CancellationToken cancellationToken
+    CancellationToken cancellationToken,
+    PrincipalId? confirmedOwnerPrincipalId = null
   )
   {
     if (!IssuerMatchesTenant(entraIdTokenClaims, out string expectedIssuer))
@@ -93,7 +94,7 @@ public sealed class EntraTicketProcessor
 
     if (isLink)
     {
-      return await EntraAccountLinker.LinkAsync(existingCredential, handle, material, entraIdTokenClaims, linkCallerPrincipalId, cancellationToken);
+      return await EntraAccountLinker.LinkAsync(existingCredential, handle, material, entraIdTokenClaims, linkCallerPrincipalId, confirmedOwnerPrincipalId, cancellationToken);
     }
 
     return await ProcessBootstrapAsync(existingCredential, entraIdTokenClaims, cancellationToken);
@@ -272,6 +273,13 @@ public sealed class EntraTicketProcessor
     {
       LogIssuerMismatch(Logger, expectedIssuer, entraIdTokenClaims.Issuer, null);
       return IdentityProblems.InvalidEntraTokenIssuerMismatch();
+    }
+
+    EntraSignInDecision entraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
+      EntraSignInMode.Link, entraIdTokenClaims.TenantId, cancellationToken);
+    if (!entraSignInDecision.Allowed)
+    {
+      return entraSignInDecision.SharedProblemDetails ?? IdentityProblems.UntrustedTenant();
     }
 
     return await EntraAccountLinker.AttachToPrincipalAsync(entraIdTokenClaims, principalId, cancellationToken);

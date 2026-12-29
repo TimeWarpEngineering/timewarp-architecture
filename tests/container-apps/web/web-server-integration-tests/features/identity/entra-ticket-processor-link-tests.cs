@@ -4,12 +4,8 @@
 #endregion
 
 #region Design
-// Fake IPrincipalStore: first Find misses, AddPrincipal succeeds, AddCredential throws
-// InvalidOperationException, re-Find returns the winner credential — processor must sync-hit the
-// winner PrincipalId (not 409). Losing AddPrincipal row is abandoned (no delete-principal port).
-// Last-used tests pin the recorder's clock (ManualClock) and advance it between sign-ins: a stamp that
-// does not advance is not written, so the hint + stamp single-write is asserted as exactly one
-// Version bump per sign-in on InMemoryPrincipalStore.
+// The competing callers share one handle. The losing request may see a conflict or a merge
+// prompt, but must never transfer credentials without a separate confirmation.
 #endregion
 
 namespace EntraTicketProcessor_;
@@ -20,6 +16,92 @@ internal class Link_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Link_Given_>();
+
+  public static async Task Distinct_Tenants_Same_Object_And_Hint_Share_Roles_But_Not_Usage_Or_Revocation()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(principal);
+    InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+    await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.AdministratorRoleId]);
+    Guid other = Guid.NewGuid();
+    ManualClock manualClock = new(T0);
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore, manualClock,
+      storedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId), EntraAcceptedTenant.IdOnly(other)], principalRoleStore: inMemoryPrincipalRoleStore);
+    EntraIdTokenClaims firstEntraIdTokenClaims = Claims(Guid.NewGuid(), "alex@example.test");
+    EntraIdTokenClaims secondEntraIdTokenClaims = firstEntraIdTokenClaims with { TenantId = other, Issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(other)) };
+    (await entraTicketProcessor.ProcessAsync(firstEntraIdTokenClaims, EntraTicketProcessor.ModeLink, principal.Id, default)).AsT0.ShouldBe(principal.Id);
+    (await entraTicketProcessor.AttachEntraToPrincipalAsync(secondEntraIdTokenClaims, principal.Id, default)).AsT0.ShouldBe(principal.Id);
+    foreach (EntraIdTokenClaims entraIdTokenClaims in new[] { firstEntraIdTokenClaims, secondEntraIdTokenClaims })
+    {
+      manualClock.Advance(TimeSpan.FromMinutes(1));
+      PrincipalId signedInPrincipalId = (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeBootstrap, null, default)).AsT0;
+      signedInPrincipalId.ShouldBe(principal.Id);
+      (await inMemoryPrincipalRoleStore.GetRoleIdsAsync(signedInPrincipalId)).ShouldContain(RoleIds.AdministratorRoleId);
+    }
+
+    Credential[] credentials = [.. (await inMemoryPrincipalStore.ListCredentialsAsync(principal.Id)).OrderBy(credential => credential.LastUsedAt)];
+    credentials.Length.ShouldBe(2);
+    credentials[0].LastUsedAt.ShouldBe(T0.AddMinutes(1));
+    credentials[1].LastUsedAt.ShouldBe(T0.AddMinutes(2));
+    credentials[0].Revoke();
+    await inMemoryPrincipalStore.UpdateCredentialAsync(credentials[0]);
+    (await entraTicketProcessor.ProcessAsync(firstEntraIdTokenClaims, EntraTicketProcessor.ModeBootstrap, null, default)).AsT2.Status.ShouldBe(403);
+    (await entraTicketProcessor.ProcessAsync(firstEntraIdTokenClaims, EntraTicketProcessor.ModeLink, principal.Id, default)).AsT2.Status.ShouldBe(403);
+    (await entraTicketProcessor.AttachEntraToPrincipalAsync(firstEntraIdTokenClaims, principal.Id, default)).IsT1.ShouldBeTrue();
+    (await entraTicketProcessor.ProcessAsync(secondEntraIdTokenClaims, EntraTicketProcessor.ModeBootstrap, null, default)).AsT0.ShouldBe(principal.Id);
+    EntraTicketProcessor restrictedEntraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+    (await restrictedEntraTicketProcessor.ProcessAsync(secondEntraIdTokenClaims, EntraTicketProcessor.ModeBootstrap, null, default)).AsT2.Status.ShouldBe(403);
+    (await restrictedEntraTicketProcessor.AttachEntraToPrincipalAsync(secondEntraIdTokenClaims, principal.Id, default)).AsT1.Status.ShouldBe(403);
+  }
+
+  public static async Task Competing_Links_Keep_One_Owner()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(firstPrincipal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(secondPrincipal);
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+    EntraIdTokenClaims entraIdTokenClaims = Claims(Guid.NewGuid(), null);
+    TaskCompletionSource startTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>>[] attempts = new[] { firstPrincipal.Id, secondPrincipal.Id }.Select(async principalId =>
+    {
+      await startTaskCompletionSource.Task;
+      return await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink, principalId, default);
+    }).ToArray();
+    startTaskCompletionSource.SetResult();
+    OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>[] results = await Task.WhenAll(attempts);
+    PrincipalId winnerPrincipalId = results.Single(result => result.IsT0).AsT0;
+    (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink, winnerPrincipalId, default)).AsT2.Status.ShouldBe(409);
+    (await inMemoryPrincipalStore.ListCredentialsAsync(firstPrincipal.Id)).Count.ShouldBe(firstPrincipal.Id == winnerPrincipalId ? 1 : 0);
+    (await inMemoryPrincipalStore.ListCredentialsAsync(secondPrincipal.Id)).Count.ShouldBe(secondPrincipal.Id == winnerPrincipalId ? 1 : 0);
+    (await inMemoryPrincipalStore.GetPrincipalAsync(firstPrincipal.Id))!.IsActive.ShouldBeTrue();
+    (await inMemoryPrincipalStore.GetPrincipalAsync(secondPrincipal.Id))!.IsActive.ShouldBeTrue();
+  }
+
+  public static async Task Quarantine_After_Proof_Blocks_The_Merge()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal ownerPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(ownerPrincipal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(callerPrincipal);
+    Guid objectId = Guid.NewGuid();
+    await AddEntraCredentialAsync(inMemoryPrincipalStore, ownerPrincipal.Id, objectId, null);
+    await AddEntraCredentialAsync(inMemoryPrincipalStore, callerPrincipal.Id, Guid.NewGuid(), null);
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+    EntraIdTokenClaims entraIdTokenClaims = Claims(objectId, null);
+    EntraChoiceRequired entraChoiceRequired = (await entraTicketProcessor.ProcessAsync(
+      entraIdTokenClaims, EntraTicketProcessor.ModeLink, callerPrincipal.Id, default)).AsT1;
+    ownerPrincipal = (await inMemoryPrincipalStore.GetPrincipalAsync(ownerPrincipal.Id))!;
+    ownerPrincipal.Quarantine();
+    await inMemoryPrincipalStore.UpdatePrincipalAsync(ownerPrincipal);
+    (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink,
+      callerPrincipal.Id, default, entraChoiceRequired.OwnerPrincipalId)).AsT2.Status.ShouldBe(409);
+    (await inMemoryPrincipalStore.ListCredentialsAsync(ownerPrincipal.Id)).Count.ShouldBe(1);
+    (await inMemoryPrincipalStore.ListCredentialsAsync(callerPrincipal.Id)).Count.ShouldBe(1);
+  }
 
   public static async Task Link_refuses_an_agent_on_either_side()
   {
@@ -70,7 +152,7 @@ internal class Link_Given_
       entraIdTokenClaims,
       EntraTicketProcessor.ModeLink,
       callerPrincipal.Id,
-      CancellationToken.None);
+      CancellationToken.None, ownerPrincipal.Id);
 
     result.IsT0.ShouldBeTrue();
     result.AsT0.ShouldBe(callerPrincipal.Id);
@@ -145,7 +227,7 @@ internal class Link_Given_
     result.AsT2.Status.ShouldBe(403);
   }
 
-  public static async Task Link_Second_Active_Entra_Should_409_Already_Linked()
+  public static async Task Link_Second_Active_Entra_Should_Keep_Both()
   {
     InMemoryPrincipalStore inMemoryPrincipalStore = new();
     Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
@@ -157,7 +239,7 @@ internal class Link_Given_
         CredentialType.EntraAccount,
         EntraAccountHandle.Encode(TrustedTenantId, firstObjectId),
         EntraIssuerMaterial.FromTenantId(TrustedTenantId),
-        "Steven.Cramer@TimeWarp.Enterprises"));
+        "alex@example.test"));
     EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     EntraIdTokenClaims entraIdTokenClaims = new(
@@ -165,7 +247,7 @@ internal class Link_Given_
       Guid.NewGuid(),
       issuer,
       "Other User",
-      "other@TimeWarp.Enterprises");
+      "other@example.test");
 
     OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await entraTicketProcessor.ProcessAsync(
       entraIdTokenClaims,
@@ -173,11 +255,9 @@ internal class Link_Given_
       callerPrincipal.Id,
       CancellationToken.None);
 
-    result.IsT2.ShouldBeTrue();
-    result.AsT2.Title.ShouldBe("Microsoft 365 already linked");
-    result.AsT2.Status.ShouldBe(409);
+    result.AsT0.ShouldBe(callerPrincipal.Id);
     IReadOnlyList<Credential> credentials = await inMemoryPrincipalStore.ListCredentialsAsync(callerPrincipal.Id);
-    credentials.Count(credential => credential.CredentialType == CredentialType.EntraAccount && !credential.IsRevoked).ShouldBe(1);
+    credentials.Count(credential => credential.CredentialType == CredentialType.EntraAccount && !credential.IsRevoked).ShouldBe(2);
   }
 
   public static async Task Link_Should_Store_Preferred_Username_As_Account_Hint()
@@ -193,7 +273,7 @@ internal class Link_Given_
       objectId,
       issuer,
       "Steven Cramer",
-      "Steven.Cramer@TimeWarp.Enterprises");
+      "alex@example.test");
 
     OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await entraTicketProcessor.ProcessAsync(
       entraIdTokenClaims,
@@ -207,7 +287,7 @@ internal class Link_Given_
       EntraAccountHandle.Encode(TrustedTenantId, objectId));
     storedCredential.ShouldNotBeNull();
     storedCredential!.Label.ShouldBe(EntraIdTokenClaims.ProviderLabel);
-    storedCredential.AccountHint.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
+    storedCredential.AccountHint.ShouldBe("alex@example.test");
     storedCredential.Handle.ShouldBe(EntraAccountHandle.Encode(TrustedTenantId, objectId), "the join key stays tid:oid");
   }
 
@@ -223,7 +303,7 @@ internal class Link_Given_
         CredentialType.EntraAccount,
         EntraAccountHandle.Encode(TrustedTenantId, objectId),
         EntraIssuerMaterial.FromTenantId(TrustedTenantId),
-        "Steven.Cramer@TimeWarp.Enterprises"));
+        "alex@example.test"));
     EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     EntraIdTokenClaims entraIdTokenClaims = new(TrustedTenantId, objectId, issuer, "Steven Cramer");

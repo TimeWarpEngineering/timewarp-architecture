@@ -24,7 +24,7 @@
 // drops a part that equals the rendered title or an earlier part (ordinal-ignore-case) — the rule is
 // "never say the same words twice on one row", not a per-type special case. An empty context line is
 // returned as "" and the row hides its <p>. AccountHint (the linked Entra account, "steve@contoso.com")
-// leads the context line: for an Entra row it is the only thing that tells WHICH account is linked,
+// leads the context line: for an Entra row it identifies the account alongside the tenant and fingerprint,
 // while the provider is already the title. It is also restated in the confirmation so "Unlink
 // Microsoft 365?" names the account being unlinked.
 // LastUsedText: "Never used" or "Last used <relative>" (see RelativeTime).
@@ -71,6 +71,7 @@ public static class CredentialRowPresenter
     string.Join(" \u00b7 ", DistinctFromTitle(credentialSummary, fallbackLabel,
     [
       credentialSummary.AccountHint,
+      credentialSummary.TenantLabel,
       Provider(credentialSummary, fallbackLabel),
       AttachmentWord(credentialSummary.RegisteredWith),
       ClientText(credentialSummary.RegisteredWith)
@@ -145,7 +146,7 @@ public static class CredentialRowPresenter
   public static string RevokeConfirmation(CredentialSummary credentialSummary, string fallbackLabel, string actionLabel, DateTimeOffset? now = null)
   {
     List<string> clauses =
-      DistinctFromTitle(credentialSummary, fallbackLabel, [credentialSummary.AccountHint, Provider(credentialSummary, fallbackLabel)]);
+      DistinctFromTitle(credentialSummary, fallbackLabel, [credentialSummary.AccountHint, credentialSummary.TenantLabel, Provider(credentialSummary, fallbackLabel)]);
     clauses.Add((clauses.Count == 0 ? "Created " : "created ") + CreatedText(credentialSummary));
     clauses.Add(LastUsedClause(credentialSummary, now ?? DateTimeOffset.UtcNow));
     clauses.Add($"fingerprint {credentialSummary.Fingerprint}");

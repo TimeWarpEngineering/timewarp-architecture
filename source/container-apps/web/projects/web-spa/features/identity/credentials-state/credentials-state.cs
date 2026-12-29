@@ -12,7 +12,7 @@
 // filter. Full list stays available for follow-ups.
 // Task 282 (server-owned availability): which actions apply NOW is the server's answer, carried on
 // the snapshot itself — CredentialSummary.CanRevoke / CanRename per row and CanLinkMicrosoft365 from
-// GetCredentials.Response, all computed from Identity's CredentialRules. The SPA keeps NO copy of
+// GetCredentials.Response, all computed by the server. The SPA keeps NO copy of
 // those rules (no last-credential count, no "can link" predicate). Fetch replaces Credentials and
 // CanLinkMicrosoft365 together, so the list and its availability come from one server snapshot.
 // CanAddPasskey (task 561) rides the same snapshot: Settings' add buttons, the soft prompt and the

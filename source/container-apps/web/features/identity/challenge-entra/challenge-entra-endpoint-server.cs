@@ -136,17 +136,13 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 
     if (isLink)
     {
-      AuthenticateResult sessionAuthenticateResult = await HttpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
-      string? principalClaim = sessionAuthenticateResult.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
-      if (!sessionAuthenticateResult.Succeeded
-        || !Guid.TryParse(principalClaim, out Guid principalGuid)
-        || principalGuid == Guid.Empty)
+      if (await HttpContext.RequestServices.GetRequiredService<IBrowserSessionService>().GetCurrentPrincipalIdAsync(cancellationToken) is not PrincipalId callerPrincipalId)
       {
         await Send.UnauthorizedAsync(cancellation: cancellationToken);
         return;
       }
 
-      authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = principalGuid.ToString();
+      authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = callerPrincipalId.Value.ToString();
     }
 
     await HttpContext.ChallengeAsync(EntraLinkDefaults.Scheme, authenticationProperties);

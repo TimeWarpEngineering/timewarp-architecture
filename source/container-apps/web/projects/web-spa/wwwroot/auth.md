@@ -103,13 +103,13 @@ parks the validated claims (10-minute, single-use, HttpOnly cookie) and redirect
 | **Create a new account** | `POST /api/identity/entra/choice/create` — original bootstrap (principal + EntraAccount + session) |
 | **I already have an account** | Passkey assertion, then `POST /api/identity/entra/choice/existing` — attach the parked EntraAccount onto that principal (link semantics; **409** if the handle is owned elsewhere) |
 
-Parked claims expire; the page shows “Session expired, sign in with Microsoft 365 again.”
-Sync-hit (handle already owned) and `EntraAllowBootstrap` off are unchanged — the choose
-page is never reached. **Link Microsoft 365** from Settings, when the handle is owned
-by another active unmerged principal, **merges** that principal into the caller
-instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this-account
-and for merged/locked owners; a second Entra handle on a principal that already
-has one is 409 “Microsoft 365 already linked.”
+Expired? Sign in with Microsoft 365 again. Known handles skip the choice page.
+
+In [Settings](/Settings), click **Link Microsoft 365** for each account, even within one organization.
+Check the username, organization and fingerprint. Names and email never link accounts. Each sign-in checks tenant policy and opens the same local profile with the same roles and permissions.
+**Unlink** permanently revokes only that row. Its handle stays reserved. Add another sign-in method before removing the last one.
+
+If the account belongs to another principal, check the username and organization. **Cancel** leaves both accounts unchanged. Choose **Merge into my current account** only if you control both.
 
 Both linking methods require two active human accounts. The current account receives
 all active credentials, roles, credit, feedback and open agent links. Existing grants

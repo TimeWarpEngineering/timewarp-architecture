@@ -9,7 +9,7 @@
 // Cataloged for humans with the Settings page's credential permission, under its default derived
 // name: a general Ctrl-K command listed on every page (the palette has no "available now" hook, by
 // design — task 282). Whether it applies NOW is the server's call: Settings shows its button only
-// while GetCredentials.Response.CanLinkMicrosoft365 holds (CredentialRules.CanLinkMicrosoft365).
+// while GetCredentials.Response.CanLinkMicrosoft365 holds (EntraSignInOffer).
 // Running the palette command when Link does not apply falls back to the challenge flow's own
 // handling (404 scheme not registered, 403 site policy off, and the link callback's own
 // already-linked handling) — the server reports it, the client copies no rule.

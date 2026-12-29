@@ -16,19 +16,16 @@
 // AddPasskey, RevokeCredential).
 // RFC 219 D10: "Link Microsoft 365" runs CredentialsState.LinkMicrosoft365, whose handler does the
 // full navigation to the BFF challenge (mode=link) — the same action the Ctrl-K palette runs.
-// The Microsoft 365 section is gated on SignInState.Microsoft365Offered being true
-// (FetchOfferedSignInMethods, the same GetSignInMethods list Login reads). Null hides the
-// section the same way false does. The page injects no NavigationManager or API
-// service: every interaction here is a dispatch.
+// Keep linked accounts visible even when new Microsoft 365 sign-ins are disabled.
 // Task 225: site Entra policy moved to Admin/Authentication; this page keeps passkeys + link.
-// Task 229: hide Link when an active EntraAccount exists; disable Unlink when it is the last
-// active credential (hint: Add a passkey first). Both are the server's flags (task 282:
+// Keep Link available for additional accounts. Disable Unlink when it is the last
+// active credential. Both are the server's flags (task 282:
 // GetCredentials.Response.CanLinkMicrosoft365, CredentialSummary.CanRevoke), not client
 // predicates. FetchCredentials runs during prerender so first HTML matches them.
 // Task 250: the card has no subtitle; the Entra row's title is its Label (the provider,
-// "Microsoft 365") and its context line is the linked account (AccountHint).
+// "Microsoft 365") and its context line is the linked account and organization.
 // Task 230: "Add an existing passkey" next to Create runs the merge ceremony
-// (CredentialsState.AddExistingPasskey). 229 card rules apply to the merged credential set.
+// (CredentialsState.AddExistingPasskey). Availability follows the merged credential set.
 // Task 233: markup is Section + CredentialList + FluentButton (Primary / Outline / danger Outline).
 // No page-local twe-settings vocabulary; no raw <button>.
 // Task 246: the passkey row action is Revoke (not Delete) and is disabled with a visible hint
