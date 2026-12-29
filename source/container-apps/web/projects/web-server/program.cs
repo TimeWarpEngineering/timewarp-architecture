@@ -350,7 +350,6 @@ public partial class Program : IAspNetProgram
   {
     BrandEndpoints.Map(webApplication);
     EntraProvisioningEndpoints.Map(webApplication);
-    DirectoryEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);

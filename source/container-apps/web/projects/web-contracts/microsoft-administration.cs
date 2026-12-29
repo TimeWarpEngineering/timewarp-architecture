@@ -4,16 +4,19 @@
 
 namespace TimeWarp.Architecture.Features;
 
+public enum DirectoryChange { New, Changed, Lock, Unlock, Skipped }
+
 public static class MicrosoftAdministration
 {
   public const string DirectoryRoute = "/admin/directory-sync";
-  public const string DirectoryPath = DirectoryRoute + "/data";
   public const string GuidePath = "/admin/entra-provisioning";
   public const string ProtocolPath = GuidePath + "/protocol";
   public const string GuideUrl = GuidePath + "?guide=";
 
-  public sealed record Row(Guid Key, string Group, string? Name, string? Email, string Details,
-    string Changes, string? Reason, bool Selected);
+  public sealed record Difference(string Label, string? Before = null, string? After = null, string? Note = null);
+
+  public sealed record Row(Guid Key, DirectoryChange DirectoryChange, string? Name, string? Email, string Details,
+    Difference[] Changes, string? Reason, bool Selected);
 
   public sealed record Run(DateTimeOffset At, string Administrator, string ActorId, string[] Created,
     string[] Updated, string[] Locked, string[] Unlocked, int Skipped, int Refused);

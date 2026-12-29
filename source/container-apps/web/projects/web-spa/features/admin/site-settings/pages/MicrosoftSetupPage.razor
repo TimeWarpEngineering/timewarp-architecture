@@ -5,8 +5,10 @@
   public static Icon? NavIcon => new Icons.Regular.Size20.Key();
   public static string Title => "Microsoft 365 sign-in";
   [SupplyParameterFromQuery(Name = "guide")] public string? Step { get; set; }
-  private Task LoadAsync() => MicrosoftState.ReadMicrosoft(Step ?? "start", "");
-  private Task CancelAsync() => MicrosoftState.ReadMicrosoft("start", "cancel");
+  private GuideStep CurrentGuideStep => Step == "authorization-failed" ? GuideStep.AuthorizationFailed :
+    Enum.TryParse(Step, true, out GuideStep guideStep) ? guideStep : GuideStep.Start;
+  private Task LoadAsync() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Load);
+  private Task CancelAsync() => MicrosoftState.ReadMicrosoft(GuideStep.Start, GuideOperation.Cancel);
 
   protected override async Task OnParametersSetAsync()
   {
@@ -17,8 +19,6 @@
 
 <TimeWarpPage Title="Microsoft 365 sign-in">
   <div class="twe-stack">
-    <p class="ds-subtitle">Keep a local administrator passkey available. Entra can reject a partner with AADSTS50020 before the local list is checked if the registration or authority allows only the home tenant.</p>
-    <RouteLink Route="/Admin/Authentication#setup-tenant-mode">Authentication and tenants</RouteLink>
     @if (MicrosoftState.Error is { } error)
     {
       <p role="alert">@error</p>
@@ -30,12 +30,41 @@
     }
     else
     {
-      <Section Title="@(data.Status ?? "Deployment configuration")">
-        <p>Active client: @data.Client (@data.ClientSource)</p>
-        <p>Authority: @data.Authority (@data.AuthoritySource)</p>
-        <p>Registration home: @data.Home · Audience: @(data.Plan?.Audience ?? "Unknown until discovery")</p>
-        <p>Saved acceptance (@data.Mode): @data.Tenants</p>
-        <p role="status">@data.Message</p>
+      <Section Title="Next step">
+        <div class="twe-stack">
+        @if (!string.IsNullOrEmpty(data.Message)) { <p role="status">@data.Message</p> }
+        @if (data.Action is "discover" or "confirm")
+        {
+          <form method="post" action="/admin/entra-provisioning?guide=start&amp;challenge=true">
+            <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
+            <input type="hidden" name="action" value="@data.Action" />
+            <input type="hidden" name="revision" value="@data.Plan?.Revision" />
+            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">@(data.Action == "discover" ? "Discover registration" : "Approve changes and authorize write")</FluentButton>
+          </form>
+        }
+        else if (data.Action is "plan" or "apply")
+        {
+          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, data.Action == "plan" ? GuideOperation.Plan : GuideOperation.Apply))">@(data.Action == "plan" ? "Preview changes" : "Apply approved changes")</FluentButton>
+        }
+        else
+        {
+          <p>@data.Instruction</p>
+        }
+        @if (data.Status is not null)
+        {
+          <FluentButton OnClick="@CancelAsync">Cancel</FluentButton>
+        }
+        </div>
+      </Section>
+      <Section Title="Current settings">
+        <dl>
+          <dt>Status</dt><dd>@(data.Status ?? "Deployment configuration")</dd>
+          <dt>Client</dt><dd>@data.Client (@data.ClientSource)</dd>
+          <dt>Authority</dt><dd>@data.Authority (@data.AuthoritySource)</dd>
+          <dt>Home organization</dt><dd>@data.Home</dd>
+          <dt>Audience</dt><dd>@(data.Plan?.Audience ?? "Unknown until discovery")</dd>
+          <dt>Accepted organizations</dt><dd>@data.Mode · @data.Tenants</dd>
+        </dl>
         @if (data.Plan is { } plan)
         {
           <h3>@plan.Action</h3>
@@ -53,35 +82,19 @@
         {
           <p>Have the directory administrator remove the orphan credential named for this operation. Set EntraProvisioning:ReconciledOperation to the operation ID, restart and rediscover. Never delete the journal.</p>
         }
-        @if (data.Action is "discover" or "confirm")
-        {
-          <form method="post" action="/admin/entra-provisioning?guide=start&amp;challenge=true">
-            <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
-            <input type="hidden" name="action" value="@data.Action" />
-            <input type="hidden" name="revision" value="@data.Plan?.Revision" />
-            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">@(data.Action == "discover" ? "Discover registration" : "Approve changes and authorize write")</FluentButton>
-          </form>
-        }
-        else if (data.Action is "plan" or "apply")
-        {
-          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(Step ?? "start", data.Action))">@(data.Action == "plan" ? "Preview changes" : "Apply approved changes")</FluentButton>
-        }
-        else
-        {
-          <p>@data.Instruction</p>
-        }
-        @if (data.Status is not null)
-        {
-          <FluentButton OnClick="@CancelAsync">Cancel</FluentButton>
-        }
       </Section>
     }
     <Section Title="Registration and sign-in">
+      <div class="twe-stack">
+    <p class="ds-subtitle">Keep a local administrator passkey available. Entra can reject a partner with AADSTS50020 before the local list is checked if the registration or authority allows only the home tenant.</p>
+    <RouteLink Route="/Admin/Authentication#setup-tenant-mode">Authentication and tenants</RouteLink>
+
       <p>Authentication:Entra:ClientId enables setup. A GUID in Authentication:Entra:TenantId identifies the home organization.
         For organizations or common, use Authentication:Entra:RegistrationHomeTenantId. Specific organizations always include the home organization.
         Without one, only listed organizations can sign in. Personal accounts need a compatible registration and common or consumers.</p>
       <p>Optional Microsoft Graph permission CrossTenantInformation.ReadBasic.All lets the app look up organization names and domains by ID.
         Without it, enter a domain to find its ID.</p>
+      </div>
     </Section>
     <Section Title="Directory approval">
       <p>Use a home administrator account for discovery (Application.Read.All) and approved writes (Application.ReadWrite.All). Normal sign-in needs neither grant.

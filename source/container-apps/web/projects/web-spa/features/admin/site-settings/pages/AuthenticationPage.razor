@@ -322,11 +322,13 @@
   {
     @if (Rules.CanOffer)
     {
-      <EntraProvisioningLink />
-      @if (SignInState.DirectorySyncAvailable)
-      {
-        <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
-      }
+      <div class="twe-stack">
+        <EntraProvisioningLink />
+        @if (SignInState.DirectorySyncAvailable)
+        {
+          <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
+        }
+      </div>
     }
     @if (!Rules.CanOffer)
     {

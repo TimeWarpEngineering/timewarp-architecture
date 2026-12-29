@@ -172,7 +172,7 @@
   private RenderFragment Items(IEnumerable<PageRegistryEntry> pages) => @<text>
     @foreach (PageRegistryEntry destination in pages)
     {
-      <FluentNavItem IconRest=destination.NavIcon Href=@destination.Url Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
+      <FluentNavItem IconRest=destination.NavIcon Href=@NavigationMatch.Destination(destination, NavigationManager.ToBaseRelativePath(NavigationManager.Uri)) Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
         <span class="twe-nav__label">@destination.Title</span>
       </FluentNavItem>
     }

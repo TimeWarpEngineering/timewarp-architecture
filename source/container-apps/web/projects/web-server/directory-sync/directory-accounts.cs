@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-internal enum DirectoryChange { New, Changed, Lock, Unlock, Skipped }
-
 internal sealed record DirectoryRow(DirectoryPerson DirectoryPerson, PrincipalId? OwnerPrincipalId,
   DirectoryChange DirectoryChange, string? Reason, DirectoryProfile? PreviousDirectoryProfile,
   string? LocalName, string? LocalEmail, bool Excluded, bool Selected)

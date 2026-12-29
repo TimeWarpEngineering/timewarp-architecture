@@ -1,13 +1,13 @@
-@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+@namespace TimeWarp.Architecture.Features.Admin.DirectorySync
 @inherits BaseComponent
 
 @code {
   public static Icon? NavIcon => new Icons.Regular.Size20.People();
   public static string Title => "Directory sync";
-  private bool Busy => IsAnyActive(typeof(MicrosoftState.ReadMicrosoftActionSet.Action));
-  private Task LoadAsync() => MicrosoftState.ReadMicrosoft("", "");
-  private Task PreviewAsync() => MicrosoftState.ReadMicrosoft("", "preview");
-  private Task ApplyAsync() => MicrosoftState.ReadMicrosoft("", "apply");
+  private bool Busy => IsAnyActive(typeof(DirectoryState.ReadDirectoryActionSet.Action), typeof(DirectoryState.PreviewDirectoryActionSet.Action), typeof(DirectoryState.ApplyDirectoryActionSet.Action));
+  private Task LoadAsync() => DirectoryState.ReadDirectory();
+  private Task PreviewAsync() => DirectoryState.PreviewDirectory();
+  private Task ApplyAsync() => DirectoryState.ApplyDirectory();
 
   protected override async Task OnInitializedAsync()
   {
@@ -15,11 +15,11 @@
     if (RendererInfo.IsInteractive) await LoadAsync();
   }
 
-  private static string Heading(string group) => group switch
+  private static string Heading(DirectoryChange directoryChange) => directoryChange switch
   {
-    "Lock" => "To be locked",
-    "Unlock" => "To be unlocked",
-    _ => group
+    DirectoryChange.Lock => "To be locked",
+    DirectoryChange.Unlock => "To be unlocked",
+    _ => directoryChange.ToString()
   };
 }
 
@@ -27,52 +27,56 @@
   <div class="twe-stack">
     <p class="ds-subtitle">Microsoft 365 · Home organization only</p>
     <p>Nothing runs automatically. People who leave keep access until you lock their accounts or apply a directory sync.</p>
-    @if (MicrosoftState.Error is { } error)
+    @if (DirectoryState.Error is { } error)
     {
       <p role="alert">@error</p>
       <FluentButton OnClick="@LoadAsync">Retry</FluentButton>
     }
-    else if (MicrosoftState.DirectoryData is not { } data || Busy)
+    else if (DirectoryState.DirectoryData is not { } data || Busy)
     {
       <p role="status">Loading directory sync…</p>
     }
     else
     {
       <Section Title="Read people">
+        <div class="twe-stack">
         <p>Preview changes before applying them. Free licences count.</p>
         <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
         <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
-        <p role="status">@data.Notice</p>
+        @if (data.Notice is not null) { <p role="status">@data.Notice</p> }
+        </div>
       </Section>
       @if (data.Rows is { } rows)
       {
         <Section Title="Preview">
           <p>Only ticked changes will be applied. Unticked new accounts and locks stay unticked after Apply.</p>
-          @foreach (var group in rows.GroupBy(row => row.Group).OrderBy(group => group.Key != "Lock"))
+          @foreach (var group in rows.GroupBy(row => row.DirectoryChange).OrderBy(group => group.Key != DirectoryChange.Lock))
           {
-            <details open="@(group.Key == "Lock")">
+            <details class="group" open="@(group.Key == DirectoryChange.Lock)">
               <summary>@Heading(group.Key) · @group.Count()</summary>
-              @if (group.Key == "Lock")
+              @if (group.Key == DirectoryChange.Lock)
               {
                 <p>Recent changes can take time to appear in Microsoft 365. Check missing people before locking them.</p>
               }
               @foreach (var row in group)
               {
-                <article @key="row.Key">
-                  @if (row.Group == "Skipped")
+                <article class="person" @key="row.Key">
+                  @if (row.DirectoryChange == DirectoryChange.Skipped)
                   {
                     <strong>@row.Name</strong>
                   }
                   else
                   {
-                    <FluentCheckbox Label="@row.Name" Value="@row.Selected" ValueChanged="@(value => MicrosoftState.SelectPerson(row.Key, value))" />
+                    <FluentCheckbox Label="@row.Name" Value="@row.Selected" ValueChanged="@(value => DirectoryState.SelectPerson(row.Key, value))" />
                   }
-                  <div>@row.Email · @row.Details</div>
-                  @foreach (string change in row.Changes.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                  <div>@row.Email</div>
+                  <div>@row.Details
+                  @foreach (var change in row.Changes)
                   {
-                    <div>@change</div>
+                    <div>@change.Label · @(change.Note ?? $"{change.Before ?? "—"} → {change.After ?? "—"}")</div>
                   }
-                  <p>@row.Reason</p>
+                  <div>@row.Reason</div>
+                  </div>
                 </article>
               }
             </details>
@@ -92,7 +96,7 @@
         @foreach (var run in data.History)
         {
           <article>
-            <strong>@run.At.ToString("O") · @run.Administrator</strong>
+            <strong>@run.At.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture) · @run.Administrator</strong>
             <p>@run.Created.Length created · @run.Updated.Length updated · @run.Skipped skipped · @run.Locked.Length locked · @run.Unlocked.Length unlocked · @run.Refused refused</p>
             <details>
               <summary>Account IDs</summary>

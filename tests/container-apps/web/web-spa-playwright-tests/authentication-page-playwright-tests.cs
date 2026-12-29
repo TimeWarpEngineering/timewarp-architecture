@@ -111,20 +111,20 @@ internal class AuthenticationPage_Given_Wasm
     await page.Locator(".twe-nav-column a[href='/admin/directory-sync']").ClickAsync();
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("No runs yet");
     await AssertShellAsync(page);
-    await page.RouteAsync("**/admin/directory-sync/data", route => route.FulfillAsync(new()
+    await page.RouteAsync("**/api/admin/directory-sync/preview", route => route.FulfillAsync(new()
     {
       ContentType = "application/json",
       Body = """
-        {"token":"form","consentUri":"https://portal.azure.com/","revision":"preview","history":[],
-         "rows":[{"key":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","group":"Lock","name":"<em>Mira</em>",
-         "email":"mira@example.test","details":"Sales","changes":"","reason":"Missing from directory","selected":true}]}
+        {"directoryData":{"token":"form","consentUri":"https://portal.azure.com/","revision":"preview","history":[],
+         "rows":[{"key":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","directoryChange":"Lock","name":"<em>Mira</em>",
+         "email":"mira@example.test","details":"Sales","changes":[],"reason":"Missing from directory","selected":true}]}}
         """
     }));
     await page.Locator(".twe-page__body fluent-button").Filter(new() { HasText = "Read people" }).ClickAsync();
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("To be locked · 1");
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("<em>Mira</em>");
     await Assertions.Expect(page.Locator(".twe-page__body article em")).ToHaveCountAsync(0);
-    await page.UnrouteAsync("**/admin/directory-sync/data");
+    await page.UnrouteAsync("**/api/admin/directory-sync/preview");
     await page.Locator(".twe-nav-column a[href='/admin/microsoft-365']").ClickAsync();
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
     await AssertShellAsync(page);
@@ -158,6 +158,7 @@ internal class AuthenticationPage_Given_Wasm
   {
     await page.Locator("[data-qa=OpenEntraGuide]").ClickAsync();
     await page.WaitForURLAsync("**/admin/entra-provisioning?guide=start");
+    await Assertions.Expect(page.Locator(".twe-nav-column a[href='/admin/entra-provisioning?guide=start']")).ToHaveAttributeAsync("aria-current", "page");
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync(HomeTenantId);
     await page.ScreenshotAsync(new PageScreenshotOptions

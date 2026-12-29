@@ -46,6 +46,7 @@ namespace TimeWarp.Architecture.Web.Spa;
 [JsonSerializable(typeof(NotificationState))]
 [JsonSerializable(typeof(PrincipalState))]
 [JsonSerializable(typeof(MicrosoftState))]
+[JsonSerializable(typeof(TimeWarp.Architecture.Features.Admin.DirectorySync.DirectoryState))]
 [JsonSerializable(typeof(ProfileState))]
 [JsonSerializable(typeof(RoleState))]
 [JsonSerializable(typeof(ScreenshotState))]
