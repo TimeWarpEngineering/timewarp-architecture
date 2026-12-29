@@ -1,0 +1,1 @@
+- evidence/settings-page.png route /Settings principal synthetic passkey administrator 5bc2b709 look at the two account and organization labels, independent Unlink actions and available Link Microsoft 365 button. covers SettingsPage
