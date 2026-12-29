@@ -1,0 +1,61 @@
+## Session
+
+Task 717 implementer, 2026-12-29, uncapped.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T12:56:22Z
+
+## Goal (implementer restatement)
+
+Keep every passkey working when a site changes its address
+An app must be able to move to a new subdomain, or to a completely new domain, and every
+existing passkey must still sign in there. Users do nothing: no new passkey, no email, no
+other personal information. An account can consist of one passkey and nothing else, so a
+rename must not cost that person the account.
+- **RP ID apart from the host.** An operator can set the RP ID separately from the public host. When it is not set, a host is its own RP ID, exactly as today.
+- **One RP ID per public host.** A sign-in request can name only one RP ID, so passkeys made under two RP IDs cannot be offered together. New passkeys made after a rename use the same permanent RP ID as the old ones.
+- **Existing deployments lose nothing.** An app whose passkeys were made for `app.example.com` keeps that as its RP ID and lists its later addresses as related origins. Never change the RP ID of a running app automatically. The guide says that changing it orphans the existing passkeys.
+- **Exact list of our own origins.** The server accepts a signature only from a listed origin, old or new, and refuses every other one, including other subdomains of the RP ID's domain: those may be run by someone else. Partition the origins by RP ID. The Design region of `WebAuthnOptions` explains why today's flat `AllowedOrigins` list is not enough for this.
+- **The challenge, one-time use, RP ID hash and signature checks stay as they are.**
+- **`/.well-known/webauthn`.** The app serves it, generated from the same configured origins, when the request's host is the RP ID. The browser fetches it from the RP ID's own host. When something else serves that host (a marketing site at the bare domain), the operator has to publish the file there, so print or document its exact content.
+- **Refuse a bad RP ID at startup and before a deploy:** one that is neither the host, a parent of it, nor covered by related origins, and a public suffix such as `com` or a cloud provider's shared domain.
+- **Browsers without Related Origin Requests.** Chrome and Edge have it since 128 and Safari since 18. Firefox did not have it in January 2026; check again. There, on a new domain, show a message that names the old address to sign in at instead of a raw browser error. The old address keeps serving sign-in, so no Firefox user is locked out. Changing only the subdomain works in every browser.
+- Setting for the RP ID apart from the host, its validator, and the origins per RP ID
+- `WebAuthnRelyingPartySelection` maps a host to its RP ID and origins
+- Serve `/.well-known/webauthn`
+- AppHost parameter and `dev deploy` for Azure Container Apps, compose and Kubernetes; `passkey-rp-host` keeps its present meaning when the new parameter is not set
+- Clear message on a browser that refuses the old passkey on the new domain
+- Update `skills/tw-deploy/references/passkey-hosts.md`: choosing the permanent RP ID before the first user signs up, moving to a new subdomain, moving to a new domain, and that the old domain must stay registered and keep serving the file. Rewrite "Move a live app", which now tells the operator to create a new account
+- Update the Design regions that say a passkey is bound to the exact host
+- A passkey made on one subdomain signs in on another under a parent RP ID
+- A passkey made on the old domain signs in on the new one, to the same account
+- An unlisted origin is refused, both a foreign one and a sibling subdomain, for sign-in and for registration
+- An origin listed for one RP ID is refused for another
+- With the new setting absent, today's behaviour is unchanged, `localhost` included
+- One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
+
+## Notes
+
+- Chose one site per RP ID. Each site lists exact origins and must include both its public host and a native address for browsers without related origin support. The first native origin supplies the fallback address. No credential, verification or database changes.
+- The shared runtime and deployment validator reads the embedded [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), snapshot 2026-12-23, including private suffixes. Refresh the file from that URL to pick up future changes. Azure Container Apps' shared domain also has an explicit check.
+- [Mozilla's implementation record](https://bugzilla.mozilla.org/show_bug.cgi?id=2010193) supersedes the January Firefox note. The fallback uses ceremony failures instead of a browser version test.
+- Playwright CLI with Chromium, one CTAP2 internal resident virtual authenticator with user verification, two HTTPS names mapped to the same loopback web-server on port 63717, development certificate errors ignored. Registered at old-name.test using the app's CreateCredential, cleared cookies, then used GetCredential on new-name.test. Both completions returned principal 01a2c1d2-5b39-7b14-9b30-c30f27ccabfc. The authenticator reported one credential for old-name.test and signCount 2. No browser origin overrides or request interception during this move. A separate simulated SecurityError on /Login exercised the fallback.
+
+## Results
+
+Operators can now keep a permanent passkey RP ID while changing a public host on Azure Container Apps, compose or Kubernetes. The server selects exact origins per RP ID, serves the related-origin document on that ID's host, and offers the original sign-in address when cross-domain use fails. Existing host-based defaults remain available. The deployment guide covers both moves, external hosting of the document and continued ownership of the old domain. See the [login fallback](evidence/login.png) and [evidence notes](evidence/readme.md).
+
+### How to validate
+
+- Smoke — configure the two addresses in the deployment guide, register on the original domain, clear cookies and sign in at the new domain. Fetch `/.well-known/webauthn` from each host. Repeat with a parent RP ID and two subdomains.
+- Expect — the same principal signs in without a second credential. Only the RP ID host returns the JSON origin list. Unlisted origins fail registration and sign-in. A browser refusing related origins sees the old sign-in address.
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting identifier, comparison and formatting diagnostics.
+- `./bin/dev test` ran the following six project test files in one call. These are project classes without standalone runfile guards. All 50 tests passed across 11 classes.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-host-selection-tests.cs` passed 10.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/web-authn-options-validator-tests.cs` passed 8.
+  - `tests/tools/dev-cli-tests/deploy-pipeline-tests.cs` passed 19.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/web-authn-relying-party-selection-tests.cs` passed 3.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-registration-tests.cs` passed 8.
+  - `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed 2.
+- `./bin/dev lint-skills` passed all 17 skills and both eval files using the pinned Vally 0.19.0 from a temporary install.
+- `./bin/dev run` found port 22124 already in use. `aspire run --isolated` started the AppHost on separate ports. The HTTPS browser proof above used the built web-server directly on loopback.
+- Repeated both Playwright checks through the isolated Aspire HTTPS ingress on port 42823. Both ceremonies returned principal 01a2c1d8-8ae1-73ac-ad32-dcd94868f4b2 with one credential and signCount 2. The screenshot matches the direct run.
+- `ganda repo audit --fix` passed 50 checks with zero failures after renaming the downloaded list to public-suffix-list.dat. Verified all four project references still resolve to the same data and logical resource. The four nonblocking warnings concern build settings, gitignore scope, workflow settings and written paths.

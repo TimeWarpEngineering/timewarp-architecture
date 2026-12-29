@@ -59,22 +59,22 @@ likely
 
 ## Checklist
 
-- [ ] Setting for the RP ID apart from the host, its validator, and the origins per RP ID
-- [ ] `WebAuthnRelyingPartySelection` maps a host to its RP ID and origins
-- [ ] Serve `/.well-known/webauthn`
-- [ ] AppHost parameter and `dev deploy` for Azure Container Apps, compose and Kubernetes; `passkey-rp-host` keeps its present meaning when the new parameter is not set
-- [ ] Clear message on a browser that refuses the old passkey on the new domain
-- [ ] Update `skills/tw-deploy/references/passkey-hosts.md`: choosing the permanent RP ID before the first user signs up, moving to a new subdomain, moving to a new domain, and that the old domain must stay registered and keep serving the file. Rewrite "Move a live app", which now tells the operator to create a new account
-- [ ] Update the Design regions that say a passkey is bound to the exact host
+- [x] Setting for the RP ID apart from the host, its validator, and the origins per RP ID
+- [x] `WebAuthnRelyingPartySelection` maps a host to its RP ID and origins
+- [x] Serve `/.well-known/webauthn`
+- [x] AppHost parameter and `dev deploy` for Azure Container Apps, compose and Kubernetes; `passkey-rp-host` keeps its present meaning when the new parameter is not set
+- [x] Clear message on a browser that refuses the old passkey on the new domain
+- [x] Update `skills/tw-deploy/references/passkey-hosts.md`: choosing the permanent RP ID before the first user signs up, moving to a new subdomain, moving to a new domain, and that the old domain must stay registered and keep serving the file. Rewrite "Move a live app", which now tells the operator to create a new account
+- [x] Update the Design regions that say a passkey is bound to the exact host
 
 ### Tests
 
-- [ ] A passkey made on one subdomain signs in on another under a parent RP ID
-- [ ] A passkey made on the old domain signs in on the new one, to the same account
-- [ ] An unlisted origin is refused, both a foreign one and a sibling subdomain, for sign-in and for registration
-- [ ] An origin listed for one RP ID is refused for another
-- [ ] With the new setting absent, today's behaviour is unchanged, `localhost` included
-- [ ] One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
+- [x] A passkey made on one subdomain signs in on another under a parent RP ID
+- [x] A passkey made on the old domain signs in on the new one, to the same account
+- [x] An unlisted origin is refused, both a foreign one and a sibling subdomain, for sign-in and for registration
+- [x] An origin listed for one RP ID is refused for another
+- [x] With the new setting absent, today's behaviour is unchanged, `localhost` included
+- [x] One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
 
 ## Notes
 
