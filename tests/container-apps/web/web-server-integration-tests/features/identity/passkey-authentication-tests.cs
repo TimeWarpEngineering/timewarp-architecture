@@ -173,6 +173,7 @@ internal class Returns_
     result.IsT2.ShouldBeTrue("Authentication of a quarantined principal should return a problem.");
     result.AsT2.Status.ShouldBe(403);
     result.AsT2.Title.ShouldBe("Account locked");
+    result.AsT2.Type.ShouldBe("urn:timewarp:problem:account-locked");
 
     IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
     Principal principal = (await principalStore.GetPrincipalAsync(principalId))!;

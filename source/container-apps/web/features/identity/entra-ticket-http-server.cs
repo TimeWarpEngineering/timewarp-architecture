@@ -144,11 +144,19 @@ public static class EntraTicketHttp
 
   internal static void RedirectLinkFailure(HttpContext httpContext, SharedProblemDetails sharedProblemDetails)
   {
-    string reason = sharedProblemDetails.Type?.Split(':').Last() ?? "";
-    if (EntraLinkResult.Message(reason) is null || sharedProblemDetails.Type != EntraLinkResult.ProblemType(reason))
+    string reason = sharedProblemDetails.Type switch
     {
-      reason = EntraLinkResult.Failed;
-    }
+      IdentityProblems.UnauthenticatedType => EntraLinkResult.SessionChanged,
+      IdentityProblems.AccountLockedType => EntraLinkResult.Locked,
+      IdentityProblems.UntrustedTenantType => EntraLinkResult.Untrusted,
+      IdentityProblems.EntraCredentialRevokedType => EntraLinkResult.Revoked,
+      IdentityProblems.SignInDisabledType => EntraLinkResult.Disabled,
+      IdentityProblems.CredentialAlreadyOnAccountType => EntraLinkResult.AlreadyLinked,
+      IdentityProblems.AccountMergedType => EntraLinkResult.Merged,
+      IdentityProblems.EntraMergeExpiredType => EntraLinkResult.Expired,
+      IdentityProblems.EntraOwnerChangedType => EntraLinkResult.OwnerChanged,
+      _ => EntraLinkResult.Failed
+    };
 
     httpContext.Response.Redirect(EntraLinkResult.SettingsPath(reason));
     httpContext.MarkResponseStart();

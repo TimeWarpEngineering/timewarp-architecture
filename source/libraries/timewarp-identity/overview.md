@@ -59,8 +59,9 @@ registers the named `entra` scheme. `dev entra setup` writes those user secrets.
 **Enabled for users** is runtime admin policy on the `SiteSettings` singleton (`ISiteSettingsStore`).
 Nothing is copied from configuration into it. A missing row is created from defaults: Microsoft 365
 offered, bootstrap off, no extra accepted tenants. `/Admin/Authentication` is the only writer.
-Disabling sign-in at runtime refuses **new** challenges (403 `Sign-in disabled`); existing Entra
-credentials and sessions stay.
+Switching Microsoft 365 sign-in off blocks new challenges, sign-ins in progress and pending
+merge confirmations. Bootstrap returns 403 (`Sign-in disabled`). Link refusals return to
+Settings. Existing Entra credentials and sessions stay.
 
 `IEntraSignInPolicy` is the application seam products replace in DI without
 touching the named `entra` scheme. Do not fold `PublicOrigin`, client id, secret, or authority

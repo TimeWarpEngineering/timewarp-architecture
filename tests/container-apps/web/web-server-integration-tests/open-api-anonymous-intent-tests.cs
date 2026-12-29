@@ -1,12 +1,12 @@
 #region Purpose
-// OpenAPI states when a GET is anonymous, and keeps 401/403 on the protected twins and the Entra challenge.
+// OpenAPI states when a GET is anonymous, and keeps 401/403 on the protected twins.
 #endregion
 
 #region Design
 // GET profile and GET assistant settings are AllowAnonymous on purpose, so FastEndpoints
 // omits 401/403. The operation description must carry the contract reason or the spec looks unfinished.
 // The same sentence covers the other public GETs in the audit. Entra challenge stays anonymous at the
-// gate (bootstrap has no session) but the handler returns 401 and 403, so those statuses are listed.
+// gate (bootstrap has no session) and redirects link refusals to Settings. Disabled bootstrap returns 403.
 // A tiny FastEndpoints host discovers the real web-server endpoint types. It does not boot the
 // mediator graph; OpenAPI reads Configure() only.
 #endregion
@@ -115,18 +115,18 @@ internal class Document_Given_
     );
   }
 
-  public static async Task Entra_Challenge_Should_Document_Unauthorized_And_Forbidden()
+  public static async Task Entra_Challenge_Should_Document_Redirect_And_Forbidden()
   {
     JsonElement operation = await OperationAsync("/api/identity/entra/challenge", "get");
     string description = operation.GetProperty("description").GetString()!;
     description.ShouldContain("Intentionally anonymous.");
-    description.ShouldContain("401");
+    description.ShouldContain("redirects to Settings");
     JsonElement responses = operation.GetProperty("responses");
-    responses.TryGetProperty("401", out _).ShouldBeTrue();
+    responses.TryGetProperty("401", out _).ShouldBeFalse();
     responses.TryGetProperty("403", out _).ShouldBeTrue();
-    string unauthorized = responses.GetProperty("401").GetProperty("description").GetString()!;
+    string redirect = responses.GetProperty("302").GetProperty("description").GetString()!;
     string forbidden = responses.GetProperty("403").GetProperty("description").GetString()!;
-    unauthorized.ShouldContain("identity session");
+    redirect.ShouldContain("Settings");
     forbidden.ShouldContain("disabled");
   }
 

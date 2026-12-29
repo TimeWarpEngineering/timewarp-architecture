@@ -10,9 +10,8 @@
 // name: a general Ctrl-K command listed on every page (the palette has no "available now" hook, by
 // design — task 282). Whether it applies NOW is the server's call: Settings shows its button only
 // while GetCredentials.Response.CanLinkMicrosoft365 holds (EntraSignInOffer).
-// Running the palette command when Link does not apply falls back to the challenge flow's own
-// handling (404 scheme not registered, 403 site policy off, and the link callback's own
-// already-linked handling) — the server reports it, the client copies no rule.
+// Link refusals return to Settings, including a missing session, an unwired scheme or a policy
+// change during sign-in or merge confirmation. Existing credentials and sessions stay.
 // DisplayName is authored (task 268): the generated label split "Microsoft365" into
 // "microsoft 365"; the palette shows "Credentials: Link Microsoft 365".
 #endregion

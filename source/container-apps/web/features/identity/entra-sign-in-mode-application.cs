@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Keep the interface small. Challenge is the only mode that
-// returns Sign-in disabled (new challenges only; in-flight tickets and existing sessions stay).
+// Disabling Microsoft 365 blocks every mode, including tickets in progress and pending merge
+// confirmations. Existing sessions and credentials stay. Link refusals return to Settings.
 // SyncHit, BootstrapCreate, and Link call IEntraSignInPolicy with the token tid. Restricted mode
 // requires that tid to be the home tenant (EntraAuthenticationOptions.HomeTenantId) or in the
 // site-settings accepted list; Any accepts any non-empty tid. EntraAllowBootstrap gates Create

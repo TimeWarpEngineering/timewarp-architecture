@@ -118,7 +118,7 @@
           <p>You’ll keep <strong data-agent-secret>@merge.KeptAccount</strong> and its profile.
             All active sign-in methods and roles from the other account will move here. The other account will be retired.</p>
           <p>Continue only if you control both accounts and recognize all their sign-in methods.</p>
-          <form method="post" action="@EntraLinkResult.ConfirmPath" data-enhance="false">
+          <form onsubmit="this.querySelector('[type=submit]').disabled = true" method="post" action="@EntraLinkResult.ConfirmPath" data-enhance="false">
             <input type="hidden" name="proof" value="@merge.Proof" data-agent-secret />
             <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true">
               <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">Merge into my current account</FluentButton>
@@ -128,13 +128,14 @@
         </div>
       </Card>
     }
+    else if (LinkResult == EntraLinkResult.Expired ||
+             (LinkResult == EntraLinkResult.Merge && CredentialsState.PendingMergeResponse is { Proof: null }))
+    {
+      <MessageBar Intent="MessageBarIntent.Warning" Title="Microsoft 365 confirmation" Body="@EntraLinkResult.Message(EntraLinkResult.Expired)" />
+    }
     else if (EntraLinkResult.Message(LinkResult) is string message)
     {
       <MessageBar Intent="MessageBarIntent.Warning" Title="Microsoft 365 account not linked" Body="@message" />
-    }
-    else if (LinkResult == EntraLinkResult.Merge && CredentialsState.PendingMergeResponse is { Proof: null })
-    {
-      <MessageBar Intent="MessageBarIntent.Warning" Title="Microsoft 365 account not linked" Body="@EntraLinkResult.Message(EntraLinkResult.Expired)" />
     }
 
     @if (AccountFingerprint is not null)

@@ -189,8 +189,8 @@ authority tenant, and `PublicOrigin`. Microsoft 365 is wired when
 (`/Admin/Authentication`). Nothing is copied from configuration into it, so the two cannot
 disagree. A new site starts from defaults: Microsoft 365 offered (once wired), bootstrap off,
 no extra accepted tenants, passkeys for anyone. From then on only the admin page changes it.
-Switching Microsoft 365 off at runtime refuses **new** challenges (403 `Sign-in disabled`);
-existing Entra credentials and sessions stay.
+Turning off Microsoft 365 blocks new and ongoing sign-ins and pending merges. Existing credentials and sessions stay.
+Bootstrap returns 403 (`Sign-in disabled`). Link refusals return to Settings.
 
 `SignInOptions`, `Authentication:Entra:AllowBootstrap`, and
 `Authentication:Entra:ReseedSiteSettings` are not configuration keys. Web.Server refuses to

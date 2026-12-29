@@ -40,10 +40,10 @@ internal class Challenge_Link_Given_
     }
   }
 
-  public static async Task Link_Without_Session_Should_401()
+  public static async Task Link_Without_Session_Should_Return_To_Settings()
   {
     HttpResponseMessage httpResponseMessage = await SendChallengeAsync("link", TrustedTenantId, Guid.NewGuid());
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    AssertRefusal(httpResponseMessage, "sessionchanged", "Sign in to the account you want to keep");
   }
 
   public static async Task Link_Untrusted_Tenant_Returns_To_Settings()
@@ -105,7 +105,7 @@ internal class Challenge_Link_Given_
     (await PrincipalStore.GetCredentialAsync(revokedCredential.Id))!.PrincipalId.ShouldBe(ownerPrincipal.Id);
     (await PrincipalStore.GetCredentialAsync(revokedCredential.Id))!.IsRevoked.ShouldBeTrue();
     (await SendChallengeAsync("bootstrap", PartnerTenantId, extraObjectId)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    AssertRefusal(await ConfirmAsync(cookie, proof), "expired", "Click Link Microsoft 365 again");
+    AssertRefusal(await ConfirmAsync(cookie, proof), "expired", "This confirmation is no longer available. If the account is not listed below, click Link Microsoft 365 again.");
     Credential? foundCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(PartnerTenantId, objectId));
@@ -215,10 +215,10 @@ internal class Challenge_Link_Given_
     string cookie = await SignInAsync(callerPrincipal.Id);
     async Task<string> ProveAsync() => MergeProof(await SendChallengeAsync("link", PartnerTenantId, objectId, cookie));
 
-    AssertRefusal(await ConfirmAsync(await SignInAsync(otherPrincipal.Id), await ProveAsync()), "expired", "Click Link Microsoft 365 again");
+    AssertRefusal(await ConfirmAsync(await SignInAsync(otherPrincipal.Id), await ProveAsync()), "expired", "This confirmation is no longer available. If the account is not listed below, click Link Microsoft 365 again.");
     string expired = await ProveAsync();
     ManualClock.Advance(TimeSpan.FromMinutes(11));
-    AssertRefusal(await ConfirmAsync(cookie, expired), "expired", "Click Link Microsoft 365 again");
+    AssertRefusal(await ConfirmAsync(cookie, expired), "expired", "This confirmation is no longer available. If the account is not listed below, click Link Microsoft 365 again.");
 
     ISiteSettingsStore siteSettingsStore = WebApplication!.Services.GetRequiredService<ISiteSettingsStore>();
     foreach (bool disable in new[] { false, true })

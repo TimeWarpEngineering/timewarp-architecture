@@ -19,12 +19,11 @@ public static class EntraLinkResult
   public const string SessionChanged = "sessionchanged";
 
   public const string ConfirmPath = "/api/identity/entra/confirm-merge";
-  public static string ProblemType(string reason) => $"urn:identity:link:{reason}";
   public static string SettingsPath(string reason) => $"/Settings?link={reason}";
 
   public static string? Message(string? reason) => reason switch
   {
-    Expired => "This confirmation expired. Click Link Microsoft 365 again.",
+    Expired => "This confirmation is no longer available. If the account is not listed below, click Link Microsoft 365 again.",
     OwnerChanged => "The linked account changed. Check your accounts and click Link Microsoft 365 again.",
     Merged => "This account has been merged. Sign in to the surviving account and try again.",
     Locked => "That account is locked. Contact an administrator.",
