@@ -51,6 +51,7 @@ rename must not cost that person the account.
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8, M9
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 - Chose one site per RP ID. Each site lists exact origins and must include both its public host and a native address for browsers without related origin support. The first native origin supplies the fallback address. No credential, verification or database changes.
@@ -128,7 +129,8 @@ CI run [52536485209](https://github.com/TimeWarpEngineering/timewarp-architectur
 
 ### Review disposition
 
-- Three rounds, roster `general`, last at effort 2. Round 3 reviewed fix pass 3 (`1ec0d5360`) at `8f25bfdfd`.
-- M1 through M9 are fixed. M10 is a new nit, recorded as wontfix. Final counts: 5 bugs, 2 suggestions and 2 nits fixed, 1 nit wontfix, 0 open.
+- Four rounds, roster `general`. Round 3 reviewed fix pass 3 (`1ec0d5360`) at `8f25bfdfd`. Round 4 reviewed fix pass 4 (`7192828d6`) at `91943ae91`.
+- M1 through M9 are fixed. M10 and M11 are nits, recorded as wontfix. Final counts: 5 bugs, 2 suggestions and 2 nits fixed, 2 nits wontfix, 0 open.
 - M10: two Design regions say `dev deploy` copies "the passkey host and four Entra parameters" from user secrets. It also copies the RP ID and origins. The code and the operator guide are correct, so the comment does not hold the walk. Correct it the next time either file changes.
-- Disposition: `accepted-exceptions`. See `review/disposition.md` and `review/round-3/`.
+- M11: the Design region in `aspire-deploy-parameters-given-tests.cs` says every AddParameter names a constants.cs identifier first. Two calls in `aca-domains.cs` now pass a local variable. The scan still catches a parameter without a value, because a name outside constants.cs fails its lookup. Correct the comment the next time the file changes.
+- Disposition: `accepted-exceptions`. See `review/disposition.md` and `review/round-4/`.
