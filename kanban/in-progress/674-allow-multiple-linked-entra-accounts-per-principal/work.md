@@ -43,6 +43,7 @@ Run the build, the tests this task touches, the directory sync tests and the tem
 - Round 2: Blocked — open M8, M9, M10, M11, M12
 - Round 3: Done
 - Round 4: Done
+- Round 5: Done
 ## Notes
 
 The unique database index on credential type and handle includes revoked credentials. No migration or backfill is needed. Microsoft account selection still uses select_account. The authorization code redirect uses a top-level GET so the local SameSite=Lax identity cookie reaches the callback. Link verifies the session against challenge state and keeps the original cookie. Normal sign-in stamps the exact credential via EntraSignInStamp and CredentialUsageRecorder.
@@ -104,7 +105,8 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
 - Round 2 (2026-12-29, effort 3, roster general) reviewed a9de977e6. M1–M7 are fixed. Three suggestions (M8, M9, M11) and two nits (M10, M12) are open. No disposition yet. A fix pass is needed.
 - Round 3 (2026-12-30, effort 2, roster general) reviewed be9b55ed4. M1–M12 are fixed. One new nit (M13, a stale 401 in the Design region of challenge-entra-contracts.cs) is wontfix.
 - Round 4 (2026-12-30, effort 1, roster general) reviewed c08d0ad5a, the CI fix in fix pass 4. The removed 401 allowlist matched the old challenge behavior, and the remaining checks are stricter. No new findings.
-- Final counts: 0 open, 12 fixed (2 bugs, 7 suggestions, 3 nits), 1 wontfix nit. Disposition: accepted-exceptions, see [review/disposition.md](review/disposition.md). The last merged findings are in review/round-4/.
+- Round 5 (2026-12-30, effort 1, roster general) reviewed ed7218bb3, the merge of master after task 719. The route list, the version and home-only directory matching are correct. One new nit (M14) is wontfix: the record says 16 test selections but lists 15, and the route coverage test for the resolved file is not among them. CI runs that test.
+- Final counts: 0 open, 12 fixed (2 bugs, 7 suggestions, 3 nits), 2 wontfix nits (M13, M14). Disposition: accepted-exceptions, see [review/disposition.md](review/disposition.md). The last merged findings are in review/round-5/.
 
 #### Fix pass 2
 
