@@ -4,7 +4,7 @@
 // rename editor auto-opening (prefilled) only for the pending credential id; plus the server's
 // per-row CanRevoke / CanRename flags gating Rename and the first step of the two-step
 // revoke with its visible hint; and
-// Entra row (provider title, account-hint context line, the label never repeated, empty line hidden).
+// Entra row (account title, organization context line, the label never repeated, empty line hidden).
 #endregion
 
 #region Design
@@ -144,7 +144,7 @@ internal class CredentialList_Should_
     (
       CredentialId.New(), CredentialType.EntraAccount, "Microsoft 365", nickname: null,
       new DateTimeOffset(2026, 9, 23, 12, 0, 0, TimeSpan.Zero), revokedAt: null, isActive: true,
-      RegisteredWith.UnknownRegisteredWith, "5c7d9e01", accountHint: "steve@contoso.com"
+      RegisteredWith.UnknownRegisteredWith, "5c7d9e01", accountHint: "steve@contoso.com", tenantLabel: "Contoso"
     );
 
     string html = await RenderAsync(new Dictionary<string, object?>
@@ -156,9 +156,9 @@ internal class CredentialList_Should_
       ["RevokeDataQa"] = "Unlink"
     });
 
-    TextOf(html, "Microsoft365AccountLabel").ShouldBe("Microsoft 365");
-    TextOf(html, "CredentialContext").ShouldBe("steve@contoso.com");
-    OccurrencesOf(html, "Microsoft 365").ShouldBe(1, "the label renders once — the title only");
+    TextOf(html, "Microsoft365AccountLabel").ShouldBe("steve@contoso.com");
+    TextOf(html, "CredentialContext").ShouldBe("Contoso");
+    OccurrencesOf(html, "steve@contoso.com").ShouldBe(1);
   }
 
   public static async Task Hide_Context_Line_When_Nothing_Differs_From_Title()

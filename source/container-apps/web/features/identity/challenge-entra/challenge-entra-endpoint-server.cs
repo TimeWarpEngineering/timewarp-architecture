@@ -5,12 +5,10 @@
 #region Design
 // Generated [ApiEndpoint] handlers always serialize a mediator JSON body; Challenge writes a 302
 // (or the fake handler completes the ticket). AllowAnonymous at the HTTP metadata so bootstrap
-// works; link authenticates identity-session explicitly and 401s without bouncing to /Login.
-// Scheme not registered (Authentication:Entra:ClientId empty, so Microsoft 365 is not wired) is 404 so the route does not advertise a
-// scheme that is not registered. Runtime policy (IEntraSignInPolicy / site settings) refuses new
-// challenges with 403 Sign-in disabled when EntraSignInEnabled is false — existing sessions stay.
-// OpenAPI would omit 401 and 403 because AllowAnonymous suppresses them. Summary states the
-// anonymous bootstrap choice, and Description lists the handler statuses (400, 401, 403, 404).
+// works. Link checks identity-session explicitly and redirects refusals to Settings, which
+// requires sign-in. Bootstrap returns 404 for an unwired scheme and 403 when disabled.
+// Disabling sign-in also stops tickets in progress and pending merge confirmations.
+// Existing credentials and sessions stay.
 // The 400 and 403 bodies are SharedProblemDetails (EntraTicketHttp.WriteProblemAsync), so they are
 // declared as that type, not ProducesProblem's MVC ProblemDetails, and the document has one
 // problem schema (task 458-004).
@@ -36,12 +34,11 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
     {
       endpointSummary.Description =
         "Intentionally anonymous. A visitor with no session can start Microsoft 365 bootstrap. "
-        + "Link mode returns 401 when identity-session is missing. "
-        + "Sign-in disabled returns 403. Microsoft 365 not wired returns 404. "
+        + "Link mode redirects to Settings when the identity session is missing. "
+        + "Bootstrap returns 403 when disabled and 404 when unwired. Link returns to Settings in either case. "
         + "mode must be link or bootstrap (400). Success is an OIDC redirect.";
-      endpointSummary.Responses[302] = "OIDC redirect to the Microsoft identity platform authorize endpoint.";
+      endpointSummary.Responses[302] = "Redirect to Microsoft or back to Settings for a link refusal.";
       endpointSummary.Responses[400] = "mode must be link or bootstrap.";
-      endpointSummary.Responses[401] = "Link mode without an identity session.";
       endpointSummary.Responses[403] = "Entra sign-in is disabled.";
       endpointSummary.Responses[404] = "Microsoft 365 is not wired (no client id).";
     });
@@ -55,7 +52,6 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
           .ClearDefaultProduces(StatusCodes.Status204NoContent)
           .Produces(StatusCodes.Status302Found)
           .Produces<SharedProblemDetails>(400, SharedProblemDetailsHttp.MediaType)
-          .Produces(401)
           .Produces<SharedProblemDetails>(403, SharedProblemDetailsHttp.MediaType)
           .Produces(404)
           .AddOpenApiOperationTransformer((openApiOperation, openApiOperationTransformerContext, cancellationToken) =>
@@ -82,7 +78,7 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
             (
               openApiOperation,
               "302",
-              "The Microsoft identity platform authorize URL.",
+              "The Microsoft identity platform authorize URL or Settings for a link refusal.",
               example: null
             );
             return Task.CompletedTask;
@@ -95,6 +91,14 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
   {
     EntraAuthenticationOptions entraAuthenticationOptions = HttpContext.RequestServices
       .GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    string mode = HttpContext.Request.Query["mode"].ToString();
+    bool isLink = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
+    if (isLink && !entraAuthenticationOptions.IsWired)
+    {
+      EntraTicketHttp.RedirectLinkFailure(HttpContext, IdentityProblems.SignInDisabled());
+      return;
+    }
+
     if (!entraAuthenticationOptions.IsWired)
     {
       await Send.NotFoundAsync(cancellation: cancellationToken);
@@ -108,6 +112,12 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       cancellationToken);
     if (!entraSignInDecision.Allowed)
     {
+      if (isLink)
+      {
+        EntraTicketHttp.RedirectLinkFailure(HttpContext, entraSignInDecision.SharedProblemDetails ?? IdentityProblems.SignInDisabled());
+        return;
+      }
+
       await EntraTicketHttp.WriteProblemAsync(
         HttpContext,
         entraSignInDecision.SharedProblemDetails ?? IdentityProblems.SignInDisabled(),
@@ -115,8 +125,6 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       return;
     }
 
-    string mode = HttpContext.Request.Query["mode"].ToString();
-    bool isLink = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
     bool isBootstrap = string.Equals(mode, EntraTicketProcessor.ModeBootstrap, StringComparison.OrdinalIgnoreCase);
     if (!isLink && !isBootstrap)
     {
@@ -136,17 +144,13 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 
     if (isLink)
     {
-      AuthenticateResult sessionAuthenticateResult = await HttpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
-      string? principalClaim = sessionAuthenticateResult.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
-      if (!sessionAuthenticateResult.Succeeded
-        || !Guid.TryParse(principalClaim, out Guid principalGuid)
-        || principalGuid == Guid.Empty)
+      if (await HttpContext.RequestServices.GetRequiredService<IBrowserSessionService>().GetCurrentPrincipalIdAsync(cancellationToken) is not PrincipalId callerPrincipalId)
       {
-        await Send.UnauthorizedAsync(cancellation: cancellationToken);
+        EntraTicketHttp.RedirectLinkFailure(HttpContext, IdentityProblems.Unauthenticated());
         return;
       }
 
-      authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = principalGuid.ToString();
+      authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = callerPrincipalId.Value.ToString();
     }
 
     await HttpContext.ChallengeAsync(EntraLinkDefaults.Scheme, authenticationProperties);

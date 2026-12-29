@@ -7,7 +7,7 @@
 // Real HTTP through the ASP.NET pipeline: an isolated no-redirect HttpClient per test fetches the
 // prerendered page with a passkey session cookie (minted via CredentialCeremonyHelpers), and the
 // assertions read the rendered button tags.
-// Settings prerender fetches credentials so Link is hidden when an EntraAccount is
+// Settings prerender fetches credentials so Link remains available when an EntraAccount is
 // linked, Unlink is disabled (with hint) when it is the last active credential, and Unlink is
 // enabled when a passkey remains.
 // The passkey row action is Revoke and it is disabled (with the RevokePasskeyHint text)
@@ -87,14 +87,47 @@ internal class Settings_Returns_
     }
   }
 
-  public static async Task Settings_Linked_Entra_With_Passkey_Should_Hide_Link_And_Enable_Unlink()
+  public static async Task Settings_Merge_Preview_Can_Reload_And_Refusals_Explain_Recovery()
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
-    const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
+    IParkedEntraClaimsStore parkedEntraClaimsStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IParkedEntraClaimsStore>();
+    Guid tenantId = Guid.NewGuid();
+    string issuer = System.Text.Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
+    string proof = parkedEntraClaimsStore.Park(new ParkedEntraClaims(
+      new EntraIdTokenClaims(tenantId, Guid.NewGuid(), issuer, null, "other@example.test"), "/Settings")
+    {
+      CallerPrincipalId = principalId,
+      OwnerPrincipalId = PrincipalId.New()
+    });
+    for (int visit = 0; visit < 2; visit++)
+    {
+      string html = await (await GetPageHtml(WebTestServerApplication, "/Settings?link=merge",
+        $"{sessionCookie}; {EntraChoiceCookie.CookieName}={proof}")).Content.ReadAsStringAsync();
+      html.ShouldContain("Merge accounts?");
+      html.ShouldContain("other@example.test");
+      html.ShouldContain(PrincipalFingerprint.Compute(principalId));
+      html.ShouldContain(proof);
+    }
+
+    foreach (string reason in new[] { "locked", "expired", "alreadylinked" })
+    {
+      string html = await (await GetPageHtml(WebTestServerApplication, "/Settings?link=" + reason, sessionCookie)).Content.ReadAsStringAsync();
+      html.ShouldContain(EntraLinkResult.Message(reason)!);
+      html.ShouldNotContain(proof);
+    }
+  }
+
+  public static async Task Settings_Linked_Entra_With_Passkey_Should_Keep_Link_And_Enable_Unlink()
+  {
+    (PrincipalId principalId, string sessionCookie) =
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
+    const string accountHint = "alex@example.test";
     await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
     await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
+    await AddEntraAccountAsync(WebTestServerApplication, principalId, "other@example.test");
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -102,8 +135,10 @@ internal class Settings_Returns_
     html.ShouldContain("data-qa=\"Microsoft365Settings\"");
     html.ShouldContain("data-qa=\"Microsoft365AccountLabel\"");
     html.ShouldContain(accountHint);
-    html.ShouldContain(">Microsoft 365<");
-    html.ShouldNotContain("data-qa=\"LinkMicrosoft365\"");
+    html.ShouldContain(">" + accountHint + "<");
+    html.ShouldContain("other@example.test");
+    html.ShouldContain("Organization (");
+    html.ShouldContain("data-qa=\"LinkMicrosoft365\"");
     html.ShouldContain("data-qa=\"Unlink\"");
     FindTagContaining(html, "data-qa=\"Unlink\"").ShouldNotContain("disabled");
     html.ShouldNotContain("data-qa=\"UnlinkMicrosoft365Hint\"");
@@ -114,7 +149,7 @@ internal class Settings_Returns_
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
-    const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
+    const string accountHint = "alex@example.test";
     await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
     await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
     await RevokePasskeysAsync(WebTestServerApplication, principalId);
@@ -124,11 +159,11 @@ internal class Settings_Returns_
     string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"Microsoft365Settings\"");
     html.ShouldContain(accountHint);
-    html.ShouldNotContain("data-qa=\"LinkMicrosoft365\"");
+    html.ShouldContain("data-qa=\"LinkMicrosoft365\"");
     html.ShouldContain("data-qa=\"Unlink\"");
     FindTagContaining(html, "data-qa=\"Unlink\"").ShouldContain("disabled");
     html.ShouldContain("data-qa=\"UnlinkMicrosoft365Hint\"");
-    html.ShouldContain("Add a passkey first");
+    html.ShouldContain("Add another sign-in method first");
   }
 
   public static async Task Settings_Single_Passkey_Should_Disable_Revoke_With_Hint()

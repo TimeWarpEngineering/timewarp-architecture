@@ -116,6 +116,11 @@ internal class Callback_Given_
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
 
+    WebApplication.MapPost("/test/signin/{principalId:guid}", async (Guid principalId, IBrowserSessionService browserSessionService) =>
+    {
+      await browserSessionService.IssueAsync(PrincipalId.From(principalId), "Local", CancellationToken.None);
+      return Results.NoContent();
+    });
     await WebApplication.StartAsync();
     ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
     await siteSettingsStore.AddAsync(
@@ -188,6 +193,42 @@ internal class Callback_Given_
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain(
       value => value.Contains(EntraChoiceCookie.CookieName, StringComparison.Ordinal));
+    await VerifyLinkAndSignInAsync();
+  }
+
+  private static async Task VerifyLinkAndSignInAsync()
+  {
+    HttpClient httpClient = HttpClient.ShouldNotBeNull();
+    IPrincipalStore principalStore = WebApplication!.Services.GetRequiredService<IPrincipalStore>();
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(principal);
+    await principalStore.AddCredentialAsync(Credential.Create(principal.Id, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(TrustedTenantId, Guid.NewGuid()), EntraIssuerMaterial.FromTenantId(TrustedTenantId), "Microsoft 365"));
+    string session = await EntraChallenge_.EntraChallengeFixture.SignInAsync(httpClient, principal.Id);
+
+    async Task<HttpResponseMessage> RoundTripAsync(string mode, bool sendSession)
+    {
+      using HttpRequestMessage challengeHttpRequestMessage = new(HttpMethod.Get, $"/api/identity/entra/challenge?mode={mode}&returnUrl=%2FSettings");
+      if (mode == "link")
+      {
+        challengeHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", session);
+      }
+
+      HttpResponseMessage redirectHttpResponseMessage = await httpClient.SendAsync(challengeHttpRequestMessage);
+      Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(redirectHttpResponseMessage.Headers.Location!.Query);
+      query["prompt"].ToString().ShouldBe("select_account");
+      using HttpRequestMessage callbackHttpRequestMessage = new(HttpMethod.Get,
+        $"/signin-oidc?code={Uri.EscapeDataString(query["nonce"].ToString())}&state={Uri.EscapeDataString(query["state"].ToString())}");
+      callbackHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", CookieHeaderFrom(redirectHttpResponseMessage) + (sendSession ? "; " + session : ""));
+      return await httpClient.SendAsync(callbackHttpRequestMessage);
+    }
+
+    (await RoundTripAsync("link", false)).Headers.Location!.OriginalString.ShouldBe("/Settings?link=sessionchanged");
+    (await RoundTripAsync("link", true)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    (await principalStore.ListCredentialsAsync(principal.Id)).Count.ShouldBe(2);
+    HttpResponseMessage signedInHttpResponseMessage = await RoundTripAsync("bootstrap", false);
+    signedInHttpResponseMessage.Headers.Location!.ToString().ShouldBe("/Settings");
+    CookieHeaderFrom(signedInHttpResponseMessage).ShouldContain(IdentitySessionDefaults.CookieName);
   }
 
   private static string CookieHeaderFrom(HttpResponseMessage httpResponseMessage)

@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 248-001. Title = Nickname, else provider Label, else the page's fallback ("Passkey" /
+// Task 248-001. Title = Nickname, else account hint for Entra, else provider Label, else the page's fallback ("Passkey" /
 // "Microsoft 365"). Context line = provider · attachment word · "Browser on OS" (each part
 // omitted when unknown — never "Unknown on Unknown"). Fingerprint is shown verbatim (8 hex, from
 // the server; the SPA never sees the handle). RevokeConfirmation restates nickname/title,
@@ -19,14 +19,8 @@
 // are pinned in tests; a stamp in the future (clock skew) reads as "just now". The same text is
 // restated in RevokeConfirmation between created and fingerprint, so the user confirms the row's
 // usage before revoking.
-// Dedupe (task 250): a row whose title already IS the provider (no nickname — every Entra row, and an
-// un-renamed passkey) must not repeat it. Every context part, and the confirmation's identity clause,
-// drops a part that equals the rendered title or an earlier part (ordinal-ignore-case) — the rule is
-// "never say the same words twice on one row", not a per-type special case. An empty context line is
-// returned as "" and the row hides its <p>. AccountHint (the linked Entra account, "steve@contoso.com")
-// leads the context line: for an Entra row it is the only thing that tells WHICH account is linked,
-// while the provider is already the title. It is also restated in the confirmation so "Unlink
-// Microsoft 365?" names the account being unlinked.
+// Entra titles use the nickname or account hint. The section names the provider.
+// Keep the organization and any distinct account hint in the context and Unlink text.
 // LastUsedText: "Never used" or "Last used <relative>" (see RelativeTime).
 // LastUsedClause: Mid-sentence form of LastUsedText: "never used" / "last used <relative>".
 // RevokeConfirmation: Confirmation sentence restating title, account hint and provider (each only
@@ -44,7 +38,9 @@ public static class CredentialRowPresenter
 
   public static string Title(CredentialSummary credentialSummary, string fallbackLabel) =>
     !string.IsNullOrWhiteSpace(credentialSummary.Nickname) ? credentialSummary.Nickname!
-    : Provider(credentialSummary, fallbackLabel);
+    : credentialSummary.CredentialType == CredentialType.EntraAccount && !string.IsNullOrWhiteSpace(credentialSummary.AccountHint)
+      ? credentialSummary.AccountHint
+      : Provider(credentialSummary, fallbackLabel);
 
   public static string Provider(CredentialSummary credentialSummary, string fallbackLabel) =>
     string.IsNullOrWhiteSpace(credentialSummary.Label) ? fallbackLabel : credentialSummary.Label!;
@@ -71,7 +67,8 @@ public static class CredentialRowPresenter
     string.Join(" \u00b7 ", DistinctFromTitle(credentialSummary, fallbackLabel,
     [
       credentialSummary.AccountHint,
-      Provider(credentialSummary, fallbackLabel),
+      credentialSummary.TenantLabel,
+      credentialSummary.CredentialType == CredentialType.EntraAccount ? null : Provider(credentialSummary, fallbackLabel),
       AttachmentWord(credentialSummary.RegisteredWith),
       ClientText(credentialSummary.RegisteredWith)
     ]));
@@ -145,7 +142,8 @@ public static class CredentialRowPresenter
   public static string RevokeConfirmation(CredentialSummary credentialSummary, string fallbackLabel, string actionLabel, DateTimeOffset? now = null)
   {
     List<string> clauses =
-      DistinctFromTitle(credentialSummary, fallbackLabel, [credentialSummary.AccountHint, Provider(credentialSummary, fallbackLabel)]);
+      DistinctFromTitle(credentialSummary, fallbackLabel, [credentialSummary.AccountHint, credentialSummary.TenantLabel,
+        credentialSummary.CredentialType == CredentialType.EntraAccount ? null : Provider(credentialSummary, fallbackLabel)]);
     clauses.Add((clauses.Count == 0 ? "Created " : "created ") + CreatedText(credentialSummary));
     clauses.Add(LastUsedClause(credentialSummary, now ?? DateTimeOffset.UtcNow));
     clauses.Add($"fingerprint {credentialSummary.Fingerprint}");

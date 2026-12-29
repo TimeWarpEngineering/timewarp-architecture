@@ -9,12 +9,9 @@
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
 // the Entra credential proves B for the shared account merge. Revoked foreign rows refuse with
-// 403 (do not merge). 409 remains for already-on-this-account and for merged/quarantined owners.
-// One active EntraAccount per principal (task 229): link of a second handle is 409 Microsoft 365
-// already linked before AddCredentialAsync (CredentialRules.HoldsMicrosoft365, shared with
-// GetCredentials' CanLinkMicrosoft365 flag, task 282). Switch is Unlink then Link. Concurrent links of two
-// different handles can both pass the list-then-insert check (same TOCTOU class as last-credential
-// revoke); unique (Type, Handle) does not serialize two distinct oids.
+// 403 (do not merge). Locked accounts refuse with 403. Merged accounts refuse with 409.
+// A foreign proof asks for confirmation first. The one-use decision binds both principals.
+// Unique (Type, Handle) arbitrates competing inserts, including reserved revoked handles.
 // AttachToPrincipalAsync is the bootstrap already-have path: link semantics without the merge, so
 // any existing row for the handle refuses. Every link that lands a credential is stamped through
 // EntraSignInStamp; the merged row is re-read first because the merge re-parented and re-versioned it.
@@ -50,6 +47,7 @@ internal sealed class EntraAccountLinker
     byte[] material,
     EntraIdTokenClaims entraIdTokenClaims,
     PrincipalId? linkCallerPrincipalId,
+    PrincipalId? confirmedOwnerPrincipalId,
     CancellationToken cancellationToken
   )
   {
@@ -68,6 +66,11 @@ internal sealed class EntraAccountLinker
     }
 
     PrincipalId callerPrincipalId = linkCallerPrincipalId.Value;
+    if (confirmedOwnerPrincipalId.HasValue && existingCredential?.PrincipalId != confirmedOwnerPrincipalId)
+    {
+      return IdentityProblems.EntraOwnerChanged();
+    }
+
     if (existingCredential is { IsRevoked: true })
     {
       return IdentityProblems.EntraCredentialRevoked();
@@ -75,15 +78,7 @@ internal sealed class EntraAccountLinker
 
     if (existingCredential is { IsRevoked: false })
     {
-      return await CompleteLinkWhenHandleOwnedAsync(existingCredential, entraIdTokenClaims, callerPrincipalId, cancellationToken);
-    }
-
-    OneOf<PrincipalId, SharedProblemDetails> alreadyLinked = await RefuseIfCallerAlreadyHasEntraAsync(
-      callerPrincipalId,
-      cancellationToken);
-    if (alreadyLinked.IsT1)
-    {
-      return alreadyLinked.AsT1;
+      return await CompleteLinkWhenHandleOwnedAsync(existingCredential, entraIdTokenClaims, callerPrincipalId, confirmedOwnerPrincipalId, cancellationToken);
     }
 
     OneOf<PrincipalId, SharedProblemDetails> attached =
@@ -117,14 +112,6 @@ internal sealed class EntraAccountLinker
       return IdentityProblems.CredentialAlreadyRegistered("Entra account");
     }
 
-    OneOf<PrincipalId, SharedProblemDetails> alreadyLinked = await RefuseIfCallerAlreadyHasEntraAsync(
-      principalId,
-      cancellationToken);
-    if (alreadyLinked.IsT1)
-    {
-      return alreadyLinked;
-    }
-
     return await AddEntraCredentialAsync(
       handle,
       material,
@@ -137,6 +124,7 @@ internal sealed class EntraAccountLinker
     Credential existingCredential,
     EntraIdTokenClaims entraIdTokenClaims,
     PrincipalId callerPrincipalId,
+    PrincipalId? confirmedOwnerPrincipalId,
     CancellationToken cancellationToken)
   {
     if (existingCredential.PrincipalId == callerPrincipalId)
@@ -147,20 +135,24 @@ internal sealed class EntraAccountLinker
     Principal? ownerPrincipal = await PrincipalStore.GetPrincipalAsync(existingCredential.PrincipalId, cancellationToken);
     if (ownerPrincipal is null)
     {
-      return IdentityProblems.AuthenticationFailed();
+      return IdentityProblems.AccountNotMergeable();
     }
 
     if (!ownerPrincipal.IsActive || ownerPrincipal.MergedIntoPrincipalId is not null)
     {
-      return IdentityProblems.CredentialAlreadyRegistered("Entra account");
+      return ownerPrincipal.MergedIntoPrincipalId.HasValue ? IdentityProblems.AccountMerged() : IdentityProblems.Quarantined();
     }
 
-    OneOf<PrincipalId, SharedProblemDetails> alreadyLinked = await RefuseIfCallerAlreadyHasEntraAsync(
-      callerPrincipalId,
-      cancellationToken);
-    if (alreadyLinked.IsT1)
+    Principal? callerPrincipal = await PrincipalStore.GetPrincipalAsync(callerPrincipalId, cancellationToken);
+    if (ownerPrincipal.PrincipalKind != PrincipalKind.Human
+        || callerPrincipal is not { IsActive: true, PrincipalKind: PrincipalKind.Human, MergedIntoPrincipalId: null })
     {
-      return alreadyLinked.AsT1;
+      return IdentityProblems.AccountNotMergeable();
+    }
+
+    if (confirmedOwnerPrincipalId is null)
+    {
+      return new EntraChoiceRequired(ownerPrincipal.Id);
     }
 
     try
@@ -185,22 +177,6 @@ internal sealed class EntraAccountLinker
     return callerPrincipalId;
   }
 
-  private async Task<OneOf<PrincipalId, SharedProblemDetails>> RefuseIfCallerAlreadyHasEntraAsync(
-    PrincipalId principalId,
-    CancellationToken cancellationToken)
-  {
-    IReadOnlyList<Credential> callerCredentials = await PrincipalStore.ListCredentialsAsync(
-      principalId,
-      includeRevoked: false,
-      cancellationToken);
-    if (CredentialRules.HoldsMicrosoft365(callerCredentials.Select(static credential => credential.CredentialType)))
-    {
-      return IdentityProblems.Microsoft365AlreadyLinked();
-    }
-
-    return principalId;
-  }
-
   private async Task<OneOf<PrincipalId, SharedProblemDetails>> AddEntraCredentialAsync(
     byte[] handle,
     byte[] material,
@@ -208,6 +184,22 @@ internal sealed class EntraAccountLinker
     PrincipalId principalId,
     CancellationToken cancellationToken)
   {
+    Principal? principal = await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken);
+    if (principal?.MergedIntoPrincipalId is not null)
+    {
+      return IdentityProblems.AccountMerged();
+    }
+
+    if (principal is { IsActive: false })
+    {
+      return IdentityProblems.Quarantined();
+    }
+
+    if (principal is not { IsActive: true, PrincipalKind: PrincipalKind.Human, MergedIntoPrincipalId: null })
+    {
+      return IdentityProblems.AccountNotMergeable();
+    }
+
     var credential = Credential.Create(
       principalId,
       CredentialType.EntraAccount,

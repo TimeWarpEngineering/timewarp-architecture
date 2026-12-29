@@ -21,6 +21,20 @@ protocol state that will never be EF entities — a distributed deployment would
 cache (Redis), not tables — so their stores live beside the ceremonies/tokens they serve rather
 than in `persistence/`.
 
+## Linked Microsoft 365 accounts
+
+A human principal can hold multiple Entra credentials from one or more accepted tenants.
+Each link requires a signed-in caller and a fresh Microsoft challenge. A passkey assertion
+proves the local account in the bootstrap choice. The canonical tenant and object ID pair
+identifies one credential globally, even after revocation. Usernames are display hints.
+Every active link signs in to the same local profile and application roles under current
+tenant policy. Only the credential used receives the usage stamp. Directory sync looks up
+the home tenant and directory object ID together.
+
+If a different principal owns the proved credential, Settings asks for explicit merge
+confirmation. The server binds the one-use proof to both accounts and rechecks ownership,
+tenant policy and the signed-in principal before merging.
+
 ## Principal merge
 
 The web host coordinates the whole merge. Both accounts must be active humans.
@@ -45,8 +59,9 @@ registers the named `entra` scheme. `dev entra setup` writes those user secrets.
 **Enabled for users** is runtime admin policy on the `SiteSettings` singleton (`ISiteSettingsStore`).
 Nothing is copied from configuration into it. A missing row is created from defaults: Microsoft 365
 offered, bootstrap off, no extra accepted tenants. `/Admin/Authentication` is the only writer.
-Disabling sign-in at runtime refuses **new** challenges (403 `Sign-in disabled`); existing Entra
-credentials and sessions stay.
+Switching Microsoft 365 sign-in off blocks new challenges, sign-ins in progress and pending
+merge confirmations. Bootstrap returns 403 (`Sign-in disabled`). Link refusals return to
+Settings. Existing Entra credentials and sessions stay.
 
 `IEntraSignInPolicy` is the application seam products replace in DI without
 touching the named `entra` scheme. Do not fold `PublicOrigin`, client id, secret, or authority

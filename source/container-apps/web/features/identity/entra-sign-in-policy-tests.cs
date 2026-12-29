@@ -38,14 +38,17 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SiteSettingsEntraSignInPolicy_Given_>();
 
-    public static async Task Challenge_Disabled_Should_Refuse_Sign_In_Disabled()
+    public static async Task Every_Mode_When_Disabled_Should_Refuse_Sign_In_Disabled()
     {
       SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: false, allowBootstrap: true, Trusted);
-      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.Challenge, null);
-      entraSignInDecision.Allowed.ShouldBeFalse();
-      entraSignInDecision.SharedProblemDetails.ShouldNotBeNull();
-      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Sign-in disabled");
-      entraSignInDecision.SharedProblemDetails.Status.ShouldBe(403);
+      foreach (EntraSignInMode entraSignInMode in Enum.GetValues<EntraSignInMode>())
+      {
+        EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(entraSignInMode, entraSignInMode == EntraSignInMode.Challenge ? null : Trusted);
+        entraSignInDecision.Allowed.ShouldBeFalse();
+        entraSignInDecision.SharedProblemDetails.ShouldNotBeNull();
+        entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Sign-in disabled");
+        entraSignInDecision.SharedProblemDetails.Status.ShouldBe(403);
+      }
     }
 
     public static async Task Bootstrap_Disabled_Should_Refuse()

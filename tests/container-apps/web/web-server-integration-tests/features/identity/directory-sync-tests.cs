@@ -27,9 +27,7 @@ internal class DirectorySync_Given_
       static Task<HttpResponseMessage> Reply(HttpStatusCode httpStatusCode, object data) =>
         Task.FromResult(new HttpResponseMessage(httpStatusCode) { Content = System.Net.Http.Json.JsonContent.Create(data) });
       if (httpRequestMessage.Method == HttpMethod.Post)
-      {
         return Reply(Expired ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, new { access_token = "fake" });
-      }
 
       httpRequestMessage.Headers.Authorization!.Parameter.ShouldBe("fake");
       if (Denied) return Reply(HttpStatusCode.Forbidden, new { });
@@ -232,6 +230,24 @@ internal class DirectorySync_Given_
     internal Task<DirectoryProfile?> ReadAsync(PrincipalId principalId) => directoryProfiles.FindAsync(principalId);
   }
 
+  public static async Task Match_Update_And_Lock_Only_By_Home_Handle()
+  {
+    using Scenario scenario = new();
+    await scenario.EnableAsync();
+    Guid foreign = Guid.NewGuid();
+    PrincipalId principalId = await scenario.AddExistingAsync(scenario.Graph.Keys[0]);
+    await scenario.InMemoryPrincipalStore.AddCredentialAsync(Credential.Create(principalId, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(foreign, scenario.Graph.Keys[1]), EntraIssuerMaterial.FromTenantId(foreign), EntraIdTokenClaims.ProviderLabel));
+    scenario.Graph.Count = 2;
+    (await scenario.PreviewAsync()).Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == scenario.Graph.Keys[1]).DirectoryChange.ShouldBe(DirectoryChange.New);
+    scenario.Graph.Count = 1;
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.Profiles.Values.Single().PrincipalId.ShouldBe(principalId);
+    scenario.Graph.Name = "Updated Person";
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.History[0].Updated.ShouldContain(principalId);
+    scenario.Graph.Count = 0;
+    (await scenario.ApplyAsync(await scenario.PreviewAsync())).DirectorySnapshot.History[0].Locked.ShouldContain(principalId);
+  }
+
   public static async Task Resolve_Survivor_Before_Another_Apply()
   {
     using Scenario scenario = new();
@@ -380,8 +396,7 @@ internal class DirectorySync_Given_
   private sealed class Administrator : ICurrentPrincipalAccessor
   {
     internal PrincipalId PrincipalId { get; } = PrincipalId.New();
-    public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-      Task.FromResult<PrincipalId?>(PrincipalId);
+    public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) => Task.FromResult<PrincipalId?>(PrincipalId);
   }
 
   public static async Task Endpoint_Requires_Permission_Enabled_Sign_In_And_Antiforgery_And_Encodes_Names()

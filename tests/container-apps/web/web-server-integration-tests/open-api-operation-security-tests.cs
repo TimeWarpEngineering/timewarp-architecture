@@ -8,9 +8,7 @@
 // assembly and runs CommonServerModule.AddOpenApi with the same agent-bearer and session-cookie
 // registrations web-server passes. It does not boot the mediator graph; OpenAPI reads Configure() only.
 // Every operation must carry a security key (Redocly security-defined): a requirement list, or []
-// on an anonymous verb. An operation that documents 401 must carry a non-empty list. The Entra
-// challenge is the one allowlisted exception: it is anonymous at the gate (bootstrap has no
-// session) and its handler still returns 401.
+// on an anonymous verb. An operation that documents 401 must carry a non-empty list.
 // The cookie-only example is approving an agent link: agent-link.manage.self is never delegable
 // (DelegationRules), so it stays session-only. Admin roles took the agent bearer in task 409.
 #endregion
@@ -21,11 +19,6 @@ namespace OpenApiOperationSecurity_;
 internal class Document_Given_
 {
   private static readonly string[] Methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
-
-  private static readonly HashSet<string> AnonymousWith401 = new(StringComparer.OrdinalIgnoreCase)
-  {
-    "get /api/identity/entra/challenge",
-  };
 
   private static WebApplication? WebApplication;
   private static HttpClient? HttpClient;
@@ -116,7 +109,7 @@ internal class Document_Given_
       {
         protectedCount++;
       }
-      else if (!AnonymousWith401.Contains(key))
+      else
       {
         anonymous.Add(key);
       }
@@ -126,16 +119,11 @@ internal class Document_Given_
     anonymous.ShouldBeEmpty("401 without a security requirement: " + string.Join(", ", anonymous));
   }
 
-  public static async Task Allowlisted_Entra_Challenge_Should_Stay_Anonymous()
+  public static async Task Entra_Challenge_Should_Stay_Anonymous()
   {
     JsonElement document = await DocumentRootAsync();
-    foreach (string key in AnonymousWith401)
-    {
-      string[] parts = key.Split(' ', 2);
-      JsonElement operation = Operation(document, parts[1], parts[0]);
-      operation.GetProperty("security").GetArrayLength().ShouldBe(0);
-      operation.GetProperty("responses").TryGetProperty("401", out _).ShouldBeTrue();
-    }
+    JsonElement operation = Operation(document, "/api/identity/entra/challenge", "get");
+    operation.GetProperty("security").GetArrayLength().ShouldBe(0);
   }
 
   public static async Task Session_Scheme_Should_Be_The_Ceremony_Cookie()

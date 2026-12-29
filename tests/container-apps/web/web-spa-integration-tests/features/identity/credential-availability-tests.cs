@@ -73,7 +73,7 @@ internal class CredentialAvailability_Should_
 
     availabilitySpa.Add(ScriptedCredentialsApiService.Active(CredentialType.EntraAccount, "Microsoft 365"));
     await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
-    spaTestScope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeFalse("an account is linked now");
+    spaTestScope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeTrue("additional accounts can be linked");
   }
 
   public static async Task Revoke_Dispatches_The_Real_Action_And_Refreshes_The_Flags()

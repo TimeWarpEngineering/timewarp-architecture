@@ -12,7 +12,7 @@
 // filter. Full list stays available for follow-ups.
 // Task 282 (server-owned availability): which actions apply NOW is the server's answer, carried on
 // the snapshot itself — CredentialSummary.CanRevoke / CanRename per row and CanLinkMicrosoft365 from
-// GetCredentials.Response, all computed from Identity's CredentialRules. The SPA keeps NO copy of
+// GetCredentials.Response, all computed by the server. The SPA keeps NO copy of
 // those rules (no last-credential count, no "can link" predicate). Fetch replaces Credentials and
 // CanLinkMicrosoft365 together, so the list and its availability come from one server snapshot.
 // CanAddPasskey (task 561) rides the same snapshot: Settings' add buttons, the soft prompt and the
@@ -64,6 +64,8 @@ public sealed partial class CredentialsState : State<CredentialsState>
           .Where(credentialSummary => credentialSummary.CredentialType == CredentialType.EntraAccount && credentialSummary.IsActive)
           .OrderByDescending(credentialSummary => credentialSummary.CreatedAt)];
 
+  public GetEntraMerge.Response? PendingMergeResponse { get; private set; }
+
   public bool CanLinkMicrosoft365 { get; private set; }
 
   public bool CanAddPasskey { get; private set; }
@@ -89,6 +91,7 @@ public sealed partial class CredentialsState : State<CredentialsState>
   public override void Initialize()
   {
     CredentialsList = null;
+    PendingMergeResponse = null;
     CanLinkMicrosoft365 = false;
     CanAddPasskey = false;
     LastAddedCredentialId = null;

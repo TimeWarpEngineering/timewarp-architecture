@@ -4,9 +4,10 @@
 
 #region Design
 // Shared by OpenIdConnect OnTicketReceived and the test fake handler so both paths HandleResponse
-// (never let OIDC sign in as the ambient user), then IssueAsync(identity-session) and redirect —
+// (never let OIDC sign in as the ambient user). Bootstrap issues the local session
 // except unknown-handle bootstrap, which parks claims and 302s to /Login/Microsoft365/Choose.
-// Problem responses use the contract-seam serializer so SPA/tests see the same camelCase shape.
+// Link retains the original session. Foreign ownership parks proof for a signed-in confirmation POST.
+// Browser link failures redirect to Settings. Bootstrap problem responses use the contract-seam serializer so SPA/tests see the same camelCase shape.
 // MarkResponseStart after Redirect/WriteAsJson so FastEndpoints does not replace the status with 204.
 // TryRead / null-principal failures log one Warning (reason, scheme, claim types only, principal
 // null, identity authentication type) and name the failing check in the 400 detail — never values
@@ -50,17 +51,35 @@ public static class EntraTicketHttp
       ? LocalReturnUrl.Sanitize(storedReturn)
       : LocalReturnUrl.Sanitize(ticketAuthenticationProperties.RedirectUri);
 
+    bool linking = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
+    Task RefuseAsync(SharedProblemDetails sharedProblemDetails)
+    {
+      if (!linking)
+      {
+        return WriteProblemAsync(httpContext, sharedProblemDetails, cancellationToken);
+      }
+
+      RedirectLinkFailure(httpContext, sharedProblemDetails);
+      return Task.CompletedTask;
+    }
+
     if (entraClaimsPrincipal is null)
     {
       LogClaimReadFailure(httpContext, entraClaimsPrincipal, "MissingPrincipal");
-      await WriteProblemAsync(httpContext, IdentityProblems.InvalidEntraTokenMissingPrincipal(), cancellationToken);
+      await RefuseAsync(IdentityProblems.InvalidEntraTokenMissingPrincipal());
       return;
     }
 
     if (!EntraIdTokenClaims.TryRead(entraClaimsPrincipal, out EntraIdTokenClaims entraIdTokenClaims, out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure))
     {
       LogClaimReadFailure(httpContext, entraClaimsPrincipal, entraIdTokenClaimReadFailure.ToString());
-      await WriteProblemAsync(httpContext, IdentityProblems.InvalidEntraToken(entraIdTokenClaimReadFailure), cancellationToken);
+      await RefuseAsync(IdentityProblems.InvalidEntraToken(entraIdTokenClaimReadFailure));
+      return;
+    }
+
+    if (linking && (callerPrincipalId is null || callerPrincipalId != await browserSessionService.GetCurrentPrincipalIdAsync(cancellationToken)))
+    {
+      await RefuseAsync(IdentityProblems.Unauthenticated());
       return;
     }
 
@@ -71,14 +90,19 @@ public static class EntraTicketHttp
       cancellationToken);
     if (result.IsT2)
     {
-      await WriteProblemAsync(httpContext, result.AsT2, cancellationToken);
+      await RefuseAsync(result.AsT2);
       return;
     }
 
     if (result.IsT1)
     {
       IParkedEntraClaimsStore parkedEntraClaimsStore = httpContext.RequestServices.GetRequiredService<IParkedEntraClaimsStore>();
-      string parkId = parkedEntraClaimsStore.Park(new ParkedEntraClaims(entraIdTokenClaims, returnUrl));
+      bool merge = result.AsT1.OwnerPrincipalId.HasValue;
+      string parkId = parkedEntraClaimsStore.Park(new ParkedEntraClaims(entraIdTokenClaims, returnUrl)
+      {
+        CallerPrincipalId = merge ? callerPrincipalId : null,
+        OwnerPrincipalId = result.AsT1.OwnerPrincipalId
+      });
       httpContext.Response.Cookies.Append(
         EntraChoiceCookie.CookieName,
         parkId,
@@ -91,6 +115,13 @@ public static class EntraTicketHttp
           MaxAge = EntraChoiceCookie.Lifetime,
           Path = "/"
         });
+      if (merge)
+      {
+        httpContext.Response.Redirect(EntraLinkResult.SettingsPath(EntraLinkResult.Merge));
+        httpContext.MarkResponseStart();
+        return;
+      }
+
       string chooseUrl = EntraChoiceCookie.ChoosePath;
       if (!string.IsNullOrEmpty(returnUrl) && returnUrl != "/")
       {
@@ -102,8 +133,32 @@ public static class EntraTicketHttp
       return;
     }
 
-    await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);
+    if (!linking)
+    {
+      await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);
+    }
+
     httpContext.Response.Redirect(returnUrl);
+    httpContext.MarkResponseStart();
+  }
+
+  internal static void RedirectLinkFailure(HttpContext httpContext, SharedProblemDetails sharedProblemDetails)
+  {
+    string reason = sharedProblemDetails.Type switch
+    {
+      IdentityProblems.UnauthenticatedType => EntraLinkResult.SessionChanged,
+      IdentityProblems.AccountLockedType => EntraLinkResult.Locked,
+      IdentityProblems.UntrustedTenantType => EntraLinkResult.Untrusted,
+      IdentityProblems.EntraCredentialRevokedType => EntraLinkResult.Revoked,
+      IdentityProblems.SignInDisabledType => EntraLinkResult.Disabled,
+      IdentityProblems.CredentialAlreadyOnAccountType => EntraLinkResult.AlreadyLinked,
+      IdentityProblems.AccountMergedType => EntraLinkResult.Merged,
+      IdentityProblems.EntraMergeExpiredType => EntraLinkResult.Expired,
+      IdentityProblems.EntraOwnerChangedType => EntraLinkResult.OwnerChanged,
+      _ => EntraLinkResult.Failed
+    };
+
+    httpContext.Response.Redirect(EntraLinkResult.SettingsPath(reason));
     httpContext.MarkResponseStart();
   }
 

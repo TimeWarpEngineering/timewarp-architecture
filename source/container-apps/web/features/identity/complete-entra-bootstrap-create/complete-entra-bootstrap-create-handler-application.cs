@@ -36,7 +36,7 @@ public sealed partial class CompleteEntraBootstrapCreate
     {
       if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
         || !ParkedEntraClaimsStore.TryConsume(parkId, out ParkedEntraClaims? parkedEntraClaims)
-        || parkedEntraClaims is null)
+        || parkedEntraClaims is not { CallerPrincipalId: null })
       {
         return IdentityProblems.EntraChoiceExpired();
       }

@@ -15,24 +15,15 @@
 // IAgentCallerContext's Design region).
 // Secret-material omission (load-bearing, security): CredentialSummary's constructor only ever
 // receives Id/Type/Label/Nickname/CreatedAt/RevokedAt/IsActive/RegisteredWith/Fingerprint/
-// LastUsedAt/AccountHint (the display-only Entra account text, task 250 — caller-scoped PII) —
-// Credential.Handle and Credential.PublicMaterial are never read here, so there is no code path that
-// could accidentally leak them even under a future refactor that adds a field; the contract's
-// CredentialSummary shape (see get-credentials.cs's Design region) is what makes serializing either
-// one impossible even if this handler tried. Fingerprint (task 248-001) is Credential.Fingerprint —
-// the domain computes the one-way digest from its private handle field; this handler never touches
-// the handle bytes to produce it.
+// LastUsedAt/AccountHint/TenantLabel. Only the tenant portion of an Entra handle is used
+// for display. Neither the handle nor public material is serialized.
 // A pure read — no IPrincipalStore Update* call, so no concurrency note applies (matches
 // GetCurrentSession.Handler's Design region reasoning).
-// Availability flags (task 282): CanRevoke / CanRename per row and CanLinkMicrosoft365 for the page
-// come from CredentialRules over the caller's ACTIVE credentials — the count RevokeCredential.Handler
-// checks and the types EntraAccountLinker checks — plus EntraSignInOffer (the same answer
-// GetSignInMethods gives the login page). With IncludeRevoked=true the revoked rows are listed
-// but never counted, and get both flags false.
+// Link follows the sign-in offer. Only active credentials count towards the revoke guard.
 // CanAddPasskey (task 561) is PasskeyAudiencePolicy.AllowsAddPasskeyAsync for the caller, the same
 // answer the add-passkey endpoints enforce.
 // Search (task 345) narrows the returned rows to those whose DisplayName, label, nickname, account
-// hint or fingerprint contains the term, ignoring case. It runs after the flags, so availability
+// hint, organization or fingerprint contains the term, ignoring case. It runs after the flags, so availability
 // is still computed over every active credential.
 #endregion
 
@@ -66,6 +57,17 @@ public sealed partial class GetCredentials
       SiteSettingsStore = siteSettingsStore;
     }
 
+    private string? TenantLabel(Credential credential, SiteSettings? siteSettings)
+    {
+      if (credential.CredentialType != CredentialType.EntraAccount
+          || !EntraAccountHandle.TryDecode(credential.Handle, out Guid tenantId, out _))
+      {
+        return null;
+      }
+
+      return EntraOrganization.Label(tenantId, siteSettings, EntraAuthenticationOptions.Value);
+    }
+
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Query query, CancellationToken cancellationToken)
     {
       PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
@@ -80,6 +82,7 @@ public sealed partial class GetCredentials
       Credential[] active = [.. credentials.Where(static credential => !credential.IsRevoked)];
       bool canRevoke = CredentialRules.CanRevoke(active.Length);
 
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken);
       var summaries = credentials
         .Select(credential => new CredentialSummary(
           credential.Id,
@@ -94,13 +97,12 @@ public sealed partial class GetCredentials
           credential.LastUsedAt,
           credential.AccountHint,
           canRevoke: canRevoke && !credential.IsRevoked,
-          canRename: !credential.IsRevoked))
+          canRename: !credential.IsRevoked,
+          tenantLabel: TenantLabel(credential, siteSettings)))
         .Where(credentialSummary => CredentialSummary.Matches(credentialSummary, query.Search))
         .ToList();
 
-      bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(EntraAuthenticationOptions.Value, SiteSettingsStore, cancellationToken);
-      bool canLinkMicrosoft365 =
-        CredentialRules.CanLinkMicrosoft365(microsoft365Offered, active.Select(static credential => credential.CredentialType));
+      bool canLinkMicrosoft365 = EntraSignInOffer.IsOffered(EntraAuthenticationOptions.Value, siteSettings);
       bool canAddPasskey = await PasskeyAudiencePolicy.AllowsAddPasskeyAsync(
         SiteSettingsStore,
         PermissionEvaluator,
