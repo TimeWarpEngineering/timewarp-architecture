@@ -7,6 +7,7 @@ Task 719 implementation, 2026-12-29.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:15:06Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:27:40Z
 - Conflict: verify found origin/master (8dca54e66) conflicting in source/Directory.Build.props, source/container-apps/web/projects/web-server/web-server-open-api-excluded-routes.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-29T16:15:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 26fd3b25-396e-4e88-927d-3daeeaa30c99, max-turns 200, artifacts verdict.json — 2026-12-29T16:33:43Z
 
 ## Goal (implementer restatement)
 
@@ -144,6 +145,12 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - `./bin/dev check-version` passed for beta.51 against published beta.50.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and the live task 674 kanban-landed notice).
 
+### Review disposition
+
+- Round 1 at 92d3d206d, effort 3, roster `general`. Result: fix pass needed, 10 open findings (3 bugs, 4 suggestions, 3 nits), none fixed or wontfix yet. Findings: `review/round-1/`.
+- The restatement matches the task and the 2026-12-29 send-back. No misread.
+- One targeted check outside the worktree ran the built `ServerHtmlAnalyzer` on a four-line sample. It reported `Response.ContentType` and `Results.Content`, and missed `Response.Headers.ContentType` and `Response.Headers["Content-Type"]` (M1). No build, test run or audit was run by the reviewer.
+
 ### Browser evidence
 
 - `/admin/directory-sync` [admin-directory-sync](evidence/admin-directory-sync.png) [dark](evidence/admin-directory-sync-dark.png) [390 px](evidence/admin-directory-sync-narrow.png)
@@ -160,3 +167,7 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - `/admin/directory-sync` [directory-sync-page](evidence/directory-sync-page.png)
 - `/admin/entra-provisioning?guide=start` [microsoft-setup-page](evidence/microsoft-setup-page.png)
 - `/admin/entra-provisioning?guide=start` [microsoft-administration](evidence/microsoft-administration.png)
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
