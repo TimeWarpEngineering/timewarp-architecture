@@ -31,3 +31,20 @@ Launch note, 2026-12-29.
 - Directory sync matches people by the linked tenant and object ID. Check that a principal with two linked accounts, one of them in the home organization, is still matched, updated and locked correctly, and that an account from another organization is never treated as a home directory person.
 - Screenshots: save one for each changed page or component under the name the evidence rule gives, one readme line per file, plain names in a `covers` clause without file extensions.
 ```
+
+2026-12-29
+
+```text
+Resume note, 2026-12-30: PR #928 is reviewed and parked only because it conflicts with master. Task 719 merged in between.
+
+Merge origin/master into the task branch and resolve. One file conflicts, `web-server-open-api-excluded-routes.cs`:
+- keep master's version of the list (719 removed the two `DirectoryPage.Route` entries and changed the two provisioning entries to `MicrosoftAdministration.ProtocolPath`);
+- add this task's one new line for `ConfirmEntraMergeEndpoint.RoutePath`.
+
+Then check what a clean text merge does not show:
+- 719 replaced `DirectoryPage` by the feature slice `features/admin/directory-sync` and changed `directory-sync-tests.cs`. Make sure this task's rule still holds there: a person with two linked accounts is matched by the home organization's account, and an account of another organization is never treated as a home directory person.
+- 719 added TWA0059, which rejects HTML written in server code. The build has to pass with it.
+- `Directory.Build.props` changed on both sides. Keep one version that is not released yet.
+
+Run the build, the tests this task touches, the directory sync tests and the template smoke again. Change nothing else.
+```
