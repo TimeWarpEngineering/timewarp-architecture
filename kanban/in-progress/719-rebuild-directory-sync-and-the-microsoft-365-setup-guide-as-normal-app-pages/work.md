@@ -185,6 +185,15 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - Smoke with a synthetic confirmation response on the start route. Expect the approval prompt, upgrade details and separate settings. Confirmed both flags and no overflow at 390 px. Used a complete synthetic response after the initial intercepted request stalled. No live Graph calls.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, kanban-landed for live task 674, workflow-settings and written-paths).
 
+#### CI fix pass 4
+
+[Integration run 52572382621](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52572382621/job/162676358467) failed three command palette assertions. The fixture has no directory availability handler. The Microsoft 365 sign-in page now wins a name prefix match for administrators. Updated the tests without changing production ranking or permissions.
+
+- Smoke the palette with and without settings write access. Expect Directory sync to stay hidden without configuration. Expect “Microsoft 365” to highlight setup for administrators and account linking for users who can link but cannot manage settings. Expect “link microsoft” to highlight account linking for administrators too.
+- `./bin/dev build` passed with zero warnings and errors after correcting TWA0023 in the new assertion.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` passed all 51 command palette tests through the project runner. This file has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
 ### Review disposition
 
 - Round 1 at 92d3d206d, effort 3, roster `general`. Result: fix pass needed, 10 open findings (3 bugs, 4 suggestions, 3 nits), none fixed or wontfix yet. Findings: `review/round-1/`.
