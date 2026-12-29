@@ -1,3 +1,4 @@
 - evidence/settings-page.png route /Settings principal synthetic passkey administrator 71d0d23d look at account names, organization labels, separate Unlink actions and Link Microsoft 365. covers SettingsPage, CredentialList
 - evidence/settings-merge.png route /Settings?link=merge principal synthetic passkey administrator 71d0d23d look at the synthetic preview of the proved account, organization, retained fingerprint, consequences and Cancel. covers SettingsPage
 - evidence/settings-locked.png route /Settings?link=locked principal synthetic passkey administrator 71d0d23d look at the locked account guidance above the credentials. covers SettingsPage
+- evidence/settings-unavailable.png route /Settings?link=expired principal synthetic passkey administrator 3efdc08e look at the neutral confirmation and guidance to check the account list before trying again. covers SettingsPage

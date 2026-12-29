@@ -1,9 +1,11 @@
 ## Session
+- Fix pass 3 addresses round 2 M8–M12 and repeats the generated app smoke.
 - Fix pass 2 addresses round 1 M1–M7, including a reloadable Settings confirmation, browser refusals, proof checks, account labels and evidence.
 2026-12-29 · task 674 implementation
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T15:54:33Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2758d678-1285-48bc-bc80-789ebb7a29e4, max-turns 120, artifacts verdict.json — 2026-12-29T15:58:52Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T16:19:27Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T17:13:36Z
 
 ## Goal (implementer restatement)
 Let one person explicitly link more than one Microsoft 365 account to the same Architecture principal, including distinct accounts from one tenant and accounts from different accepted tenants. Each active account can sign in to the same principal with the same application roles and permissions. The Entra account is a sign-in credential. Architecture continues to own authorization and the local profile.
@@ -23,7 +25,7 @@ Let one person explicitly link more than one Microsoft 365 account to the same A
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8, M9, M10, M11, M12
 ## Notes
 
 The unique database index on credential type and handle includes revoked credentials. No migration or backfill is needed. Microsoft account selection still uses select_account. The authorization code redirect uses a top-level GET so the local SameSite=Lax identity cookie reaches the callback. Link verifies the session against challenge state and keeps the original cookie. Normal sign-in stamps the exact credential via EntraSignInStamp and CredentialUsageRecorder.
@@ -82,6 +84,7 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
 - Round 1 (2026-12-29, effort 2, roster general) reviewed b36cdd5d8. Two bugs, four suggestions and one nit are open. No disposition yet. A fix pass is needed.
 - Findings are in review/round-1/, framework in review/review-framework.md.
 - The goal restatement matches the task. No misread.
+- Round 2 (2026-12-29, effort 3, roster general) reviewed a9de977e6. M1–M7 are fixed. Three suggestions (M8, M9, M11) and two nits (M10, M12) are open. No disposition yet. A fix pass is needed.
 
 #### Fix pass 2
 
@@ -102,3 +105,20 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
   - `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed.
   - `source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed in the focused run.
 - `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings reported. Task 719 remains in its own active walk.
+
+#### Fix pass 3
+
+- M8. Identity factories use general problem types. The browser link handler explicitly maps each known type to a Settings reason and uses a generic refusal for unknown problems.
+- M9. Updated both shipped guides and all three Design regions. Turning off Microsoft 365 also stops pending sign-ins and merge confirmations. Existing credentials and sessions stay.
+- M10. Settings disables Merge on submit. Expired and spent confirmations direct people to check the account list before linking again.
+- M11. A link challenge without a session redirects to Settings with sign-in guidance. OpenAPI now documents the redirect.
+- `./bin/dev build` passed with 0 warnings and 0 errors after fixing TWA0023 in the policy test.
+- `TIMEWARP_TEST_PORT_BASE=33500 ./bin/dev test <five files below>` passed all 46 tests in one invocation on the final markup. The four integration files lack standalone JARIBU_MULTI guards and ran through the CLI project selector.
+  - `source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed 16 tests.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-link-tests.cs` passed 9 tests.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-authentication-tests.cs` passed 7 tests.
+  - `tests/container-apps/web/web-server-integration-tests/open-api-anonymous-intent-tests.cs` passed 6 tests.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-settings-tests.cs` passed 8 tests.
+- Browser smoke with `aspire run --isolated` and Playwright CLI found that Blazor's submit handler canceled the native POST. Switched to a native submit handler and repeated the build, tests and browser check. A virtual passkey authenticated the caller and Playwright supplied the preview GET. Clicking Merge disabled the button and sent one real POST. The server rejected the synthetic proof and returned [neutral guidance](evidence/settings-unavailable.png). Expect the same guidance after revisiting a spent confirmation.
+- M12. `DOTNET_PROCESSOR_COUNT=8 ./bin/dev template-smoke` passed on the final changes. SmokeDefault and the generated CLI built successfully. Standalone roles, weather and hello passed 6/6, 5/5 and 4/4. Generated web, API and shared test projects passed 701/701, 14/14 and 19/19.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build settings, gitignore scope, workflow settings and written paths). After smoke the first audit flagged auth.md at 501 lines. Shortened the new paragraph to meet the 500-line cap and reran the audit.
