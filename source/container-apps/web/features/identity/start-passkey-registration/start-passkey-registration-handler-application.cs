@@ -104,7 +104,7 @@ public sealed partial class StartPasskeyRegistration
       string accountName = PasskeyAccountName.For(namedPrincipalId);
       string optionsJson = WebAuthnRegistration.BuildOptionsJson(webAuthnRelyingParty, challenge, userHandle, accountName, accountName);
 
-      return new Response(optionsJson);
+      return new Response(optionsJson) { FallbackOrigin = PasskeyRelyingPartySelector.FallbackOrigin(webAuthnRelyingParty) };
     }
   }
 }

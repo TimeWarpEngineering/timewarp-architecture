@@ -345,8 +345,17 @@ public partial class Program : IAspNetProgram
     CommonServerModule.UseScalarApiReference(webApplication, ApiVersion, ApiTitle);
   }
 
+  internal const string WebAuthnRoute = "/.well-known/webauthn";
+
   public static void ConfigureEndpoints(WebApplication webApplication)
   {
+    webApplication.MapGet(WebAuthnRoute, (IRequestHostAccessor requestHostAccessor, IOptions<WebAuthnOptions> webAuthnOptions) =>
+    {
+      string? requestHost = requestHostAccessor.GetRequestHost();
+      PasskeySite? passkeySite = webAuthnOptions.Value.Sites.SingleOrDefault(candidatePasskeySite =>
+        candidatePasskeySite.RpId.Equals(requestHost, StringComparison.OrdinalIgnoreCase));
+      return passkeySite is null ? Results.NotFound() : Results.Json(new { origins = passkeySite.ExactOrigins() });
+    }).AllowAnonymous();
     BrandEndpoints.Map(webApplication);
     EntraProvisioningEndpoints.Map(webApplication);
     DirectoryPage.Map(webApplication);

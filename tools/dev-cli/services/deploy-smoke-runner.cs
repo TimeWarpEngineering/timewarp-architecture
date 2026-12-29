@@ -108,7 +108,7 @@ internal static class DeploySmokeRunner
     }
 
     terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
-    string url = $"https://{deployPreflight.CustomHost ?? acaPublicApp.Fqdn}";
+    string url = $"https://{deployPreflight.CustomHosts?.FirstOrDefault() ?? acaPublicApp.Fqdn}";
     DeploySmokeResult deploySmokeResult = await SmokeAtAsync(terminal, url, cancellationToken, DeployPipeline.SmokePathsFor(acaPublicApp.Name));
     if (deploySmokeResult.Ok)
     {

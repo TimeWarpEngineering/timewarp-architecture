@@ -111,15 +111,20 @@ internal static class DeployPipeline
     + "Set Azure__ResourceGroup or the AppHost user secret Azure:ResourceGroup (the deployment is up). "
     + $"Re-run: dev deploy --target {deployTarget.Name}";
 
-  internal static string? PasskeyHostProblem(string? value)
+  internal static string? PasskeyHostProblem(string? value, string rpId = "", string origins = "")
   {
+    if (rpId.Length != 0 || origins.Length != 0)
+    {
+      return TimeWarp.Architecture.Aspire.PasskeyDomain.Problem(value?.Trim(), rpId, origins);
+    }
+
     if (string.IsNullOrWhiteSpace(value))
     {
       return null;
     }
 
     string host = value.Trim();
-    return Uri.CheckHostName(host) == UriHostNameType.Dns
+    return TimeWarp.Architecture.Aspire.PasskeyDomain.IsValid(host)
       ? null
       : "Parameters:passkey-rp-host must be a bare DNS host name (no scheme, port, path, or IP). "
         + "It is appended to WebAuthnOptions:AllowedRpIds. localhost is already allowed.";

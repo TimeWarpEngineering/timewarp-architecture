@@ -59,18 +59,18 @@
 // app-to-app traffic by Host. Web.Server's per-request WebAuthn RP-ID selection reads the public
 // host from X-Forwarded-Host (HttpRequestHostAccessor only — no UseForwardedHeaders, which would also
 // rewrite scheme and remote IP). The forwarded host only SELECTS among pre-approved RP IDs
-// (WebAuthnOptions.AllowedRpIds), so a forged value can never mint a credential for an RP ID the
+// (WebAuthnOptions.Sites or AllowedRpIds), so a forged value can never mint a credential for an RP ID the
 // operator did not approve; where web-server is directly reachable (run mode) a client can send its
 // own X-Forwarded-Host exactly as it can send its own Host, and selection-only is what makes both
 // safe — full argument in HttpRequestHostAccessor's Design region. Applied to Web.Server routes
 // only; the api/grpc backends do no host-based selection and keep YARP's defaults.
-// a deployed target's public host is on WebAuthnOptions:AllowedRpIds. Azure Container
+// A deployed host selects a permanent RP ID in Sites or its own ID in AllowedRpIds. Azure Container
 // Apps uses ingress.<environment default domain> (GetOutput of
 // AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN, not the ingress endpoint, so web-server and
 // ingress do not cycle). Compose and Kubernetes serve localhost, already allowed. Without the yarp
 // flag the template leaves this file out; WebServerResource allows web-server.<domain>.
-// On ACA the optional passkey-rp-host adds a passkey host and binds the same subdomain and
-// managed certificate to ingress. ACA rejects localhost and root domains. Other publish targets
+// On ACA each distinct sign-in subdomain from passkey-rp-host and passkey-origins
+// gets a managed certificate on ingress. ACA rejects localhost and root domains. Other publish targets
 // omit localhost. dev deploy copies the user secret into the aspire environment.
 // Run mode does not emit passkey-rp-host (AddPublishedImage is the only reader). A public name in
 // front of `dev run` is Ingress:PublicUrl alone (task 629): AddRunModeProject gives web-server that
@@ -162,7 +162,7 @@
 // http://_http.web-server resolves ONLY services__web-server__http__0. The web routes below target
 // the named-endpoint cluster (http://_http.web-server), which is NOT a resource reference — this
 // explicit reference keeps the services__web-server__* env injected so the ingress can resolve that
-// address. The browser's public host must be an allowed passkey RP ID on the first deploy. ACA's
+// address. The browser's public host must select an allowed passkey RP ID on the first deploy. ACA's
 // FQDN is ingress.<environment domain>. Referencing the ingress endpoint would cycle web-server and
 // ingress; both sides reference the environment instead. localhost is already in the C# default, so
 // compose and kubernetes add a host only for a custom domain.
@@ -314,8 +314,7 @@ internal static class IngressResource
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
       if (hostParameterResourceBuilder is not null || publishTarget.IsContainerAppsNeon)
       {
-        IResourceBuilder<ParameterResource>? certificateParameterResourceBuilder = hostParameterResourceBuilder is null ? null
-          : distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host!), publishValueAsDefault: true);
+        Action<ContainerApp> bindDomains = AcaDomains.Bind(hostParameterResourceBuilder);
         yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) =>
         {
           if (publishTarget.IsContainerAppsNeon)
@@ -323,10 +322,7 @@ internal static class IngressResource
             AcaNeonCompute.Apply(containerApp);
           }
 
-          if (hostParameterResourceBuilder is not null)
-          {
-            containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder!);
-          }
+          bindDomains(containerApp);
         });
       }
     }
@@ -347,14 +343,12 @@ internal static class IngressResource
     }
 
 #if web
-    if (hostParameterResourceBuilder is not null)
-    {
-      appHostProjects.WebServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__0", hostParameterResourceBuilder);
-    }
+    WebServerResource.AddPasskeyHost(appHostProjects.WebServerResourceBuilder, hostParameterResourceBuilder, 0);
 
     if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHostReferenceExpression)
     {
-      string allowedRpIdIndex = hostParameterResourceBuilder is not null ? "1" : "0";
+      string allowedRpIdIndex = hostParameterResourceBuilder is not null
+        && PublishParameter.Read(distributedApplicationBuilder, PasskeyRpIdParameterName).Length == 0 ? "1" : "0";
       appHostProjects.WebServerResourceBuilder.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{allowedRpIdIndex}", ingressHostReferenceExpression);
     }
 

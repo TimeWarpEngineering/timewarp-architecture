@@ -6,7 +6,7 @@ namespace TimeWarp.Architecture.Aspire;
 
 internal static class AcaHost
 {
-  internal static string? Parse(string? value)
+  internal static string? Parse(string? value, string parameter = "passkey-rp-host")
   {
     if (string.IsNullOrWhiteSpace(value)) return null;
 
@@ -16,10 +16,26 @@ internal static class AcaHost
       || host.Split('.').Any(label => label.Length is 0 or > 63 || label[0] == '-' || label[^1] == '-'
         || label.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '-')))
     {
-      throw new ArgumentException("Parameters:passkey-rp-host must be a bare DNS subdomain such as app.example.com.", nameof(value));
+      throw new ArgumentException($"Parameters:{parameter} rejects '{host}'. ACA deploys support only bare DNS subdomains such as app.example.com.", nameof(value));
     }
 
     return host;
+  }
+
+  internal static string[] CustomHosts(string host, string origins) =>
+    [.. PasskeyDomain.Origins(host, origins).Select(OriginHost)
+      .Prepend(host)
+      .Where(name => !name.EndsWith(".azurecontainerapps.io", StringComparison.OrdinalIgnoreCase))
+      .Distinct(StringComparer.OrdinalIgnoreCase)];
+
+  private static string OriginHost(string origin)
+  {
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host.Length == 0)
+    {
+      throw new ArgumentException("Parameters:passkey-origins requires HTTPS origins.", nameof(origin));
+    }
+
+    return Parse(uri.Host, "passkey-origins")!;
   }
 
   internal static string CertificateName(string host) =>

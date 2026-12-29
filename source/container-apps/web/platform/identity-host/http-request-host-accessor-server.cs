@@ -22,7 +22,7 @@
 //      Loopback is trusted (Caddy on this machine, and in-proc clients), so that peer's
 //      X-Forwarded-Host is what Set forwards. The standalone ingress smoke covers the untrusted peer.
 //   2. Selection only, never expansion: the value only SELECTS among the operator-approved
-//      WebAuthnOptions.AllowedRpIds, exactly as Host did. A forged value cannot mint a credential
+//      WebAuthnOptions.Sites and AllowedRpIds, exactly as Host did. A forged value cannot mint a credential
 //      for an RP ID the operator did not approve; absent or unapproved means "host not allowed".
 //   3. Narrow consumption: X-Forwarded-Host is read by this accessor (RP-ID selection, port
 //      stripped), by HttpAppBaseUrlAccessor.GetRequestOrigin (absolute mail/link-preview URLs, port

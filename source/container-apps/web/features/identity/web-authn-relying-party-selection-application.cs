@@ -1,6 +1,6 @@
 #region Purpose
 // Selects the WebAuthn Relying Party for a ceremony from the request host, matched against
-// WebAuthnOptions.AllowedRpIds — the per-request RP-ID selection at the heart of task 104-031.
+// WebAuthnOptions.Sites and the legacy AllowedRpIds list.
 #endregion
 
 #region Design
@@ -20,11 +20,8 @@
 // PasskeyHostDefaults.HostNotAllowedProblemType so the SPA can name its own host (task 629). The allowlist is the entire trust
 // boundary — a forged Host can only ever select among already-approved RP IDs.
 //
-// RpName and AllowedOrigins flow straight through from options onto the constructed relying party
-// (AllowedOrigins is a flat list shared across all RP IDs — see WebAuthnOptions's Design region for
-// that caveat), so the empty-AllowedOrigins "accept any https origin whose host equals the selected
-// RP ID" rule keys off THIS selection's Id.
-// Select: Return the allowlist entry's canonical casing, never the request's — see Design region.
+// Explicit sites use only their own origins. An empty legacy subset must fail
+// closed when a flat list was supplied, since an empty library list enables fallback.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -37,11 +34,24 @@ public static class WebAuthnRelyingPartySelection
 
     if (!string.IsNullOrEmpty(requestHost))
     {
+      foreach (PasskeySite passkeySite in webAuthnOptions.Sites)
+      {
+        string[] origins = passkeySite.ExactOrigins();
+        if (origins.Any(origin => new Uri(origin).Host.Equals(requestHost, StringComparison.OrdinalIgnoreCase)))
+        {
+          return new WebAuthnRelyingParty(passkeySite.RpId, webAuthnOptions.RpName, origins);
+        }
+      }
+
       foreach (string allowedRpId in webAuthnOptions.AllowedRpIds)
       {
         if (string.Equals(allowedRpId, requestHost, StringComparison.OrdinalIgnoreCase))
         {
-          return new WebAuthnRelyingParty(allowedRpId, webAuthnOptions.RpName, webAuthnOptions.AllowedOrigins);
+          if (webAuthnOptions.Sites.Any(passkeySite => passkeySite.RpId.Equals(allowedRpId, StringComparison.OrdinalIgnoreCase))) break;
+          string[] origins = webAuthnOptions.AllowedOrigins.Where(origin =>
+            Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) && uri.Host.Equals(allowedRpId, StringComparison.OrdinalIgnoreCase)).ToArray();
+          if (origins.Length == 0 && webAuthnOptions.AllowedOrigins.Count != 0) break;
+          return new WebAuthnRelyingParty(allowedRpId, webAuthnOptions.RpName, origins);
         }
       }
     }

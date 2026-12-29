@@ -49,6 +49,7 @@ internal static class WebServerOpenApiExcludedRoutes
 
   internal static readonly OpenApiExcludedRoute[] All =
   [
+    new("GET", Program.WebAuthnRoute, "Anonymous WebAuthn related origins document on the relying party host."),
     new("GET", DirectoryPage.Route, "Administrator directory preview and history."),
     new("POST", DirectoryPage.Route, "Administrator directory sync forms."),
     new("GET", EntraProvisioningEndpoints.Route, "Administrator browser page for Microsoft 365 provisioning (HTML)."),

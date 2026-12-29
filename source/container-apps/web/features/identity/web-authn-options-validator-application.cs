@@ -14,15 +14,8 @@
 // assembly and web-contracts's for auto-registration (see Program.ConfigureServices), never
 // web-application's, so this validator was never at risk of double-registration regardless of
 // accessibility.
-// AllowedOrigins is not validated for emptiness — an empty list is the deliberate dev-fallback
-// posture (see WebAuthnOptions's Design region), not a misconfiguration.
-// AllowedRpIds (task 104-031) IS validated for emptiness — an app that serves passkeys under NO RP
-// ID is a misconfiguration, not a posture (every request would fail closed). Each entry must be a
-// bare DNS host name: Uri.CheckHostName rejects scheme/port/path/empty/IP-literals (an RP ID is a
-// domain, never "https://host", "host:443", or "127.0.0.1"). No duplicate-entry rule: binder append
-// semantics (see WebAuthnOptions's Design region) can legitimately produce ["localhost","localhost"]
-// if config is authored carelessly, and a duplicate is harmless to selection (first match wins);
-// failing the host on a duplicate would be a surprising boot crash for a non-security nit.
+// Each origin host selects just one party, even if requests use different ports.
+// A legacy host must never silently change identity through an overlapping alias.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -33,8 +26,31 @@ public class WebAuthnOptionsValidator : AbstractValidator<WebAuthnOptions>
   {
     RuleFor(webAuthnOptions => webAuthnOptions.AllowedRpIds).NotEmpty();
     RuleForEach(webAuthnOptions => webAuthnOptions.AllowedRpIds)
-      .Must(entry => Uri.CheckHostName(entry) == UriHostNameType.Dns)
-      .WithMessage("Each AllowedRpIds entry must be a bare DNS host name (no scheme, port, path, or IP literal).");
+      .Must(entry => Aspire.PasskeyDomain.IsValid(entry))
+      .WithMessage("Each AllowedRpIds entry must be a bare DNS host below a public suffix or localhost.");
+    RuleFor(webAuthnOptions => webAuthnOptions.Sites).Custom((sites, validationContext) =>
+    {
+      var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      foreach (PasskeySite passkeySite in sites)
+      {
+        if (Aspire.PasskeyDomain.Problem(passkeySite.Host, passkeySite.RpId, passkeySite.Origins) is { } problem)
+        {
+          validationContext.AddFailure(problem);
+          continue;
+        }
+
+        if (!ids.Add(passkeySite.RpId)) validationContext.AddFailure("Configure each RP ID once.");
+        foreach (string host in passkeySite.ExactOrigins().Select(origin => new Uri(origin).Host).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+          if (!hosts.Add(host) || (!host.Equals(passkeySite.RpId, StringComparison.OrdinalIgnoreCase)
+            && validationContext.InstanceToValidate.AllowedRpIds.Contains(host, StringComparer.OrdinalIgnoreCase)))
+          {
+            validationContext.AddFailure("A public host cannot select multiple RP IDs.");
+          }
+        }
+      }
+    });
     RuleFor(webAuthnOptions => webAuthnOptions.RpName).NotEmpty();
   }
 }

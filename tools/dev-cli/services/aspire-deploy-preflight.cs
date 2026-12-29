@@ -44,7 +44,7 @@ namespace DevCli.Services;
 internal sealed record DeployPreflight(
   string RepoRoot, string AppHostProject, DeployTarget DeployTarget, string Detail, IReadOnlyDictionary<string, string> AspireEnvironment,
   IReadOnlyList<ResolvedDeployParameter> Parameters, string? KubectlContext = null, string? AzureSubscriptionId = null,
-  IReadOnlyList<ResolvedDeployParameter>? Secrets = null, string? CustomHost = null);
+  IReadOnlyList<ResolvedDeployParameter>? Secrets = null, string[]? CustomHosts = null);
 
 internal static class AspireDeployPreflight
 {
@@ -227,41 +227,50 @@ internal static class AspireDeployPreflight
       AspireDeployEnvironment.AddSecretParameterEnvironment(aspireEnvironment, resolvedSecrets, environment);
     }
 
-    string? customHost = null;
-    if (AspireDeploy.IsAzureContainerApps(deployTarget)
-      && (preflightScope == PreflightScope.DeployPreflightScope || preflightScope == PreflightScope.DeprovisionPreflightScope))
+    string[]? customHosts = null;
+    bool deploying = preflightScope == PreflightScope.DeployPreflightScope;
+    bool azureDomains = AspireDeploy.IsAzureContainerApps(deployTarget)
+      && (deploying || preflightScope == PreflightScope.DeprovisionPreflightScope);
+    if (deploying || azureDomains)
     {
-      string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
-      string? value = environment(variable);
-      if (string.IsNullOrWhiteSpace(value))
+      string Setting(string parameter)
       {
-        value = AspireDeployParameters.ParseUserSecret(secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "",
-          AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.PasskeyRpHostParameter));
+        string? value = environment(AspireDeployParameters.ParameterEnvironmentVariable(parameter));
+        return string.IsNullOrWhiteSpace(value)
+          ? AspireDeployParameters.ParseUserSecret(secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "",
+            AspireDeployParameters.ParameterConfigurationKey(parameter)) ?? ""
+          : value;
       }
 
-      try
+      string host = Setting(AspireDeployParameters.PasskeyRpHostParameter);
+      string origins = Setting(AspireDeployParameters.PasskeyOriginsParameter);
+      if (deploying)
       {
-        customHost = TimeWarp.Architecture.Aspire.AcaHost.Parse(value);
-        if (customHost is not null) aspireEnvironment[variable] = customHost;
+        AspireDeployEnvironment.CopyPublishParametersWhenUnset(
+          aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
+        string? passkeyProblem = DeployPipeline.PasskeyHostProblem(host, Setting(AspireDeployParameters.PasskeyRpIdParameter), origins);
+        if (passkeyProblem is not null) return FailReport(terminal, verb, [passkeyProblem]);
       }
-      catch (ArgumentException argumentException)
+
+      if (azureDomains)
       {
-        return FailReport(terminal, verb, [argumentException.Message]);
+        try
+        {
+          if (TimeWarp.Architecture.Aspire.AcaHost.Parse(host) is string customHost)
+          {
+            aspireEnvironment[AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter)] = customHost;
+            customHosts = TimeWarp.Architecture.Aspire.AcaHost.CustomHosts(customHost, origins);
+          }
+        }
+        catch (ArgumentException argumentException)
+        {
+          return FailReport(terminal, verb, [argumentException.Message]);
+        }
       }
     }
 
-    if (preflightScope == PreflightScope.DeployPreflightScope)
+    if (deploying)
     {
-      AspireDeployEnvironment.CopyPublishParametersWhenUnset(
-        aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
-      string? passkeyHost = environment(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter))
-        ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter));
-      string? passkeyProblem = DeployPipeline.PasskeyHostProblem(passkeyHost);
-      if (passkeyProblem is not null)
-      {
-        return FailReport(terminal, verb, [passkeyProblem]);
-      }
-
       string? entraProblem = AspireDeployParameters.EntraCredentialProblem(
         appHostProject, environment, secretsFailure, secretsCommandOutput?.Stdout ?? "", ReadAppSettings(appHostProject));
       if (entraProblem is not null)
@@ -284,7 +293,7 @@ internal static class AspireDeployPreflight
     }
 
     return new DeployPreflight(
-      repoRoot, appHostProject, deployTarget, detail, aspireEnvironment, deployParameterResolution.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets, customHost);
+      repoRoot, appHostProject, deployTarget, detail, aspireEnvironment, deployParameterResolution.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets, customHosts);
   }
 
   private static async Task<ClusterProbeResults> ProbeClusterAsync(

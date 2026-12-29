@@ -73,4 +73,8 @@
     <Compile Include="..\..\..\tools\dev-cli\services\template-smoke\platform-pin-rules.cs" Link="services\platform-pin-rules.cs" />
     <Compile Include="..\..\common\timewarp-testing\in-proc-test-ports.cs" Link="services\in-proc-test-ports.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../source/container-apps/aspire/projects/aspire-app-host/passkey-domain.cs" Link="passkey-domain.cs" />
+    <EmbeddedResource Include="../../../source/container-apps/aspire/projects/aspire-app-host/public-suffix-list.dat" LogicalName="public_suffix_list.dat" />
+  </ItemGroup>
 </Project>

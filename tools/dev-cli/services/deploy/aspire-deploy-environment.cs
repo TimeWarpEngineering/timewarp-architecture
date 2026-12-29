@@ -32,6 +32,7 @@ internal static class AspireDeployEnvironment
 
   private static readonly string[] PublishParameters =
   [
+    AspireDeployParameters.PasskeyRpIdParameter, AspireDeployParameters.PasskeyOriginsParameter,
     AspireDeployParameters.PasskeyRpHostParameter, AspireDeployParameters.EntraClientIdParameter,
     AspireDeployParameters.EntraTenantIdParameter, AspireDeployParameters.EntraPublicOriginParameter,
     AspireDeployParameters.EntraClientSecretParameter,
