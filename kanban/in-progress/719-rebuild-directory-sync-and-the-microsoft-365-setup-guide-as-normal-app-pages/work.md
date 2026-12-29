@@ -172,6 +172,7 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 - Round 1 at 92d3d206d, effort 3, roster `general`. Result: fix pass needed, 10 open findings (3 bugs, 4 suggestions, 3 nits), none fixed or wontfix yet. Findings: `review/round-1/`.
 - The restatement matches the task and the 2026-12-29 send-back. No misread.
 - One targeted check outside the worktree ran the built `ServerHtmlAnalyzer` on a four-line sample. It reported `Response.ContentType` and `Results.Content`, and missed `Response.Headers.ContentType` and `Response.Headers["Content-Type"]` (M1). No build, test run or audit was run by the reviewer.
+- Round 2 at bc3061cd9, effort 2, roster `general`, fix delta only. M1 to M10 are fixed. Result: fix pass needed, 2 open findings (1 bug M11, 1 suggestion M12), none wontfix. The reviewer ran no build, test, audit or targeted command.
 
 ### Browser evidence
 
@@ -193,3 +194,4 @@ Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence an
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
+- Round 2: Blocked — open M11, M12
