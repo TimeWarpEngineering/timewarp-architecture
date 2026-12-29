@@ -100,7 +100,3 @@ Directory sync and Microsoft 365 setup now use the app shell, registry, settings
 - `/Admin/Principals` [light](evidence/admin-principals.png), [dark](evidence/admin-principals-dark.png), [390 px](evidence/admin-principals-narrow.png)
 - `/admin/microsoft-365` [light](evidence/admin-microsoft-365.png)
 - `/admin/directory-sync` [light](evidence/directory-preview.png)
-
-## Blocked
-
-2026-12-29: parked at the evidence gate: 5 of 10 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/components/NavMenu.razor (evidence/nav-menu.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/DirectorySyncPage.razor (evidence/directory-sync-page.png), missing /admin/entra-provisioning?guide=plan (evidence/admin-entra-provisioning-guide-plan.png)
