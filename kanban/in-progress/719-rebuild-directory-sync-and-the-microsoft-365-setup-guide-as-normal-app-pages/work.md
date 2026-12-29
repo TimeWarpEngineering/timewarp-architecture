@@ -5,6 +5,8 @@ Task 719 implementation, 2026-12-29.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T14:53:21Z
 - Evidence gate: parked at the evidence gate: 5 of 10 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/components/NavMenu.razor (evidence/nav-menu.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/DirectorySyncPage.razor (evidence/directory-sync-page.png), missing /admin/entra-provisioning?guide=plan (evidence/admin-entra-provisioning-guide-plan.png)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:15:06Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T16:27:40Z
+- Conflict: verify found origin/master (8dca54e66) conflicting in source/Directory.Build.props, source/container-apps/web/projects/web-server/web-server-open-api-excluded-routes.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-29T16:15:11Z
 
 ## Goal (implementer restatement)
 
