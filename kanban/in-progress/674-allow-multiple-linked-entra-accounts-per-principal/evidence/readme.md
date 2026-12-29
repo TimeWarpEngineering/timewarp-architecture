@@ -1,1 +1,3 @@
-- evidence/settings-page.png route /Settings principal synthetic passkey administrator 5bc2b709 look at the two account and organization labels, independent Unlink actions and available Link Microsoft 365 button. covers SettingsPage
+- evidence/settings-page.png route /Settings principal synthetic passkey administrator 71d0d23d look at account names, organization labels, separate Unlink actions and Link Microsoft 365. covers SettingsPage, CredentialList
+- evidence/settings-merge.png route /Settings?link=merge principal synthetic passkey administrator 71d0d23d look at the synthetic preview of the proved account, organization, retained fingerprint, consequences and Cancel. covers SettingsPage
+- evidence/settings-locked.png route /Settings?link=locked principal synthetic passkey administrator 71d0d23d look at the locked account guidance above the credentials. covers SettingsPage

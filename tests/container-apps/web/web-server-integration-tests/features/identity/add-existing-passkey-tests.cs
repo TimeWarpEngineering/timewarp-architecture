@@ -194,7 +194,26 @@ internal class Merge_Given_
     IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
     PrincipalId principalId = await RegisterPasskey(integrationSoftwareAuthenticator);
 
+    await using IAsyncDisposable offeredAsyncDisposable =
+      await ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture.EnableMicrosoft365OfferedAsync(WebTestServerApplication);
+    EntraAuthenticationOptions entraAuthenticationOptions =
+      WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    string previousTenant = entraAuthenticationOptions.TenantId;
     Guid tenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    try
+    {
+      entraAuthenticationOptions.TenantId = tenantId.ToString("D");
+      await VerifyChoiceAsync(integrationSoftwareAuthenticator, principalId, tenantId);
+    }
+    finally
+    {
+      entraAuthenticationOptions.TenantId = previousTenant;
+    }
+  }
+
+  private static async Task VerifyChoiceAsync(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator,
+    PrincipalId principalId, [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
+  {
     Guid objectId = Guid.NewGuid();
     string issuer = System.Text.Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
     TimeWarp.Architecture.Features.Identity.Application.EntraIdTokenClaims entraIdTokenClaims =
@@ -218,6 +237,22 @@ internal class Merge_Given_
       "Cookie",
       $"{TimeWarp.Architecture.Features.Identity.Application.EntraChoiceCookie.CookieName}={parkId}");
     string body = JsonSerializer.Serialize(completeCommand, ContractSerializationDefaults.JsonSerializerOptions);
+    foreach (string action in new[] { "existing", "create" })
+    {
+      string mergeProof = parkedEntraClaimsStore.Park(
+        new TimeWarp.Architecture.Features.Identity.Application.ParkedEntraClaims(entraIdTokenClaims, "/Settings")
+        {
+          CallerPrincipalId = principalId,
+          OwnerPrincipalId = PrincipalId.New()
+        });
+      using HttpClient mergeHttpClient = new() { BaseAddress = isolatedHttpClient.BaseAddress };
+      mergeHttpClient.DefaultRequestHeaders.Add("Cookie", $"{TimeWarp.Architecture.Features.Identity.Application.EntraChoiceCookie.CookieName}={mergeProof}");
+      using HttpResponseMessage refusalHttpResponseMessage = await mergeHttpClient.PostAsync("/api/identity/entra/choice/" + action,
+        new StringContent(action == "existing" ? body : "{}", System.Text.Encoding.UTF8, "application/json"));
+      refusalHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+      (await refusalHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Microsoft 365 session expired");
+    }
+
     HttpResponseMessage httpResponseMessage = await isolatedHttpClient.PostAsync(
       "/api/identity/entra/choice/existing",
       new StringContent(body, System.Text.Encoding.UTF8, "application/json"));

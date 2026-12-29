@@ -1,5 +1,5 @@
 #region Purpose
-// Cookie name, choose-page path, and TTL for parked Entra bootstrap claims.
+// Cookie name, choose-page path, and TTL for parked Entra bootstrap or merge claims.
 #endregion
 
 #region Design

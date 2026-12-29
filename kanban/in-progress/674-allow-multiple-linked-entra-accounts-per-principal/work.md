@@ -1,4 +1,5 @@
 ## Session
+- Fix pass 2 addresses round 1 M1–M7, including a reloadable Settings confirmation, browser refusals, proof checks, account labels and evidence.
 2026-12-29 · task 674 implementation
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T15:54:33Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2758d678-1285-48bc-bc80-789ebb7a29e4, max-turns 120, artifacts verdict.json — 2026-12-29T15:58:52Z
@@ -28,11 +29,13 @@ The unique database index on credential type and handle includes revoked credent
 
 A foreign active account now requires an explicit POST. The existing single-use parked claims store binds the decision to caller and owner, and bootstrap endpoints refuse merge tickets. The merge path checks policy and ownership again and uses AccountMerger for the actual transfer. Like bootstrap, confirmation expires after ten minutes and needs the same process to serve both requests.
 
-The first targeted run exposed two failures. The fake challenge begins with 401, so the merge prompt now explicitly returns 200. The quarantine test now reloads the stored principal version before updating it.
+The first targeted run exposed two failures. The first implementation returned a 200 merge prompt. The fix pass replaces that prompt with a redirect to Settings. The quarantine test now reloads the stored principal version before updating it.
 
 ## Results
 
 Settings supports multiple Microsoft 365 accounts from one or more accepted organizations. Each row identifies its account and organization and can be unlinked separately. Each active credential signs in to the same local principal with its profile and roles. Linking an account that belongs to another principal now asks for explicit confirmation before transferring active credentials and retiring that principal.
+
+The callback now redirects to Settings so refreshing the confirmation leaves the proof intact. The confirmation names the proved account, organization and account to keep. Link refusals show recovery steps. The server rechecks the sign-in switch and tenant policy on completion. Settings and Ask use account hints, and credential search includes organization names.
 
 ### How to validate
 
@@ -41,11 +44,15 @@ Smoke with two accepted organizations on the development app.
 1. Sign in to the account to keep. Open **Settings** and note the short account fingerprint, profile and accessible pages.
 2. Under **Microsoft 365**, click **Link Microsoft 365** and select the first organization’s account if it is not already listed.
 3. Click **Link Microsoft 365** again. Select the second organization’s account in the Microsoft picker.
-4. If that account already belongs to another principal, check the username and organization on **Merge accounts?**. Click **Cancel** and verify nothing changed. Repeat step 3 and click **Merge into my current account** only if you control both accounts and want their active sign-in methods and roles combined.
+4. If that account already belongs to another principal, check the username, organization and retained fingerprint on **Merge accounts?**. Refresh twice and expect the same confirmation. Click **Cancel** and verify nothing changed. Repeat step 3 and click **Merge into my current account** only if you control both accounts and want their active sign-in methods and roles combined.
 5. Expect both rows on **Settings**, each with its own organization, fingerprint, last use and **Unlink**. Sign out, click **Continue with Microsoft 365**, and choose each account in turn, signing out between attempts. Expect the same account fingerprint, local profile and access after each sign-in. Check that only the selected row’s last use advances.
 6. With disposable accounts only, click **Unlink** on one row and confirm the named account. Expect the other sign-in to work, the revoked handle to refuse sign-in and reattachment, and the last active credential to have Unlink disabled.
 
-[Settings screenshot](evidence/settings-page.png) and [evidence notes](evidence/readme.md). The default Aspire port was occupied. Ran the repository AppHost via `aspire run --isolated` with randomized ports and an ephemeral Postgres database. Playwright CLI registered a virtual passkey. Two synthetic Microsoft 365 credentials were seeded in this database for the screenshot. Playwright confirmed Unlink named the selected account and organization, and the other account and Link remained available. PostgreSQL showed only the selected row revoked and rejected a duplicate insert for that handle. The real Microsoft picker remains a manual check.
+7. Try linking the same account again. Expect Settings to explain that it is already linked. With a disposable locked owner, expect instructions to contact an administrator. After the ten-minute confirmation window, expect a prompt to click **Link Microsoft 365** again.
+
+[Settings screenshot](evidence/settings-page.png), [merge confirmation](evidence/settings-merge.png), [locked account guidance](evidence/settings-locked.png) and [evidence notes](evidence/readme.md). The default Aspire port was occupied. Ran the repository AppHost via `aspire run --isolated` with randomized ports and an ephemeral Postgres database. Playwright CLI registered a virtual passkey. Two synthetic Microsoft 365 credentials were seeded in this database for the screenshot. Playwright confirmed Unlink named the selected account and organization, and the other account and Link remained available. PostgreSQL showed only the selected row revoked and rejected a duplicate insert for that handle. The real Microsoft picker remains a manual check.
+
+For the updated screenshots I ran the isolated Aspire app with WebAssembly and a virtual passkey. I seeded two synthetic credentials and their organization labels in the isolated database. Playwright supplied a synthetic response for the merge preview GET only. Cancel returned to Settings. The real confirmation POST refused the synthetic proof and showed the expiry guidance. The locked screenshot uses the refusal URL. Unlink named the selected username, organization and fingerprint.
 
 #### Gate results
 
@@ -74,3 +81,23 @@ Smoke with two accepted organizations on the development app.
 - Round 1 (2026-12-29, effort 2, roster general) reviewed b36cdd5d8. Two bugs, four suggestions and one nit are open. No disposition yet. A fix pass is needed.
 - Findings are in review/round-1/, framework in review/review-framework.md.
 - The goal restatement matches the task. No misread.
+
+#### Fix pass 2
+
+- M1–M3. Settings renders the reloadable merge confirmation and recovery instructions. See the three screenshots above.
+- M4. Added caller, expiry, policy, ownership, bootstrap misuse, label and reload checks. The disabled-policy test caught a real gap in the ticket check, now fixed. The bootstrap attachment fixture now explicitly enables its synthetic home tenant.
+- M5–M7. Ask displays the account hint or a fingerprint and searches organizations. Settings shows readable organizations and names the account in Unlink. Inactive callers receive an account-specific refusal.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting analyzer and navigation diagnostics.
+- `./bin/dev test <project files below>` passed seven classes initially. Two policy cases failed and Settings could not bind port 23255. `TIMEWARP_TEST_PORT_BASE=31000 ./bin/dev test <three affected files and policy runfile>` passed all four selections. Project files lack standalone JARIBU_MULTI guards and ran through the CLI class selector. The shared entra-challenge-fixture.cs has no independent tests.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/add-existing-passkey-tests.cs` passed in the focused run.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-link-tests.cs` passed in the focused run.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-link-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-settings-tests.cs` passed in the focused run.
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/credential-list-render-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/credential-row-presenter-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-bootstrap-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-rejection-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed.
+  - `source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed in the focused run.
+- `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings reported. Task 719 remains in its own active walk.

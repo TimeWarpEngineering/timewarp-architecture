@@ -36,7 +36,7 @@ internal static class EntraChallengeFixture
     serviceCollection.AddScoped<AccountMerger>();
   }
 
-  public static async Task<WebApplication> StartAsync()
+  public static async Task<WebApplication> StartAsync(TimeProvider? timeProvider = null)
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
@@ -51,7 +51,8 @@ internal static class EntraChallengeFixture
     webApplicationBuilder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
     webApplicationBuilder.Services.AddSingleton<CredentialUsageRecorder>();
     webApplicationBuilder.Services.AddScoped<EntraTicketProcessor>();
-    webApplicationBuilder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
+    webApplicationBuilder.Services.AddSingleton<IParkedEntraClaimsStore>(new InMemoryParkedEntraClaimsStore(timeProvider));
+    webApplicationBuilder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.GetEntraMerge.Handler>();
     webApplicationBuilder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
     webApplicationBuilder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler>();
     webApplicationBuilder.Services.Configure<EntraAuthenticationOptions>(entraAuthenticationOptions =>
@@ -93,6 +94,9 @@ internal static class EntraChallengeFixture
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
+    webApplication.MapGet("/api/identity/entra/merge",
+      async (TimeWarp.Architecture.Features.Identity.Application.GetEntraMerge.Handler handler, HttpContext httpContext) =>
+        (await handler.Handle(new TimeWarp.Architecture.Features.Identity.GetEntraMerge.Query(), httpContext.RequestAborted)).AsT0);
     webApplication.MapPost
     (
       "/test/signin/{principalId:guid}",
@@ -133,7 +137,7 @@ internal static class EntraChallengeFixture
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
-        entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId), EntraAcceptedTenant.IdOnly(PartnerTenantId)]));
+        entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId), new EntraAcceptedTenant(PartnerTenantId, "south.example.test") { DisplayName = "Southridge Design" }]));
 
     return webApplication;
   }

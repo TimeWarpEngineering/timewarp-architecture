@@ -87,6 +87,38 @@ internal class Settings_Returns_
     }
   }
 
+  public static async Task Settings_Merge_Preview_Can_Reload_And_Refusals_Explain_Recovery()
+  {
+    (PrincipalId principalId, string sessionCookie) =
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
+    IParkedEntraClaimsStore parkedEntraClaimsStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IParkedEntraClaimsStore>();
+    Guid tenantId = Guid.NewGuid();
+    string issuer = System.Text.Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
+    string proof = parkedEntraClaimsStore.Park(new ParkedEntraClaims(
+      new EntraIdTokenClaims(tenantId, Guid.NewGuid(), issuer, null, "other@example.test"), "/Settings")
+    {
+      CallerPrincipalId = principalId,
+      OwnerPrincipalId = PrincipalId.New()
+    });
+    for (int visit = 0; visit < 2; visit++)
+    {
+      string html = await (await GetPageHtml(WebTestServerApplication, "/Settings?link=merge",
+        $"{sessionCookie}; {EntraChoiceCookie.CookieName}={proof}")).Content.ReadAsStringAsync();
+      html.ShouldContain("Merge accounts?");
+      html.ShouldContain("other@example.test");
+      html.ShouldContain(PrincipalFingerprint.Compute(principalId));
+      html.ShouldContain(proof);
+    }
+
+    foreach (string reason in new[] { "locked", "expired", "alreadylinked" })
+    {
+      string html = await (await GetPageHtml(WebTestServerApplication, "/Settings?link=" + reason, sessionCookie)).Content.ReadAsStringAsync();
+      html.ShouldContain(EntraLinkResult.Message(reason)!);
+      html.ShouldNotContain(proof);
+    }
+  }
+
   public static async Task Settings_Linked_Entra_With_Passkey_Should_Keep_Link_And_Enable_Unlink()
   {
     (PrincipalId principalId, string sessionCookie) =
@@ -103,7 +135,7 @@ internal class Settings_Returns_
     html.ShouldContain("data-qa=\"Microsoft365Settings\"");
     html.ShouldContain("data-qa=\"Microsoft365AccountLabel\"");
     html.ShouldContain(accountHint);
-    html.ShouldContain(">Microsoft 365<");
+    html.ShouldContain(">" + accountHint + "<");
     html.ShouldContain("other@example.test");
     html.ShouldContain("Organization (");
     html.ShouldContain("data-qa=\"LinkMicrosoft365\"");

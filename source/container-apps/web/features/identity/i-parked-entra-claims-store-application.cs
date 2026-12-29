@@ -1,5 +1,5 @@
 #region Purpose
-// Ephemeral store for parked Entra bootstrap claims keyed by an opaque id (cookie value).
+// Ephemeral store for parked Entra bootstrap or merge claims keyed by an opaque id (cookie value).
 #endregion
 
 #region Design

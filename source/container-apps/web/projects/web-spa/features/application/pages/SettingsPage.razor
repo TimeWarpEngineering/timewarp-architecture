@@ -10,6 +10,7 @@
 
   [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+  [SupplyParameterFromQuery(Name = "link")] private string? LinkResult { get; set; }
   private string? AccountFingerprint;
 
   private bool IsBusy => ActionTrackingState.IsActive;
@@ -33,6 +34,11 @@
   protected override async Task OnParametersSetAsync()
   {
     await base.OnParametersSetAsync();
+    if (LinkResult == EntraLinkResult.Merge)
+    {
+      await NoSubCredentialsState.FetchEntraMerge();
+    }
+
     AccountFingerprint = AuthenticationStateTask is null
       ? null
       : (await AuthenticationStateTask).User
@@ -96,11 +102,40 @@
 
   private Task CancelPendingNicknameAsync() => NoSubCredentialsState.ClearPendingNickname();
 
+  private Task CancelMergeAsync() => NoSubRouteState.ChangeRoute(newRoute: GetPageUrl());
+
   private Task LinkMicrosoft365Async() => NoSubCredentialsState.LinkMicrosoft365();
 }
 
 <TimeWarpPage Title="Settings">
   <div class="twe-stack">
+
+    @if (LinkResult == EntraLinkResult.Merge && CredentialsState.PendingMergeResponse is { Proof: not null } merge)
+    {
+      <Card Title="Merge accounts?">
+        <div class="twe-stack">
+          <p><strong><bdi data-agent-secret>@merge.Account</bdi></strong> from <bdi>@merge.Organization</bdi> already signs in to another account.</p>
+          <p>You’ll keep <strong data-agent-secret>@merge.KeptAccount</strong> and its profile.
+            All active sign-in methods and roles from the other account will move here. The other account will be retired.</p>
+          <p>Continue only if you control both accounts and recognize all their sign-in methods.</p>
+          <form method="post" action="@EntraLinkResult.ConfirmPath" data-enhance="false">
+            <input type="hidden" name="proof" value="@merge.Proof" data-agent-secret />
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true">
+              <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">Merge into my current account</FluentButton>
+              <FluentButton Type="ButtonType.Button" OnClick="CancelMergeAsync">Cancel</FluentButton>
+            </FluentStack>
+          </form>
+        </div>
+      </Card>
+    }
+    else if (EntraLinkResult.Message(LinkResult) is string message)
+    {
+      <MessageBar Intent="MessageBarIntent.Warning" Title="Microsoft 365 account not linked" Body="@message" />
+    }
+    else if (LinkResult == EntraLinkResult.Merge && CredentialsState.PendingMergeResponse is { Proof: null })
+    {
+      <MessageBar Intent="MessageBarIntent.Warning" Title="Microsoft 365 account not linked" Body="@EntraLinkResult.Message(EntraLinkResult.Expired)" />
+    }
 
     @if (AccountFingerprint is not null)
     {

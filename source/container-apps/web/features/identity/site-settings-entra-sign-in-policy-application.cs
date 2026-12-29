@@ -5,8 +5,8 @@
 #region Design
 // The registered store creates the default row on first read (SeedOnReadSiteSettingsStore, task
 // 254), so an emptied table evaluates against the defaults. A null read (table not migrated, or a
-// host wired without the decorator) is treated as disabled (Sign-in disabled on Challenge;
-// untrusted on ticket modes) so it cannot fail-open. Challenge checks EntraSignInEnabled only.
+// host wired without the decorator) is treated as disabled. Check the switch again on completion
+// because an administrator may turn sign-in off while the browser is away or awaiting confirmation.
 // SyncHit, Link, and BootstrapCreate call SiteSettings.AcceptsEntraTenant with the home tenant:
 // Restricted accepts the token tid when it is the home tenant (EntraAuthenticationOptions.HomeTenantId,
 // read from the bound options on each call) or in EntraAcceptedTenants (the domain is
@@ -37,17 +37,17 @@ public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
   {
     SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
 
+    if (siteSettings is not { EntraSignInEnabled: true })
+    {
+      return EntraSignInDecision.Refuse(IdentityProblems.SignInDisabled());
+    }
+
     if (entraSignInMode == EntraSignInMode.Challenge)
     {
-      if (siteSettings is not { EntraSignInEnabled: true })
-      {
-        return EntraSignInDecision.Refuse(IdentityProblems.SignInDisabled());
-      }
-
       return EntraSignInDecision.Allow();
     }
 
-    if (siteSettings is null || tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value, EntraAuthenticationOptions.Value.HomeTenantId))
+    if (tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value, EntraAuthenticationOptions.Value.HomeTenantId))
     {
       return EntraSignInDecision.Refuse(IdentityProblems.UntrustedTenant());
     }

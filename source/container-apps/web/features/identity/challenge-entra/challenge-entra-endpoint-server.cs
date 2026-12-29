@@ -37,9 +37,9 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       endpointSummary.Description =
         "Intentionally anonymous. A visitor with no session can start Microsoft 365 bootstrap. "
         + "Link mode returns 401 when identity-session is missing. "
-        + "Sign-in disabled returns 403. Microsoft 365 not wired returns 404. "
+        + "Bootstrap returns 403 when disabled and 404 when unwired. Link returns to Settings in either case. "
         + "mode must be link or bootstrap (400). Success is an OIDC redirect.";
-      endpointSummary.Responses[302] = "OIDC redirect to the Microsoft identity platform authorize endpoint.";
+      endpointSummary.Responses[302] = "Redirect to Microsoft or back to Settings for a link refusal.";
       endpointSummary.Responses[400] = "mode must be link or bootstrap.";
       endpointSummary.Responses[401] = "Link mode without an identity session.";
       endpointSummary.Responses[403] = "Entra sign-in is disabled.";
@@ -95,6 +95,14 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
   {
     EntraAuthenticationOptions entraAuthenticationOptions = HttpContext.RequestServices
       .GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    string mode = HttpContext.Request.Query["mode"].ToString();
+    bool isLink = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
+    if (isLink && !entraAuthenticationOptions.IsWired)
+    {
+      EntraTicketHttp.RedirectLinkFailure(HttpContext, IdentityProblems.SignInDisabled());
+      return;
+    }
+
     if (!entraAuthenticationOptions.IsWired)
     {
       await Send.NotFoundAsync(cancellation: cancellationToken);
@@ -108,6 +116,12 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       cancellationToken);
     if (!entraSignInDecision.Allowed)
     {
+      if (isLink)
+      {
+        EntraTicketHttp.RedirectLinkFailure(HttpContext, entraSignInDecision.SharedProblemDetails ?? IdentityProblems.SignInDisabled());
+        return;
+      }
+
       await EntraTicketHttp.WriteProblemAsync(
         HttpContext,
         entraSignInDecision.SharedProblemDetails ?? IdentityProblems.SignInDisabled(),
@@ -115,8 +129,6 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       return;
     }
 
-    string mode = HttpContext.Request.Query["mode"].ToString();
-    bool isLink = string.Equals(mode, EntraTicketProcessor.ModeLink, StringComparison.OrdinalIgnoreCase);
     bool isBootstrap = string.Equals(mode, EntraTicketProcessor.ModeBootstrap, StringComparison.OrdinalIgnoreCase);
     if (!isLink && !isBootstrap)
     {

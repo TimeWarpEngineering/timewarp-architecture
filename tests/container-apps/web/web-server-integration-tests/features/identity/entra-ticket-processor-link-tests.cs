@@ -80,6 +80,29 @@ internal class Link_Given_
     (await inMemoryPrincipalStore.GetPrincipalAsync(secondPrincipal.Id))!.IsActive.ShouldBeTrue();
   }
 
+  public static async Task Link_Rejects_Changed_Owner_And_Inactive_Caller()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal ownerPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(callerPrincipal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(ownerPrincipal);
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+    EntraIdTokenClaims entraIdTokenClaims = Claims(Guid.NewGuid(), null);
+    (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink, callerPrincipal.Id, default, ownerPrincipal.Id)).AsT2.Title
+      .ShouldBe("Microsoft 365 account ownership changed");
+    callerPrincipal = (await inMemoryPrincipalStore.GetPrincipalAsync(callerPrincipal.Id))!;
+    callerPrincipal.Quarantine();
+    await inMemoryPrincipalStore.UpdatePrincipalAsync(callerPrincipal);
+    (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink, callerPrincipal.Id, default)).AsT2.Title.ShouldBe("Account locked");
+    ownerPrincipal = (await inMemoryPrincipalStore.GetPrincipalAsync(ownerPrincipal.Id))!;
+    ownerPrincipal.MergeInto(callerPrincipal.Id);
+    await inMemoryPrincipalStore.UpdatePrincipalAsync(ownerPrincipal);
+    (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink, ownerPrincipal.Id, default)).AsT2.Title.ShouldBe("Account merged");
+    (await inMemoryPrincipalStore.ListCredentialsAsync(callerPrincipal.Id)).ShouldBeEmpty();
+    (await inMemoryPrincipalStore.ListCredentialsAsync(ownerPrincipal.Id)).ShouldBeEmpty();
+  }
+
   public static async Task Quarantine_After_Proof_Blocks_The_Merge()
   {
     InMemoryPrincipalStore inMemoryPrincipalStore = new();
@@ -98,7 +121,7 @@ internal class Link_Given_
     ownerPrincipal.Quarantine();
     await inMemoryPrincipalStore.UpdatePrincipalAsync(ownerPrincipal);
     (await entraTicketProcessor.ProcessAsync(entraIdTokenClaims, EntraTicketProcessor.ModeLink,
-      callerPrincipal.Id, default, entraChoiceRequired.OwnerPrincipalId)).AsT2.Status.ShouldBe(409);
+      callerPrincipal.Id, default, entraChoiceRequired.OwnerPrincipalId)).AsT2.Title.ShouldBe("Account locked");
     (await inMemoryPrincipalStore.ListCredentialsAsync(ownerPrincipal.Id)).Count.ShouldBe(1);
     (await inMemoryPrincipalStore.ListCredentialsAsync(callerPrincipal.Id)).Count.ShouldBe(1);
   }

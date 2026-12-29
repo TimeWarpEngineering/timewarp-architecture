@@ -9,7 +9,7 @@
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
 // the Entra credential proves B for the shared account merge. Revoked foreign rows refuse with
-// 403 (do not merge). 409 remains for already-on-this-account and for merged/quarantined owners.
+// 403 (do not merge). Locked accounts refuse with 403. Merged accounts refuse with 409.
 // A foreign proof asks for confirmation first. The one-use decision binds both principals.
 // Unique (Type, Handle) arbitrates competing inserts, including reserved revoked handles.
 // AttachToPrincipalAsync is the bootstrap already-have path: link semantics without the merge, so
@@ -68,7 +68,7 @@ internal sealed class EntraAccountLinker
     PrincipalId callerPrincipalId = linkCallerPrincipalId.Value;
     if (confirmedOwnerPrincipalId.HasValue && existingCredential?.PrincipalId != confirmedOwnerPrincipalId)
     {
-      return IdentityProblems.AccountNotMergeable();
+      return IdentityProblems.EntraOwnerChanged();
     }
 
     if (existingCredential is { IsRevoked: true })
@@ -135,12 +135,12 @@ internal sealed class EntraAccountLinker
     Principal? ownerPrincipal = await PrincipalStore.GetPrincipalAsync(existingCredential.PrincipalId, cancellationToken);
     if (ownerPrincipal is null)
     {
-      return IdentityProblems.AuthenticationFailed();
+      return IdentityProblems.AccountNotMergeable();
     }
 
     if (!ownerPrincipal.IsActive || ownerPrincipal.MergedIntoPrincipalId is not null)
     {
-      return IdentityProblems.CredentialAlreadyRegistered("Entra account");
+      return ownerPrincipal.MergedIntoPrincipalId.HasValue ? IdentityProblems.AccountMerged() : IdentityProblems.Quarantined();
     }
 
     Principal? callerPrincipal = await PrincipalStore.GetPrincipalAsync(callerPrincipalId, cancellationToken);
@@ -185,9 +185,19 @@ internal sealed class EntraAccountLinker
     CancellationToken cancellationToken)
   {
     Principal? principal = await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken);
+    if (principal?.MergedIntoPrincipalId is not null)
+    {
+      return IdentityProblems.AccountMerged();
+    }
+
+    if (principal is { IsActive: false })
+    {
+      return IdentityProblems.Quarantined();
+    }
+
     if (principal is not { IsActive: true, PrincipalKind: PrincipalKind.Human, MergedIntoPrincipalId: null })
     {
-      return IdentityProblems.AuthenticationFailed();
+      return IdentityProblems.AccountNotMergeable();
     }
 
     var credential = Credential.Create(

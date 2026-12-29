@@ -21,6 +21,7 @@ public static class IdentityProblems
 {
   public static SharedProblemDetails Unauthenticated() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.SessionChanged),
     Title = "Unauthenticated",
     Status = 401,
     Detail = "No authenticated principal."
@@ -84,6 +85,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails Quarantined() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Locked),
     Title = "Account locked",
     Status = 403,
     Detail = "This account is locked. Contact an administrator."
@@ -179,6 +181,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails UntrustedTenant() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Untrusted),
     Title = "Untrusted tenant",
     Status = 403,
     Detail = "This Microsoft Entra tenant is not trusted for sign-in."
@@ -193,6 +196,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails EntraCredentialRevoked() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Revoked),
     Title = "Entra credential revoked",
     Status = 403,
     Detail = "This Microsoft 365 identity is no longer active."
@@ -207,6 +211,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails SignInDisabled() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Disabled),
     Title = "Sign-in disabled",
     Status = 403,
     Detail = "Microsoft 365 sign-in is not offered."
@@ -244,6 +249,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails AlreadyOnThisAccount(string kind) => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.AlreadyLinked),
     Title = "Already on this account",
     Status = 409,
     Detail = $"This {kind} is already on this account."
@@ -251,6 +257,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails AccountMerged() => new()
   {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Merged),
     Title = "Account merged",
     Status = 409,
     Detail = "This account was merged into another account. Use the surviving account."
@@ -261,6 +268,22 @@ public static class IdentityProblems
     Title = "Account cannot be merged",
     Status = 403,
     Detail = "Only active human accounts can merge. Agent and service accounts cannot merge."
+  };
+
+  public static SharedProblemDetails EntraMergeExpired() => new()
+  {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.Expired),
+    Title = "Microsoft 365 confirmation expired",
+    Status = 400,
+    Detail = "This confirmation expired. Click Link Microsoft 365 again."
+  };
+
+  public static SharedProblemDetails EntraOwnerChanged() => new()
+  {
+    Type = EntraLinkResult.ProblemType(EntraLinkResult.OwnerChanged),
+    Title = "Microsoft 365 account ownership changed",
+    Status = 409,
+    Detail = "The linked account changed. Check your accounts and click Link Microsoft 365 again."
   };
 
   public static SharedProblemDetails EntraChoiceExpired() => new()

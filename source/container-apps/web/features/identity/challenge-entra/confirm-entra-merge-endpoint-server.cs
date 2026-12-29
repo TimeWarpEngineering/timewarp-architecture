@@ -11,7 +11,7 @@ namespace TimeWarp.Architecture.Features.Identity;
 
 public sealed class ConfirmEntraMergeEndpoint : EndpointWithoutRequest
 {
-  internal const string RoutePath = "api/identity/entra/confirm-merge";
+  internal static readonly string RoutePath = EntraLinkResult.ConfirmPath.TrimStart('/');
 
   public override void Configure()
   {
@@ -25,7 +25,7 @@ public sealed class ConfirmEntraMergeEndpoint : EndpointWithoutRequest
     PrincipalId? callerPrincipalId = await HttpContext.RequestServices.GetRequiredService<IBrowserSessionService>().GetCurrentPrincipalIdAsync(cancellationToken);
     if (callerPrincipalId is null || !HttpContext.Request.HasFormContentType)
     {
-      await Send.UnauthorizedAsync(cancellation: cancellationToken);
+      EntraTicketHttp.RedirectLinkFailure(HttpContext, IdentityProblems.Unauthenticated());
       return;
     }
 
@@ -34,7 +34,7 @@ public sealed class ConfirmEntraMergeEndpoint : EndpointWithoutRequest
     if (!parkedEntraClaimsStore.TryConsume(formCollection["proof"].ToString(), out ParkedEntraClaims? parkedEntraClaims)
         || parkedEntraClaims?.OwnerPrincipalId is not PrincipalId ownerPrincipalId || parkedEntraClaims.CallerPrincipalId != callerPrincipalId)
     {
-      await EntraTicketHttp.WriteProblemAsync(HttpContext, IdentityProblems.EntraChoiceExpired(), cancellationToken);
+      EntraTicketHttp.RedirectLinkFailure(HttpContext, IdentityProblems.EntraMergeExpired());
       return;
     }
 
@@ -43,8 +43,8 @@ public sealed class ConfirmEntraMergeEndpoint : EndpointWithoutRequest
       callerPrincipalId, cancellationToken, ownerPrincipalId);
     if (!result.IsT0)
     {
-      await EntraTicketHttp.WriteProblemAsync(HttpContext,
-        result.IsT2 ? result.AsT2 : IdentityProblems.AccountNotMergeable(), cancellationToken);
+      EntraTicketHttp.RedirectLinkFailure(HttpContext,
+        result.IsT2 ? result.AsT2 : IdentityProblems.EntraOwnerChanged());
       return;
     }
 

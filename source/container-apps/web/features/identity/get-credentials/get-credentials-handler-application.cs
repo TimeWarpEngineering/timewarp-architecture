@@ -23,7 +23,7 @@
 // CanAddPasskey (task 561) is PasskeyAudiencePolicy.AllowsAddPasskeyAsync for the caller, the same
 // answer the add-passkey endpoints enforce.
 // Search (task 345) narrows the returned rows to those whose DisplayName, label, nickname, account
-// hint or fingerprint contains the term, ignoring case. It runs after the flags, so availability
+// hint, organization or fingerprint contains the term, ignoring case. It runs after the flags, so availability
 // is still computed over every active credential.
 #endregion
 
@@ -65,10 +65,7 @@ public sealed partial class GetCredentials
         return null;
       }
 
-      EntraAcceptedTenant? entraAcceptedTenant = siteSettings?.EntraAcceptedTenants.FirstOrDefault(candidateEntraAcceptedTenant => candidateEntraAcceptedTenant.TenantId == tenantId);
-      string? name = entraAcceptedTenant?.DisplayName ?? entraAcceptedTenant?.Domain;
-      name ??= tenantId == EntraAuthenticationOptions.Value.HomeTenantId ? "Home organization" : "Organization";
-      return $"{name} ({tenantId:D})";
+      return EntraOrganization.Label(tenantId, siteSettings, EntraAuthenticationOptions.Value);
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Query query, CancellationToken cancellationToken)

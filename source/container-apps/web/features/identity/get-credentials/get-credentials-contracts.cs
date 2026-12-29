@@ -30,7 +30,7 @@
 // mock factory's second row is honest about a never-used passkey.
 // Task 250: AccountHint (nullable) is Credential.AccountHint — display-only text naming the external
 // account (Entra preferred_username, "steve@contoso.com"); the SPA renders it as the Entra row's
-// context line. It is PII, which is acceptable here only because this endpoint returns the CALLER's
+// title unless renamed, then in the context line. It is PII, which is acceptable here only because this endpoint returns the CALLER's
 // own credentials (the IDOR rule above); it is never a key the client can send back. Last ctor
 // parameter, default null, like LastUsedAt.
 // [EndpointAuthorize] (task 182-006): PermissionIds.CredentialManageSelf via IPermissionEvaluator.
@@ -50,8 +50,8 @@
 // hides Create and Add existing from it, and the add-passkey prompt and Required gate apply only
 // while it is true. Like the other flags it defaults to false; the mock factory sets it true.
 // Task 345: Search narrows the list (CredentialSummary.Matches, case-insensitive over the display
-// name, label, nickname, account hint and fingerprint). DisplayName is the row's display text
-// (nickname, else provider label, else "Passkey <fingerprint>"); it is derived, so it is not on
+// name, label, nickname, account hint, organization and fingerprint). DisplayName is the row's display text
+// (nickname first, then Entra account hint or provider with fingerprint for Entra, provider or fingerprint for passkeys); it is derived, so it is not on
 // the wire. [ReferenceableResource] makes this the "credential" @ type in Ask: only the caller's
 // own credentials, as the IDOR rule above already guarantees.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
@@ -83,7 +83,7 @@ public static partial class GetCredentials
   {
     [Description("Whether revoked credentials are included.")]
     public bool IncludeRevoked { get; set; }
-    [Description("Optional text matched against display name, label, nickname, account hint, and fingerprint.")]
+    [Description("Optional text matched against display name, label, nickname, account hint, organization and fingerprint.")]
     public string? Search { get; set; }
 
     public string GetRouteWithQueryString()
@@ -148,17 +148,19 @@ public static partial class GetCredentials
     public DateTimeOffset? LastUsedAt { get; }
     [Description("Display-only external account text (Entra preferred_username); null when not captured.")]
     public string? AccountHint { get; }
-    [Description("Organization name and tenant identifier for a linked Microsoft 365 account.")]
+    [Description("Organization name, domain or fallback identifier for a linked Microsoft 365 account.")]
     public string? TenantLabel { get; }
     [Description("True when the server would revoke this credential now (active, and not the last active one).")]
     public bool CanRevoke { get; }
     [Description("True when renaming this credential applies (active).")]
     public bool CanRename { get; }
 
-    [Description("Display text: the nickname, else the provider label, else \"Passkey\" and the fingerprint.")]
+    [Description("Nickname, else Microsoft account hint or fingerprint, else passkey provider or fingerprint.")]
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayName =>
       !string.IsNullOrWhiteSpace(Nickname) ? Nickname
+      : CredentialType == CredentialType.EntraAccount
+        ? !string.IsNullOrWhiteSpace(AccountHint) ? AccountHint : $"{Label ?? "Microsoft 365"} {Fingerprint}"
       : !string.IsNullOrWhiteSpace(Label) ? Label
       : "Passkey " + Fingerprint;
 
@@ -175,6 +177,7 @@ public static partial class GetCredentials
         || Contains(credentialSummary.Label, term)
         || Contains(credentialSummary.Nickname, term)
         || Contains(credentialSummary.AccountHint, term)
+        || Contains(credentialSummary.TenantLabel, term)
         || Contains(credentialSummary.Fingerprint, term);
     }
 

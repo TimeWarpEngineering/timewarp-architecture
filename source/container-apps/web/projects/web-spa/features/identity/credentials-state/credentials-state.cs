@@ -64,6 +64,8 @@ public sealed partial class CredentialsState : State<CredentialsState>
           .Where(credentialSummary => credentialSummary.CredentialType == CredentialType.EntraAccount && credentialSummary.IsActive)
           .OrderByDescending(credentialSummary => credentialSummary.CreatedAt)];
 
+  public GetEntraMerge.Response? PendingMergeResponse { get; private set; }
+
   public bool CanLinkMicrosoft365 { get; private set; }
 
   public bool CanAddPasskey { get; private set; }
@@ -89,6 +91,7 @@ public sealed partial class CredentialsState : State<CredentialsState>
   public override void Initialize()
   {
     CredentialsList = null;
+    PendingMergeResponse = null;
     CanLinkMicrosoft365 = false;
     CanAddPasskey = false;
     LastAddedCredentialId = null;

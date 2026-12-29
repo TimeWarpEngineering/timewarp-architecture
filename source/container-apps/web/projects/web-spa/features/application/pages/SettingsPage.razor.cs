@@ -10,7 +10,7 @@
 // false — Fetch HandleSuccess resets the flag, so a failed ceremony must not refresh.
 // Revoke / Rename sequence FetchCredentials (DefaultApiHandler publishes problem details).
 // Credentials is null remains the fetch-once guard (no snapshot yet).
-// Task 247: this page renders NO outcome bars. Ceremony success/failure and revoke outcomes
+// Task 247: the shell renders action outcomes. Link redirects carry inline recovery guidance. Ceremony success/failure and revoke outcomes
 // are published by the CredentialsState handlers to NotificationState and painted once by
 // the shell's MessageBars region (TWA0025). Backend surface remains 104-005 (GetCredentials,
 // AddPasskey, RevokeCredential).
@@ -22,8 +22,8 @@
 // active credential. Both are the server's flags (task 282:
 // GetCredentials.Response.CanLinkMicrosoft365, CredentialSummary.CanRevoke), not client
 // predicates. FetchCredentials runs during prerender so first HTML matches them.
-// Task 250: the card has no subtitle; the Entra row's title is its Label (the provider,
-// "Microsoft 365") and its context line is the linked account and organization.
+// The Entra title names the account. A link redirect opens a confirmation or recovery guidance
+// above the credential list. A refresh peeks the same server-side proof.
 // Task 230: "Add an existing passkey" next to Create runs the merge ceremony
 // (CredentialsState.AddExistingPasskey). Availability follows the merged credential set.
 // Task 233: markup is Section + CredentialList + FluentButton (Primary / Outline / danger Outline).

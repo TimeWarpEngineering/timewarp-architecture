@@ -61,13 +61,17 @@ internal class Row_Should_
     return Task.CompletedTask;
   }
 
-  public static Task Entra_Row_Context_Line_Is_The_Account_Hint_Only()
+  public static Task Entra_Row_Names_Account_And_Organization()
   {
-    CredentialSummary linkedCredentialSummary = Entra(accountHint: "steve@contoso.com");
-    CredentialRowPresenter.Title(linkedCredentialSummary, "Microsoft 365").ShouldBe("Microsoft 365");
-    CredentialRowPresenter.ContextLine(linkedCredentialSummary, "Microsoft 365").ShouldBe("steve@contoso.com");
+    CredentialSummary linkedCredentialSummary = Entra(accountHint: "steve@contoso.com", tenantLabel: "Contoso");
+    CredentialRowPresenter.Title(linkedCredentialSummary, "Microsoft 365").ShouldBe("steve@contoso.com");
+    CredentialRowPresenter.ContextLine(linkedCredentialSummary, "Microsoft 365").ShouldBe("Contoso");
+    linkedCredentialSummary.DisplayName.ShouldNotBe(Entra("alex@example.test").DisplayName);
+    CredentialSummary.Matches(linkedCredentialSummary, "CONTOSO").ShouldBeTrue();
+    CredentialSummary.Matches(Entra("alex@example.test", tenantLabel: "Northwind"), "north").ShouldBeTrue();
 
     CredentialSummary noHintCredentialSummary = Entra(accountHint: null);
+    noHintCredentialSummary.DisplayName.ShouldBe("Microsoft 365 0123abcd");
     CredentialRowPresenter.ContextLine(noHintCredentialSummary, "Microsoft 365").ShouldBe(string.Empty, "a link made before task 250 has no hint until the next sign-in");
     return Task.CompletedTask;
   }
@@ -76,8 +80,8 @@ internal class Row_Should_
   {
     DateTimeOffset now = new(2026, 9, 23, 12, 0, 0, TimeSpan.Zero);
 
-    string entra = CredentialRowPresenter.RevokeConfirmation(Entra(accountHint: "steve@contoso.com", fingerprint: "5c7d9e01"), "Microsoft 365", "Unlink", now);
-    entra.ShouldStartWith("Unlink “Microsoft 365”? steve@contoso.com, created ");
+    string entra = CredentialRowPresenter.RevokeConfirmation(Entra(accountHint: "steve@contoso.com", fingerprint: "5c7d9e01", tenantLabel: "Contoso"), "Microsoft 365", "Unlink", now);
+    entra.ShouldStartWith("Unlink “steve@contoso.com”? Contoso, created ");
     entra.ShouldNotContain("Microsoft 365, ");
     entra.ShouldEndWith(", never used, fingerprint 5c7d9e01. This cannot be undone.");
 
@@ -168,7 +172,7 @@ internal class Row_Should_
     return Task.CompletedTask;
   }
 
-  private static CredentialSummary Entra(string? accountHint, string fingerprint = "0123abcd") =>
+  private static CredentialSummary Entra(string? accountHint, string fingerprint = "0123abcd", string? tenantLabel = null) =>
     new
     (
       CredentialId.New(),
@@ -180,7 +184,7 @@ internal class Row_Should_
       isActive: true,
       RegisteredWith.UnknownRegisteredWith,
       fingerprint,
-      accountHint: accountHint
+      accountHint: accountHint, tenantLabel: tenantLabel
     );
 
   private static CredentialSummary Summary

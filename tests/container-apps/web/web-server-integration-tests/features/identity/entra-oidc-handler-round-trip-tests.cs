@@ -223,7 +223,7 @@ internal class Callback_Given_
       return await httpClient.SendAsync(callbackHttpRequestMessage);
     }
 
-    (await RoundTripAsync("link", false)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await RoundTripAsync("link", false)).Headers.Location!.OriginalString.ShouldBe("/Settings?link=sessionchanged");
     (await RoundTripAsync("link", true)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
     (await principalStore.ListCredentialsAsync(principal.Id)).Count.ShouldBe(2);
     HttpResponseMessage signedInHttpResponseMessage = await RoundTripAsync("bootstrap", false);
