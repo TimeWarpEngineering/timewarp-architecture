@@ -23,7 +23,7 @@ Let one person explicitly link more than one Microsoft 365 account to the same A
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8, M9, M10, M11, M12
 ## Notes
 
 The unique database index on credential type and handle includes revoked credentials. No migration or backfill is needed. Microsoft account selection still uses select_account. The authorization code redirect uses a top-level GET so the local SameSite=Lax identity cookie reaches the callback. Link verifies the session against challenge state and keeps the original cookie. Normal sign-in stamps the exact credential via EntraSignInStamp and CredentialUsageRecorder.
@@ -82,6 +82,7 @@ For the updated screenshots I ran the isolated Aspire app with WebAssembly and a
 - Round 1 (2026-12-29, effort 2, roster general) reviewed b36cdd5d8. Two bugs, four suggestions and one nit are open. No disposition yet. A fix pass is needed.
 - Findings are in review/round-1/, framework in review/review-framework.md.
 - The goal restatement matches the task. No misread.
+- Round 2 (2026-12-29, effort 3, roster general) reviewed a9de977e6. M1–M7 are fixed. Three suggestions (M8, M9, M11) and two nits (M10, M12) are open. No disposition yet. A fix pass is needed.
 
 #### Fix pass 2
 
