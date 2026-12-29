@@ -1,0 +1,113 @@
+@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+@inherits BaseComponent
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.People();
+  public static string Title => "Directory sync";
+  private bool Busy => IsAnyActive(typeof(MicrosoftState.ReadMicrosoftActionSet.Action));
+  private Task LoadAsync() => MicrosoftState.ReadMicrosoft("", "");
+  private Task PreviewAsync() => MicrosoftState.ReadMicrosoft("", "preview");
+  private Task ApplyAsync() => MicrosoftState.ReadMicrosoft("", "apply");
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    if (RendererInfo.IsInteractive) await LoadAsync();
+  }
+
+  private static string Heading(string group) => group switch
+  {
+    "Lock" => "To be locked",
+    "Unlock" => "To be unlocked",
+    _ => group
+  };
+}
+
+<TimeWarpPage Title="Directory sync">
+  <div class="twe-stack">
+    <p class="ds-subtitle">Microsoft 365 · Home organization only</p>
+    <p>Nothing runs automatically. People who leave keep access until you lock their accounts or apply a directory sync.</p>
+    @if (MicrosoftState.Error is { } error)
+    {
+      <p role="alert">@error</p>
+      <FluentButton OnClick="@LoadAsync">Retry</FluentButton>
+    }
+    else if (MicrosoftState.DirectoryData is not { } data || Busy)
+    {
+      <p role="status">Loading directory sync…</p>
+    }
+    else
+    {
+      <Section Title="Read people">
+        <p>Preview changes before applying them. Free licences count.</p>
+        <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
+        <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
+        <p role="status">@data.Notice</p>
+      </Section>
+      @if (data.Rows is { } rows)
+      {
+        <Section Title="Preview">
+          <p>Only ticked changes will be applied. Unticked new accounts and locks stay unticked after Apply.</p>
+          @foreach (var group in rows.GroupBy(row => row.Group).OrderBy(group => group.Key != "Lock"))
+          {
+            <details open="@(group.Key == "Lock")">
+              <summary>@Heading(group.Key) · @group.Count()</summary>
+              @if (group.Key == "Lock")
+              {
+                <p>Recent changes can take time to appear in Microsoft 365. Check missing people before locking them.</p>
+              }
+              @foreach (var row in group)
+              {
+                <article @key="row.Key">
+                  @if (row.Group == "Skipped")
+                  {
+                    <strong>@row.Name</strong>
+                  }
+                  else
+                  {
+                    <FluentCheckbox Label="@row.Name" Value="@row.Selected" ValueChanged="@(value => MicrosoftState.SelectPerson(row.Key, value))" />
+                  }
+                  <div>@row.Email · @row.Details</div>
+                  @foreach (string change in row.Changes.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                  {
+                    <div>@change</div>
+                  }
+                  <p>@row.Reason</p>
+                </article>
+              }
+            </details>
+          }
+          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@ApplyAsync">Apply</FluentButton>
+        </Section>
+      }
+      <Section Title="Run history">
+        @if (data.Failed)
+        {
+          <p>History unavailable.</p>
+        }
+        else if (data.History.Length == 0)
+        {
+          <p>No runs yet.</p>
+        }
+        @foreach (var run in data.History)
+        {
+          <article>
+            <strong>@run.At.ToString("O") · @run.Administrator</strong>
+            <p>@run.Created.Length created · @run.Updated.Length updated · @run.Skipped skipped · @run.Locked.Length locked · @run.Unlocked.Length unlocked · @run.Refused refused</p>
+            <details>
+              <summary>Account IDs</summary>
+              <p>Administrator · @run.ActorId</p>
+              @foreach (var (label, ids) in new[] { ("Created", run.Created), ("Updated", run.Updated), ("Locked", run.Locked), ("Unlocked", run.Unlocked) })
+              {
+                @foreach (string id in ids)
+                {
+                  <p>@label · @id</p>
+                }
+              }
+            </details>
+          </article>
+        }
+      </Section>
+    }
+  </div>
+</TimeWarpPage>

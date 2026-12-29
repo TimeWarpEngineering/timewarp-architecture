@@ -164,7 +164,7 @@ internal class DirectorySync_Given_
     scenario.Graph.Count = 9;
     PrincipalId existingPrincipalId = await scenario.AddExistingAsync(scenario.Graph.Keys[7]);
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    DirectoryPage.Render(previewView, "token", scenario.Options.Value).ShouldContain("Existing account");
+    string.Join(" ", previewView.Rows!.Select(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes)).ShouldContain("Existing account");
     previewView.Rows!.Count.ShouldBe(9);
     scenario.Graph.Retries.ShouldBe(3);
     previewView.DirectorySnapshot.Profiles.ShouldBeEmpty();
@@ -188,7 +188,7 @@ internal class DirectorySync_Given_
     await scenario.InMemoryProfileStore.AddAsync(profile);
 
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    string html = DirectoryPage.Render(previewView, "token", scenario.Options.Value);
+    string html = string.Join(" ", previewView.Rows!.Select(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes));
     html.ShouldContain("Directory name · Mira Lane · Personal name kept");
     html.ShouldContain("Directory email · mira@example.test · Personal email kept");
     html.ShouldNotContain("My choice →");
@@ -208,7 +208,7 @@ internal class DirectorySync_Given_
     PrincipalId ownerPrincipalId = await scenario.CreateAsync();
     scenario.Graph.Name = "Mira Stone";
     DirectorySync.View previewView = await scenario.PreviewAsync();
-    DirectoryPage.Render(previewView, "token", scenario.Options.Value).ShouldContain("Mira Lane → Mira Stone");
+    string.Join(" ", previewView.Rows!.Select(directoryRow => DirectoryEndpoints.Project(directoryRow).Changes)).ShouldContain("Mira Lane → Mira Stone");
     scenario.Graph.Name = "Mira Hill";
     (await scenario.ApplyAsync(previewView)).DirectorySnapshot.History[0].Updated.ShouldBeEmpty();
     previewView = await scenario.PreviewAsync();
@@ -403,7 +403,7 @@ internal class DirectorySync_Given_
     webApplication.UseAuthentication();
     webApplication.MapGet("/session", (HttpContext httpContext) => httpContext.SignInAsync(IdentitySessionDefaults.Scheme,
       new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "admin")], IdentitySessionDefaults.Scheme))));
-    DirectoryPage.Map(webApplication);
+    DirectoryEndpoints.Map(webApplication);
     await webApplication.StartAsync();
     using HttpClient httpClient = webApplication.GetTestClient();
     httpClient.BaseAddress = new Uri("https://example.test");
@@ -413,7 +413,7 @@ internal class DirectorySync_Given_
     string cookies = Cookies(sessionHttpResponseMessage);
     async Task<HttpResponseMessage> SendAsync(string? token = null)
     {
-      using HttpRequestMessage httpRequestMessage = new(token is null ? HttpMethod.Get : HttpMethod.Post, DirectoryPage.Route);
+      using HttpRequestMessage httpRequestMessage = new(token is null ? HttpMethod.Get : HttpMethod.Post, DirectoryEndpoints.Route);
       httpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookies);
       if (token is not null)
       {
@@ -431,10 +431,10 @@ internal class DirectorySync_Given_
     pageHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     cookies += "; " + Cookies(pageHttpResponseMessage);
     string html = await pageHttpResponseMessage.Content.ReadAsStringAsync();
-    string token = html.Split("name=\"__RequestVerificationToken\" value=\"")[1].Split('"')[0];
+    string token = JsonNode.Parse(html)!["token"]!.ToString();
     (await SendAsync("")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     using HttpResponseMessage previewHttpResponseMessage = await SendAsync(token);
-    (await previewHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("&lt;em&gt;Mira&lt;/em&gt;");
+    JsonNode.Parse(await previewHttpResponseMessage.Content.ReadAsStringAsync())!["rows"]![0]!["name"]!.ToString().ShouldBe("<em>Mira</em>");
     failureException = new DirectoryBusyException();
     using HttpResponseMessage busyHttpResponseMessage = await SendAsync(token);
     busyHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);

@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Web.Server;
 
 internal static class EntraProvisioningEndpoints
 {
-  internal const string Route = "/admin/entra-provisioning";
+  internal const string Route = MicrosoftAdministration.GuidePath;
   private const string Handle = "__Host-entra-provisioning";
   private const string Graph = "https://graph.microsoft.com/";
   private const string Write = "Application.ReadWrite.All";
@@ -101,7 +101,7 @@ internal static class EntraProvisioningEndpoints
             HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", Expires = token.Item2
           });
           ticketReceivedContext.Response.Redirect(ticketReceivedContext.Properties.Items.ContainsKey("guide")
-            ? EntraProvisioningGuide.Url + (scope == Read ? "plan" : "apply") : Route);
+            ? MicrosoftAdministration.GuideUrl + (scope == Read ? "plan" : "apply") : Route);
           return Task.CompletedTask;
         };
         openIdConnectOptions.Events.OnRemoteFailure = remoteFailureContext =>
@@ -115,7 +115,7 @@ internal static class EntraProvisioningEndpoints
               failureException?.Message == "Missing delegated grant" ||
               failureException?.Data["error_description"] is string description &&
                 description.StartsWith("AADSTS65001", StringComparison.Ordinal);
-            remoteFailureContext.Response.Redirect(EntraProvisioningGuide.Url + (denied ? "denied" : "authorization-failed"));
+            remoteFailureContext.Response.Redirect(MicrosoftAdministration.GuideUrl + (denied ? "denied" : "authorization-failed"));
           }
           else
           {
@@ -128,10 +128,19 @@ internal static class EntraProvisioningEndpoints
     }
   }
 
+  internal static void UseProtocol(WebApplication webApplication) =>
+    webApplication.Use(static (httpContext, nextRequestDelegate) =>
+    {
+      HttpRequest httpRequest = httpContext.Request;
+      if (httpRequest.Path == Route && (!HttpMethods.IsGet(httpRequest.Method) || !httpRequest.Query.ContainsKey("guide")))
+        httpRequest.Path = MicrosoftAdministration.ProtocolPath;
+      return nextRequestDelegate(httpContext);
+    });
+
   internal static void Map(WebApplication webApplication, Func<HttpClient>? createClient = null)
   {
     EntraProvisioning? entraProvisioning = webApplication.Services.GetService<EntraProvisioning>();
-    webApplication.MapMethods(Route, ["GET", "POST"], async (HttpContext httpContext) =>
+    webApplication.MapMethods(MicrosoftAdministration.ProtocolPath, ["GET", "POST"], async (HttpContext httpContext) =>
     {
       httpContext.Response.Headers.CacheControl = "no-store";
       bool guide = httpContext.Request.Query.ContainsKey("guide");
@@ -149,7 +158,8 @@ internal static class EntraProvisioningEndpoints
       SiteSettings? siteSettings = guide
         ? await httpContext.RequestServices.GetRequiredService<ISiteSettingsStore>().GetAsync(cancellationToken) : null;
       IResult Page(string step, EntraProvisioning.Plan? plan = null) =>
-        EntraProvisioningGuide.Render(webApplication.Configuration, siteSettings, entraProvisioning?.Status(),
+        httpContext.Request.Query.ContainsKey("challenge") ? Results.Redirect(MicrosoftAdministration.GuideUrl + step) :
+        ProvisioningStatus.Render(webApplication.Configuration, siteSettings, entraProvisioning?.Status(),
           antiforgery.GetAndStoreTokens(httpContext).RequestToken!, step, plan);
       if (entraProvisioning is null) return Page("start");
       string previewKey = "previewPlan:" + session;
@@ -237,7 +247,7 @@ internal static class EntraProvisioningEndpoints
       {
         if (guide)
         {
-          return EntraProvisioningGuide.Render(webApplication.Configuration, siteSettings, "Verification failed",
+          return ProvisioningStatus.Render(webApplication.Configuration, siteSettings, "Verification failed",
             antiforgery.GetAndStoreTokens(httpContext).RequestToken!, "failed");
         }
 

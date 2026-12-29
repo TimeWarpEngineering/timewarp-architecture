@@ -1,0 +1,4 @@
+/* Purpose: Let long identifiers wrap inside the narrow shell. */
+.twe-stack {
+  overflow-wrap: anywhere;
+}

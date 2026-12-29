@@ -45,6 +45,7 @@ namespace TimeWarp.Architecture.Web.Spa;
 [JsonSerializable(typeof(FormSuggestionState))]
 [JsonSerializable(typeof(NotificationState))]
 [JsonSerializable(typeof(PrincipalState))]
+[JsonSerializable(typeof(MicrosoftState))]
 [JsonSerializable(typeof(ProfileState))]
 [JsonSerializable(typeof(RoleState))]
 [JsonSerializable(typeof(ScreenshotState))]

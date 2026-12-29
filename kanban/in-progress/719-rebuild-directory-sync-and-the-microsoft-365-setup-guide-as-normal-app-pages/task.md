@@ -64,15 +64,15 @@ required
 
 ## Checklist
 
-- [ ] Directory sync page in web-spa with its contracts, handlers and state
-- [ ] Setup guide in web-spa; the server keeps only the sign-in round trip
-- [ ] Delete `directory-page.cs`'s HTML, `entra-provisioning-guide.cs` and what only they used
-- [ ] Remove the special menu entry in `NavMenu.razor`
-- [ ] The analyzer, with tests, and its diagnostic in `AnalyzerReleases.Unshipped.md`
-- [ ] Move the tests that read the HTML string to the contracts and the rendered pages; lose none of the cases
-- [ ] Browser test: open each page from the menu and from Authentication, and assert that the banner and the menu are there
-- [ ] Update `skills/tw-deploy/references/entra-provisioning.md`
-- [ ] Screenshots of the whole browser window, light, dark and narrow, next to one of Principals for comparison
+- [x] Directory sync page in web-spa with its contracts, handlers and state
+- [x] Setup guide in web-spa; the server keeps only the sign-in round trip
+- [x] Delete `directory-page.cs`'s HTML, `entra-provisioning-guide.cs` and what only they used
+- [x] Remove the special menu entry in `NavMenu.razor`
+- [x] The analyzer, with tests, and its diagnostic in `AnalyzerReleases.Unshipped.md`
+- [x] Move the tests that read the HTML string to the contracts and the rendered pages; lose none of the cases
+- [x] Browser test: open each page from the menu and from Authentication, and assert that the banner and the menu are there
+- [x] Update `skills/tw-deploy/references/entra-provisioning.md`
+- [x] Screenshots of the whole browser window, light, dark and narrow, next to one of Principals for comparison
 
 ## Notes
 

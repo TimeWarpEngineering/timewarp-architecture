@@ -216,7 +216,7 @@ public partial class Program : IAspNetProgram
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 #endif
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
-    DirectoryPage.Register(serviceCollection);
+    DirectoryEndpoints.Register(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
     serviceCollection.AddSingleton<BrowserLogRateLimiter>();
     CorsPolicy.AnyCorsPolicy.Apply(serviceCollection);
@@ -314,6 +314,7 @@ public partial class Program : IAspNetProgram
     webApplication.UseAgentSearchAdvertisement();
     TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
     webApplication.UseOpenApiRootAlias();
+    EntraProvisioningEndpoints.UseProtocol(webApplication);
     webApplication.UseRouting();
 
     webApplication.UseRateLimiter();
@@ -349,7 +350,7 @@ public partial class Program : IAspNetProgram
   {
     BrandEndpoints.Map(webApplication);
     EntraProvisioningEndpoints.Map(webApplication);
-    DirectoryPage.Map(webApplication);
+    DirectoryEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);

@@ -34,6 +34,7 @@ internal class AuthenticationPage_Given_Wasm
     {
       ["Authentication:Entra:Instance"] = "https://login.microsoftonline.com/",
       ["Authentication:Entra:TenantId"] = HomeTenantId,
+      ["Authentication:Entra:ClientSecret"] = "synthetic-test-value",
       ["Authentication:Entra:ClientId"] = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
       ["Authentication:Entra:CallbackPath"] = "/signin-oidc",
     };
@@ -104,7 +105,35 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(page.Locator("#setup-offer-microsoft-365")).ToHaveCountAsync(1);
     await Assertions.Expect(page.Locator("[data-qa=SetupChecklist]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-setup-item]")).ToHaveCountAsync(0);
-    await Assertions.Expect(page.Locator("[data-qa=OpenEntraGuide]")).ToHaveCountAsync(0);
+    await page.EvaluateAsync("() => window.sameDocument = true");
+    await OpenGuideAsync(page);
+    await AssertShellAsync(page);
+    await page.Locator(".twe-nav-column a[href='/admin/directory-sync']").ClickAsync();
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("No runs yet");
+    await AssertShellAsync(page);
+    await page.RouteAsync("**/admin/directory-sync/data", route => route.FulfillAsync(new()
+    {
+      ContentType = "application/json",
+      Body = """
+        {"token":"form","consentUri":"https://portal.azure.com/","revision":"preview","history":[],
+         "rows":[{"key":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","group":"Lock","name":"<em>Mira</em>",
+         "email":"mira@example.test","details":"Sales","changes":"","reason":"Missing from directory","selected":true}]}
+        """
+    }));
+    await page.Locator(".twe-page__body fluent-button").Filter(new() { HasText = "Read people" }).ClickAsync();
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("To be locked · 1");
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("<em>Mira</em>");
+    await Assertions.Expect(page.Locator(".twe-page__body article em")).ToHaveCountAsync(0);
+    await page.UnrouteAsync("**/admin/directory-sync/data");
+    await page.Locator(".twe-nav-column a[href='/admin/microsoft-365']").ClickAsync();
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
+    await AssertShellAsync(page);
+    await page.Locator(".twe-nav-column a[href='/Admin/Authentication']").ClickAsync();
+    await page.Locator("[data-qa=OpenDirectorySync]").ClickAsync();
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("No runs yet");
+    await AssertShellAsync(page);
+    await page.Locator(".twe-nav-column a[href='/Admin/Authentication']").ClickAsync();
+    await Assertions.Expect(homeTenantLocator).ToBeVisibleAsync();
     await page.SetViewportSizeAsync(1280, 1500);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -118,12 +147,19 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(homeTenantLocator).ToBeVisibleAsync();
   }
 
+  private static async Task AssertShellAsync(IPage page)
+  {
+    await Assertions.Expect(page.Locator(".twe-appbar")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator(".twe-nav-column")).ToBeVisibleAsync();
+    (await page.EvaluateAsync<bool>("() => window.sameDocument === true")).ShouldBeTrue();
+  }
+
   private static async Task OpenGuideAsync(IPage page)
   {
     await page.Locator("[data-qa=OpenEntraGuide]").ClickAsync();
     await page.WaitForURLAsync("**/admin/entra-provisioning?guide=start");
-    await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Provisioning client missing or disabled");
-    await Assertions.Expect(page.Locator("main")).ToContainTextAsync(HomeTenantId);
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync(HomeTenantId);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-entra-provisioning.png"),

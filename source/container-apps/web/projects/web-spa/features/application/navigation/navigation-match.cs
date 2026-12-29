@@ -47,7 +47,8 @@ public static class NavigationMatch
         continue;
       }
 
-      if (path.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase))
+      if (path.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase) ||
+          pageRegistryEntry.RouteTemplates.Skip(1).Any(template => path.Equals(Normalize(template), StringComparison.OrdinalIgnoreCase)))
       {
         return true;
       }
