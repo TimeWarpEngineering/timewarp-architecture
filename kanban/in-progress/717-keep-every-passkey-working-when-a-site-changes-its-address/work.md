@@ -2,6 +2,7 @@
 
 Task 717 implementer, 2026-12-29, uncapped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T12:56:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ca538cef-a8da-4831-b134-1e3e4572bb60, max-turns 200, artifacts verdict.json — 2026-12-29T13:00:53Z
 
 ## Goal (implementer restatement)
 
@@ -31,6 +32,10 @@ rename must not cost that person the account.
 - An origin listed for one RP ID is refused for another
 - With the new setting absent, today's behaviour is unchanged, `localhost` included
 - One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 
 ## Notes
 
