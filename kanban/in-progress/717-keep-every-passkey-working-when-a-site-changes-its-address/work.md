@@ -8,6 +8,7 @@ Task 717 implementer, 2026-12-29, uncapped.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:24:36Z
 
 - Fix pass 3, 2026-12-29. Address round 2 findings M7 through M9.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:58:13Z
 
 ## Goal (implementer restatement)
 
