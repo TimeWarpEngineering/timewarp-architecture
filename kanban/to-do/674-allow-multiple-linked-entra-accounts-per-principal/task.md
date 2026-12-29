@@ -16,3 +16,18 @@ Let one person explicitly link more than one Microsoft 365 account to the same A
 ## Notes
 
 Start at EntraAccountLinker, EntraTicketProcessor, CredentialRules, the credential persistence index and the account credential UI. Keep test identities synthetic.
+
+## Resume note
+
+2026-12-29
+
+```text
+Launch note, 2026-12-29.
+
+- Steven will test this by hand on the running development app with two real accounts from two different organizations. Both organizations are accepted. One of the two may already have signed in there and own a separate principal. Linking it must then lead to the intentional merge that exists today, with its safeguards, or to a message that says what to do. It must not be a dead end. Cover this case with a test, also when the caller already has another Microsoft 365 account linked.
+- In Results, write the steps for that test in the order a person clicks them.
+- Settings must make it easy to tell the linked accounts apart: account and organization, not only "Microsoft 365".
+- Task 719 is running in another worktree. It rebuilds the Directory sync page and the Microsoft 365 setup guide and touches `NavMenu.razor`, `AuthenticationPage.razor`, `SignInState` and the entra-provisioning endpoints. Stay out of those unless this card needs them.
+- Directory sync matches people by the linked tenant and object ID. Check that a principal with two linked accounts, one of them in the home organization, is still matched, updated and locked correctly, and that an account from another organization is never treated as a home directory person.
+- Screenshots: save one for each changed page or component under the name the evidence rule gives, one readme line per file, plain names in a `covers` clause without file extensions.
+```
