@@ -2,6 +2,10 @@
 
 Task 717 implementer, 2026-12-29, uncapped.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T12:56:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ca538cef-a8da-4831-b134-1e3e4572bb60, max-turns 200, artifacts verdict.json — 2026-12-29T13:00:53Z
+
+- Fix pass 2, 2026-12-29. Addressed round 1 findings M1 through M6.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:24:36Z
 
 ## Goal (implementer restatement)
 
@@ -32,6 +36,10 @@ rename must not cost that person the account.
 - With the new setting absent, today's behaviour is unchanged, `localhost` included
 - One real browser run of a move to another domain, with a virtual authenticator and two local host names over https
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 - Chose one site per RP ID. Each site lists exact origins and must include both its public host and a native address for browsers without related origin support. The first native origin supplies the fallback address. No credential, verification or database changes.
@@ -39,9 +47,13 @@ rename must not cost that person the account.
 - [Mozilla's implementation record](https://bugzilla.mozilla.org/show_bug.cgi?id=2010193) supersedes the January Firefox note. The fallback uses ceremony failures instead of a browser version test.
 - Playwright CLI with Chromium, one CTAP2 internal resident virtual authenticator with user verification, two HTTPS names mapped to the same loopback web-server on port 63717, development certificate errors ignored. Registered at old-name.test using the app's CreateCredential, cleared cookies, then used GetCredential on new-name.test. Both completions returned principal 01a2c1d2-5b39-7b14-9b30-c30f27ccabfc. The authenticator reported one credential for old-name.test and signCount 2. No browser origin overrides or request interception during this move. A separate simulated SecurityError on /Login exercised the fallback.
 
+- M1 and M4. ACA preflight and both AppHost edges share one distinct subdomain list. Check DNS before confirmation and prepare each registration and managed certificate before deployment. Tested generated files locally without deploying to Azure.
+- M2 and M3. Supplemental suffix rules cover shared Azure regions. Only SecurityError selects the original address, with separate creation guidance. Dismissing a prompt keeps its usual message.
+- M5 and M6. Documented release variables and restored the trust decisions about request hosts, localhost and public host discovery. The agreement tests check both new parameters and the deploy variable inventory.
+
 ## Results
 
-Operators can now keep a permanent passkey RP ID while changing a public host on Azure Container Apps, compose or Kubernetes. The server selects exact origins per RP ID, serves the related-origin document on that ID's host, and offers the original sign-in address when cross-domain use fails. Existing host-based defaults remain available. The deployment guide covers both moves, external hosting of the document and continued ownership of the old domain. See the [login fallback](evidence/login.png) and [evidence notes](evidence/readme.md).
+Operators can now keep a permanent passkey RP ID while changing a public host on Azure Container Apps, compose or Kubernetes. The server selects exact origins per RP ID, serves the related-origin document on that ID's host, and offers the original sign-in address when cross-domain use fails. Azure retains HTTPS bindings for both sign-in subdomains. Cancelling the browser prompt keeps the usual dismissal message. Existing host-based defaults remain available. The deployment guide covers both moves, external hosting of the document and continued ownership of the old domain. See the [login fallback](evidence/login.png) and [evidence notes](evidence/readme.md).
 
 ### How to validate
 
@@ -59,3 +71,19 @@ Operators can now keep a permanent passkey RP ID while changing a public host on
 - `./bin/dev run` found port 22124 already in use. `aspire run --isolated` started the AppHost on separate ports. The HTTPS browser proof above used the built web-server directly on loopback.
 - Repeated both Playwright checks through the isolated Aspire HTTPS ingress on port 42823. Both ceremonies returned principal 01a2c1d8-8ae1-73ac-ad32-dcd94868f4b2 with one credential and signCount 2. The screenshot matches the direct run.
 - `ganda repo audit --fix` passed 50 checks with zero failures after renaming the downloaded list to public-suffix-list.dat. Verified all four project references still resolve to the same data and logical resource. The four nonblocking warnings concern build settings, gitignore scope, workflow settings and written paths.
+
+
+#### Fix pass 2
+
+- Smoke — publish the example move to both ACA targets, compose and Kubernetes. Exercise SecurityError and NotAllowedError on a related origin during registration and sign-in.
+- Expect — the site settings preserve the original RP ID, both Azure names have certificate bindings, and only a browser refusal offers the original address.
+- `./bin/dev build` passed with zero errors and warnings after fixing test identifier and explicit type diagnostics.
+- `./bin/dev test` ran these five project files together, 40 tests passed in 10 classes. None has a standalone runfile guard.
+  - `tests/container-apps/aspire/aspire-tests/aca-domain-publish-tests.cs` passed 3.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/web-authn-options-validator-tests.cs` passed 8.
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/passkey-ceremony-failure-tests.cs` passed 6.
+  - `tests/tools/dev-cli-tests/deploy-operate-app-host-agreement-given-tests.cs` passed 4.
+  - `tests/tools/dev-cli-tests/deploy-pipeline-tests.cs` passed 19.
+- `./bin/dev lint-skills` passed using Vally 0.19.0.
+- `./bin/dev template-smoke` passed the default generated app build, CLI and generated test checks.
+- `ganda repo audit --fix` passed 50 checks with zero failures. The four existing warnings cover build settings, gitignore scope, workflow settings and written paths.
