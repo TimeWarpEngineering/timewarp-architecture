@@ -10,6 +10,8 @@ Task 717 implementer, 2026-12-29, uncapped.
 - Fix pass 3, 2026-12-29. Address round 2 findings M7 through M9.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-29T13:58:13Z
 
+- Fix pass 4, 2026-12-29. Restore AppHost parameter scan agreement for the two defaulted Azure domain parameters flagged by CI run 52536485209.
+
 ## Goal (implementer restatement)
 
 Keep every passkey working when a site changes its address
@@ -112,6 +114,16 @@ Operators can now keep a permanent passkey RP ID while changing a public host on
 - `./bin/dev lint-skills` passed 17 skills and two evaluation files with Vally 0.19.0.
 - `./bin/dev template-smoke` passed the default app and CLI builds, 15 standalone tests and 734 generated project tests.
 - `ganda repo audit --fix` passed 50 checks with zero failures. Four existing warnings cover build settings, gitignore scope, workflow settings and written paths.
+
+#### Fix pass 4
+
+CI run [52536485209](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52536485209/job/162550700235) rejected two computed names in AcaDomains. Compute each name before calling AddParameter so the source scan recognizes both defaulted parameters. The suffixes, defaults and certificate bindings stay unchanged.
+
+- Smoke — run the deployment parameter tests against the AppHost source.
+- Expect — every AddParameter call starts with an identifier and the required Kubernetes and secret parameter sets still match.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/tools/dev-cli-tests/aspire-deploy-parameters-given-tests.cs --no-build` passed all 15 tests including KubernetesRequiredParameters_Should_MatchTheAppHostsValuelessParameters. This project file has no standalone runfile guard.
+- `ganda repo audit --fix` passed with 49 checks, zero failures and five notices covering build settings, gitignore scope, task 718 in another live walk, workflow settings and written paths.
 
 ### Review disposition
 

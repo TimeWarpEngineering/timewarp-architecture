@@ -20,10 +20,11 @@ internal static class AcaDomains
     {
       bool primary = domain.Equals(host, StringComparison.OrdinalIgnoreCase);
       string suffix = primary ? "" : $"-{++alias}";
+      string domainParameterName = PasskeyRpHostParameterName + suffix;
+      string certificateParameterName = ManagedCertificateParameterName + suffix;
       IResourceBuilder<ParameterResource> domainParameterResourceBuilder = primary ? hostParameterResourceBuilder
-        : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName + suffix, domain, publishValueAsDefault: true);
-      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(
-        ManagedCertificateParameterName + suffix, AcaHost.CertificateName(domain), publishValueAsDefault: true);
+        : distributedApplicationBuilder.AddParameter(domainParameterName, domain, publishValueAsDefault: true);
+      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(certificateParameterName, AcaHost.CertificateName(domain), publishValueAsDefault: true);
       bindings.Add(containerApp => containerApp.ConfigureCustomDomain(domainParameterResourceBuilder, certificateParameterResourceBuilder));
     }
 
