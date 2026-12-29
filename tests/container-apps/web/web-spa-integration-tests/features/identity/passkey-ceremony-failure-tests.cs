@@ -35,6 +35,26 @@ internal class PasskeyBrowserFailure_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PasskeyBrowserFailure_Should_>();
 
+  public static Task Distinguish_Refusal_From_Dismissal_On_Related_Origins()
+  {
+    const string origin = "https://old.example.com";
+    foreach (PasskeyCeremonyKind passkeyCeremonyKind in new[] { PasskeyCeremonyKind.SignIn, PasskeyCeremonyKind.CreateAccount })
+    {
+      var refusedPasskeyCeremonyFailure = new PasskeyCeremonyFailure("SecurityError", RawBrowserMessage) { FallbackOrigin = origin };
+      string body = PasskeyCeremonyFailureReporting.ToNotification(passkeyCeremonyKind, refusedPasskeyCeremonyFailure)!.Body!;
+      body.ShouldContain(origin);
+      body.ShouldContain(passkeyCeremonyKind == PasskeyCeremonyKind.SignIn ? "same passkey" : "create a passkey");
+      PasskeyCeremonyFailure dismissedPasskeyCeremonyFailure = refusedPasskeyCeremonyFailure with { Name = "NotAllowedError" };
+      OutcomeNotification outcomeNotification = PasskeyCeremonyFailureReporting.ToNotification(passkeyCeremonyKind, dismissedPasskeyCeremonyFailure)!;
+      outcomeNotification.Title.ShouldBe(passkeyCeremonyKind == PasskeyCeremonyKind.SignIn
+        ? PasskeyCeremonyFailureReporting.NoPasskeyOnDeviceTitle
+        : PasskeyCeremonyFailureReporting.PasskeyNotSavedTitle);
+      outcomeNotification.Body!.ShouldNotContain(origin);
+    }
+
+    return Task.CompletedTask;
+  }
+
   public static async Task SignInWithPasskey_Map_Every_ErrorName_And_Record_Span_And_Warning()
   {
     await AssertAllErrorNamesAsync

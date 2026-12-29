@@ -43,6 +43,8 @@ environment variables, never onto the command line. An unset one is left out, no
 | `AZURE_RESOURCE_GROUP` | variable | becomes `Azure__ResourceGroup` |
 | `DEPLOY_TARGET` | variable, optional | `aca` or `aca-neon`. Unset means `aca-neon` |
 | `PASSKEY_RP_HOST` | variable, optional | bind the public subdomain and managed certificate and allow passkeys there; becomes `Parameters__passkey-rp-host` ([passkey-hosts.md](passkey-hosts.md)) |
+| `PASSKEY_RP_ID` | variable, optional | permanent relying party ID for the site, mapped to `Parameters__passkey-rp-id`. Retain it on every release after configuration |
+| `PASSKEY_ORIGINS` | variable, optional | comma-separated exact HTTPS sign-in origins, mapped to `Parameters__passkey-origins`. Retain both old and new addresses on every release |
 | `ENTRA_CLIENT_ID` | variable, optional | Microsoft 365 sign-in application id, mapped to `Parameters__entra-client-id` |
 | `ENTRA_TENANT_ID` | variable, optional | sign-in tenant, mapped to `Parameters__entra-tenant-id` |
 | `ENTRA_PUBLIC_ORIGIN` | variable, optional | public sign-in origin, mapped to `Parameters__entra-public-origin` |

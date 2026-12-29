@@ -64,9 +64,16 @@ internal class OperatorText_Given_
   {
     foreach (DeployTarget deployTarget in new[] { AspireDeploy.ContainerAppsDeployTarget, AspireDeploy.ContainerAppsNeonDeployTarget })
     {
-      const string reminder = "DNS records remain. After removal, delete the CNAME for app.example.com and TXT for asuid.app.example.com.";
-      AspireDeployText.BuildManualCleanupLines(deployTarget, "docker", "app.example.com").ShouldContain(reminder);
-      AspireDeployText.BuildPostDestroyLines(deployTarget, "app.example.com").ShouldContain(reminder);
+      string[] hosts = ["login.new-name.com", "app.example.com"];
+      string[] manual = AspireDeployText.BuildManualCleanupLines(deployTarget, "docker", hosts);
+      string[] destroyed = AspireDeployText.BuildPostDestroyLines(deployTarget, hosts);
+      foreach (string host in hosts)
+      {
+        string reminder = $"DNS records remain. After removal, delete the CNAME for {host} and TXT for asuid.{host}.";
+        manual.ShouldContain(reminder);
+        destroyed.ShouldContain(reminder);
+      }
+
       string.Join(' ', AspireDeployText.BuildPostDestroyLines(deployTarget)).ShouldNotContain("DNS records");
     }
 

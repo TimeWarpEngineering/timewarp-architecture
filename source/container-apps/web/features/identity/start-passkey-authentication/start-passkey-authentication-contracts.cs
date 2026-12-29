@@ -29,6 +29,9 @@ public static partial class StartPasskeyAuthentication
     [Description("The WebAuthn options as JSON, ready for the browser.")]
     public string OptionsJson { get; }
 
+    [Description("Original sign-in address for browsers without related origin support.")]
+    public string? FallbackOrigin { get; init; }
+
     public Response(string optionsJson)
     {
       OptionsJson = Guard.Against.NullOrEmpty(optionsJson);

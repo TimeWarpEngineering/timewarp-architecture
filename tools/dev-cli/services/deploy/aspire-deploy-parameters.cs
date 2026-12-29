@@ -57,6 +57,8 @@ internal static class AspireDeployParameters
   internal const string EntraPublicOriginParameter = "entra-public-origin";
   internal const string EntraClientSecretParameter = "entra-client-secret";
 
+  internal const string PasskeyRpIdParameter = "passkey-rp-id";
+  internal const string PasskeyOriginsParameter = "passkey-origins";
   internal const string PasskeyRpHostParameter = "passkey-rp-host";
 
   internal static string[] RequiredParameters(DeployTarget deployTarget) =>

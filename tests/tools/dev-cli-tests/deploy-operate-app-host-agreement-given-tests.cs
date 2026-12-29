@@ -21,6 +21,8 @@ internal partial class AppHostAgreement_Given_
     constants["PostgresDatabaseResourceName"].ShouldBe(DeployOperate.PostgresDatabaseName);
     constants["IngressPortParameterName"].ShouldBe(DeployOperate.IngressPortParameter);
     constants["PasskeyRpHostParameterName"].ShouldBe(AspireDeployParameters.PasskeyRpHostParameter);
+    constants["PasskeyRpIdParameterName"].ShouldBe(AspireDeployParameters.PasskeyRpIdParameter);
+    constants["PasskeyOriginsParameterName"].ShouldBe(AspireDeployParameters.PasskeyOriginsParameter);
     constants["EntraClientIdParameterName"].ShouldBe(AspireDeployParameters.EntraClientIdParameter);
     constants["EntraTenantIdParameterName"].ShouldBe(AspireDeployParameters.EntraTenantIdParameter);
     constants["EntraPublicOriginParameterName"].ShouldBe(AspireDeployParameters.EntraPublicOriginParameter);
@@ -36,6 +38,23 @@ internal partial class AppHostAgreement_Given_
       .Groups[2].Value.ShouldBe(DeployOperate.WebServerResourceName);
     return Task.CompletedTask;
   }
+
+  public static Task ReleaseGuide_Should_List_Deploy_Variables()
+  {
+    string root = Path.GetFullPath(Path.Combine(AppHostDirectory(), "..", "..", "..", "..", ".."));
+    string workflow = File.ReadAllText(Path.Combine(root, ".github", "app-workflows", "workflow.yml"));
+    string guide = File.ReadAllText(Path.Combine(root, "skills", "tw-deploy", "references", "release-deploy.md"));
+    string deploy = workflow[workflow.IndexOf("client-id: ${{ vars.AZURE_CLIENT_ID", StringComparison.Ordinal)..];
+    foreach (System.Text.RegularExpressions.Match match in VariablePattern().Matches(deploy))
+    {
+      guide.ShouldContain($"`{match.Groups[1].Value}`");
+    }
+
+    return Task.CompletedTask;
+  }
+
+  [System.Text.RegularExpressions.GeneratedRegex(@"vars\.([A-Z_0-9]+)")]
+  private static partial System.Text.RegularExpressions.Regex VariablePattern();
 
   public static Task IngressPort_Should_BeTheCommittedParameterNotACodeLiteral()
   {

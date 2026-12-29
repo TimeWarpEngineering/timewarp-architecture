@@ -142,28 +142,57 @@ internal static class WebServerResource
       .WaitFor(distributedApplicationBuilder.CreateResourceBuilder<IResource>(devToolsHostResourceBuilder.Resource));
   }
 
+  internal static void AddPasskeyHost
+  (
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder,
+    IResourceBuilder<ParameterResource>? publicHostResourceBuilder,
+    int legacyIndex
+  )
+  {
+    IDistributedApplicationBuilder distributedApplicationBuilder = webServerResourceBuilder.ApplicationBuilder;
+    string rpId = PublishParameter.Read(distributedApplicationBuilder, PasskeyRpIdParameterName);
+    string origins = PublishParameter.Read(distributedApplicationBuilder, PasskeyOriginsParameterName);
+    if (rpId.Length == 0 && origins.Length == 0)
+    {
+      if (publicHostResourceBuilder is not null) webServerResourceBuilder.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{legacyIndex}", publicHostResourceBuilder);
+      return;
+    }
+
+    string host = PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName).Trim();
+    if (PasskeyDomain.Problem(host, rpId, origins) is { } problem) throw new InvalidOperationException(problem);
+    webServerResourceBuilder.WithEnvironment("WebAuthnOptions__Sites__0__Host", publicHostResourceBuilder!)
+      .WithEnvironment("WebAuthnOptions__Sites__0__RpId", distributedApplicationBuilder.AddParameter(PasskeyRpIdParameterName, rpId, publishValueAsDefault: true));
+    if (origins.Length > 0)
+    {
+      webServerResourceBuilder.WithEnvironment("WebAuthnOptions__Sites__0__Origins", distributedApplicationBuilder.AddParameter(PasskeyOriginsParameterName, origins, publishValueAsDefault: true));
+    }
+  }
+
   internal static void PublishAsContainerAppsEdge
   (
     PublishTarget publishTarget,
     IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    if (publishTarget.ContainerAppPublicHost(WebServerProjectResourceName) is not { } webServerHostReferenceExpression)
-    {
-      return;
-    }
+    IDistributedApplicationBuilder distributedApplicationBuilder = webServerResourceBuilder.ApplicationBuilder;
+    if (!distributedApplicationBuilder.ExecutionContext.IsPublishMode) return;
+
+    string? host = PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName).Trim();
+    bool azure = publishTarget.ContainerAppsResourceBuilder is not null;
+    if (azure) host = AcaHost.Parse(host);
+    IResourceBuilder<ParameterResource>? hostParameterResourceBuilder = string.IsNullOrEmpty(host) || host == "localhost"
+      ? null : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
+    AddPasskeyHost(webServerResourceBuilder, hostParameterResourceBuilder, azure ? 1 : 0);
+    if (publishTarget.ContainerAppPublicHost(WebServerProjectResourceName) is not { } webServerHostReferenceExpression) return;
 
     webServerResourceBuilder
       .WithExternalHttpEndpoints()
       .WithEnvironment("WebAuthnOptions__AllowedRpIds__0", webServerHostReferenceExpression);
 
-    IDistributedApplicationBuilder distributedApplicationBuilder = webServerResourceBuilder.ApplicationBuilder;
-    if (AcaHost.Parse(PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName)) is { } host)
+    if (hostParameterResourceBuilder is not null)
     {
-      IResourceBuilder<ParameterResource> hostParameterResourceBuilder = distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
-      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host), publishValueAsDefault: true);
-      webServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__1", hostParameterResourceBuilder)
-        .PublishAsAzureContainerApp((_, containerApp) => containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder));
+      Action<ContainerApp> bindDomains = AcaDomains.Bind(hostParameterResourceBuilder);
+      webServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => bindDomains(containerApp));
     }
   }
 

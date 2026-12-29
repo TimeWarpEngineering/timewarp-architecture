@@ -11,6 +11,8 @@
 // never raw browser message text, spec URLs, stack traces, or "undefined".
 // NotAllowedError uses MessageBarIntent.Warning because dismissing a passkey prompt is a normal
 // user action; AbortError publishes no notification bar.
+// Only SecurityError signals an RP ID refusal on a related origin. Registration
+// can be the first visit, so its fallback must not assume an existing passkey.
 // Telemetry tags Activity.Current (started by TimeWarp.State.Telemetry TelemetryBehavior) with
 // webauthn.error.name and webauthn.ceremony, and emits one warning log carrying only ceremony
 // kind and error name (never challenge, credential id, or user handle).
@@ -74,6 +76,15 @@ internal static class PasskeyCeremonyFailureReporting
     return errorName switch
     {
       "AbortError" => null,
+      "SecurityError" when passkeyCeremonyFailure.FallbackOrigin is { } origin =>
+        new OutcomeNotification
+        (
+          MessageBarIntent.Warning,
+          "Try the original sign-in address",
+          isCreateCeremony
+            ? $"To create a passkey in this browser, try {origin}."
+            : $"If this browser cannot use your passkey here, sign in at {origin} with the same passkey."
+        ),
       "NotAllowedError" when !isCreateCeremony => new OutcomeNotification
       (
         MessageBarIntent.Warning,

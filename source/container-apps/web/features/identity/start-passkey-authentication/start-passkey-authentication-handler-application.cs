@@ -44,7 +44,7 @@ public sealed partial class StartPasskeyAuthentication
       byte[] challenge = WebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Authentication);
       string optionsJson = WebAuthnAuthentication.BuildOptionsJson(webAuthnRelyingParty, challenge);
 
-      return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(optionsJson));
+      return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(optionsJson) { FallbackOrigin = PasskeyRelyingPartySelector.FallbackOrigin(webAuthnRelyingParty) });
     }
   }
 }

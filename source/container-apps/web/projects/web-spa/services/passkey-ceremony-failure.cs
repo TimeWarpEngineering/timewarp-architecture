@@ -13,6 +13,8 @@ namespace TimeWarp.Architecture.Services;
 
 public sealed record PasskeyCeremonyFailure(string Name, string Message)
 {
+  public string? FallbackOrigin { get; init; }
+
   public const string UnknownErrorName = "UnknownError";
 
   public static PasskeyCeremonyFailure Create(string? name, string? message) =>

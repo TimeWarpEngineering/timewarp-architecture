@@ -12,9 +12,9 @@
 // (HttpRequestHostAccessor). The server implementation returns the public host — the ingress-set
 // X-Forwarded-Host, else Request.Host.Host (task 070-008); the InteractiveServer self-call carries
 // the circuit's public host on the same header (task 312). Callers receive a bare host string (no
-// port); they never see which source was used, and the value only SELECTS among AllowedRpIds.
+// port); they never see which source was used, and the value only SELECTS among Sites and AllowedRpIds.
 // Returns the HOST ONLY (no port): an RP ID is a bare domain, and WebAuthnRelyingPartySelection
-// matches it against AllowedRpIds entries which are validated as bare DNS names. Returns null (never
+// matches it against configured public hosts. Returns null (never
 // throws) when there is no active HTTP request or no Host — callers treat null as "host not allowed"
 // and fail closed, exactly as they treat an unlisted host (same defense-in-depth posture as
 // ICurrentPrincipalAccessor returning null for no authenticated caller).

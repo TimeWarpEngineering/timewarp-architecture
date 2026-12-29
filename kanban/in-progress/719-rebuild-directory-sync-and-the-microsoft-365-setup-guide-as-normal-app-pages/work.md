@@ -122,11 +122,25 @@ Directory sync and Microsoft 365 setup now use the app shell, registry, settings
 - `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs` passed. All three directory operations must declare settings.write and the browser scheme alone. Other settings operations remain delegable.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-root-tags-tests.cs` passed.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-operation-names-tests.cs` passed.
-- `./bin/dev check-version` passed after advancing the shared source version from beta.49 to beta.51 because beta.50 was published during the walk. The default branch changed the same line to beta.50. Check that line during verification. No release was cut.
+- `./bin/dev check-version` passed after advancing the shared source version from beta.49 to beta.51 because beta.50 was published during the walk. The default branch changed the same line to beta.50. No release was cut.
 - `./bin/dev template-smoke` passed the default generated app build and 701 web, 14 API and 19 common tests.
 - `./bin/dev lint-skills` passed all 17 skills and both eval files using Vally 0.19.0 from the installed Node 26.15.0 bin directory.
 - `ganda repo audit --fix` reported 49 passed, zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and an informational kanban-landed entry for the live task 674 walk).
 - `./bin/dev run` could not bind Aspire dashboard port 22124. Playwright CLI used the Release web-server DLL in Development at https://localhost:51729 with local service discovery, synthetic Entra settings and a virtual passkey. The guide link on Authentication set aria-current to page on the active Microsoft 365 menu item. All 24 PNGs have distinct contents, one evidence index entry and a link below.
+
+#### Verify conflict resolution
+
+Merged origin/master at 8dca54e66 into task 719. Kept the newer task evidence and beta.51. The exclusions now list the WebAuthn origins document alongside the Microsoft 365 GET and POST protocol endpoints. Directory sync uses generated operations.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `TIMEWARP_TEST_PORT_BASE=38400 DOTNET_PROCESSOR_COUNT=6 ./bin/dev test <files> --max-parallel 1` passed all seven groups in one call. These five project test files have no standalone JARIBU_MULTI guard.
+- `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/open-api-discovery-coverage-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-host-selection-tests.cs` passed.
+- `tests/tools/dev-cli-tests/platform-pin-rules-tests.cs` passed.
+- `tests/tools/dev-cli-tests/release-packages-tests.cs` passed.
+- `./bin/dev check-version` passed for beta.51 against published beta.50.
+- `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build-settings, gitignore-scope, workflow-settings, written-paths and the live task 674 kanban-landed notice).
 
 ### Browser evidence
 

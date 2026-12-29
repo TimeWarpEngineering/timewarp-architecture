@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 629. The server refuses a passkey ceremony on a host outside WebAuthnOptions.AllowedRpIds
+// Task 629. The server refuses a passkey ceremony on a host outside both WebAuthnOptions.Sites and AllowedRpIds
 // with the fixed "Host not allowed" problem (WebAuthnRelyingPartySelection). That problem never
 // carries the request host (no reflection of a forged Host into a response body). It carries
 // HostNotAllowedProblemType so the SPA can recognize it, and in Development the

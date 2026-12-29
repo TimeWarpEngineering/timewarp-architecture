@@ -116,4 +116,7 @@
     <InternalsVisibleTo Include="web-spa-integration-tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="public-suffix-list.dat" LogicalName="public_suffix_list.dat" />
+  </ItemGroup>
 </Project>

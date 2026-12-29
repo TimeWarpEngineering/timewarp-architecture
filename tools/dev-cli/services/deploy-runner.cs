@@ -93,15 +93,17 @@ internal static class DeployRunner
       terminal.WriteLine($"Passkey host: {passkeyHost} (Parameters:{AspireDeployParameters.PasskeyRpHostParameter})");
     }
 
-    AcaDomainDeployment? acaDomainDeployment = null;
-    if (deployPreflight.CustomHost is { } host)
+    List<AcaDomainDeployment> domains = [];
+    foreach (string host in deployPreflight.CustomHosts ?? [])
     {
-      acaDomainDeployment = await AcaDomainDeployment.CheckAsync(terminal, deployPreflight, host, cancellationToken);
+      AcaDomainDeployment? acaDomainDeployment = await AcaDomainDeployment.CheckAsync(terminal, deployPreflight, host, cancellationToken);
       if (acaDomainDeployment is null)
       {
         Environment.ExitCode = 1;
         return;
       }
+
+      domains.Add(acaDomainDeployment);
     }
 
     if (!yes)
@@ -150,7 +152,10 @@ internal static class DeployRunner
         case DeployPipeline.Deploy:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Deploy, deployPreflight.DeployTarget));
-          if (acaDomainDeployment is not null && !await acaDomainDeployment.PrepareAsync(terminal, cancellationToken)) return 1;
+          foreach (AcaDomainDeployment acaDomainDeployment in domains)
+          {
+            if (!await acaDomainDeployment.PrepareAsync(terminal, cancellationToken)) return 1;
+          }
 
           ShellBuilder aspireShellBuilder = Shell.Builder("aspire")
             .WithArguments(AspireDeploy.BuildDeployArguments(
