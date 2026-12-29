@@ -15,7 +15,7 @@
 // A page is kept when its Policy authorizes the principal through IAuthorizationService (policy
 // name == permission id). The Anonymous policy always succeeds, and an empty policy string is
 // treated the same. There is no category gate: a menu group shows when one of its pages does.
-// The sidebar caches policy results and applies availability at render time, because the
+// The sidebar and site map cache policy results and apply availability at render time, because the
 // offered methods arrive after sign-in and can change when Authentication is saved.
 // All other consumers check the same scoped state through the availability requirement.
 // Sign in is not a registry page. Signed-out surfaces add CommandPaletteRoster.SignInRow themselves.

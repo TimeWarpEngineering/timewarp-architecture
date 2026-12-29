@@ -36,10 +36,11 @@ public static class SiteMapGroups
   public static async Task<IReadOnlyList<SiteMapGroup>> ForAsync
   (
     ClaimsPrincipal userClaimsPrincipal,
-    IAuthorizationService authorizationService
+    IAuthorizationService authorizationService,
+    bool deferAvailability = false
   )
   {
-    IReadOnlyList<PageRegistryEntry> destinations = await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService);
+    IReadOnlyList<PageRegistryEntry> destinations = await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService, PageRegistry.All, deferAvailability);
     return Group(destinations);
   }
 

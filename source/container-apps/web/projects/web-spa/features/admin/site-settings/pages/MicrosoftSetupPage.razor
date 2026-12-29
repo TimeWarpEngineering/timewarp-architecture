@@ -36,6 +36,10 @@
         {
           case GuideAction.Discover:
           case GuideAction.Confirm:
+            @if (data.GuideAction == GuideAction.Confirm)
+            {
+              <p>Review the proposed changes below before authorizing a write to your Microsoft directory.</p>
+            }
             <form method="post" action="@(MicrosoftAdministration.GuideUrl + "start&challenge=true")">
               <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
               <input type="hidden" name="action" value="@(data.GuideAction == GuideAction.Discover ? "discover" : "confirm")" />
@@ -61,6 +65,32 @@
         }
         </div>
       </Section>
+      @if (data.Plan is { } plan)
+      {
+        <Section Title="Proposed changes">
+          <div class="twe-stack">
+            <dl>
+              <dt>Action</dt><dd>@plan.Action</dd>
+              <dt>Registration</dt><dd>@(plan.Client ?? "New")</dd>
+              <dt>Audience observed by Graph</dt><dd>@plan.Audience</dd>
+              <dt>Callback</dt><dd>@plan.Callback</dd>
+              <dt>Operation ID</dt><dd>@plan.Operation</dd>
+              @if (plan.CanApply)
+              {
+                <dt>Target audience</dt><dd>AzureADMultipleOrgs</dd>
+                <dt>Registration changes</dt><dd>@(plan.Action == "Create" ? "Register the callback above." : "Keep the client ID, redirects and credentials.")</dd>
+                <dt>Create service principal</dt><dd>@(plan.CreatePrincipal ? "Yes" : "No")</dd>
+                <dt>Add a 90-day credential</dt><dd>@(plan.AddPassword ? "Yes" : "No")</dd>
+              }
+            </dl>
+            @if (plan.CanApply)
+            {
+              <p>After verification and restart, managed configuration overrides deployment settings with organizations and home @data.Home.
+                Restricted keeps the saved list shown under Current settings and includes this home. Site settings stay unchanged.</p>
+            }
+          </div>
+        </Section>
+      }
       <Section Title="Current settings">
         <dl>
           <dt>Status</dt><dd>@(data.Status ?? "Deployment configuration")</dd>
@@ -70,19 +100,6 @@
           <dt>Audience</dt><dd>@(data.Plan?.Audience ?? "Unknown until discovery")</dd>
           <dt>Accepted organizations</dt><dd>@data.Mode · @data.Tenants</dd>
         </dl>
-        @if (data.Plan is { } plan)
-        {
-          <h3>@plan.Action</h3>
-          <p>Registration @(plan.Client ?? "New") · Audience observed by Graph: @plan.Audience</p>
-          <p>Callback @plan.Callback · Operation @plan.Operation</p>
-          @if (plan.CanApply)
-          {
-            <p>Target audience AzureADMultipleOrgs. @(plan.Action == "Create" ? "Register the callback above." : "Keep the client ID, redirects and credentials.")
-              Create service principal: @plan.CreatePrincipal. Add a 90-day credential: @plan.AddPassword.</p>
-            <p>After verification and restart, managed configuration overrides deployment settings with organizations and home @data.Home.
-              Restricted keeps the saved list above and includes this home. Site settings stay unchanged.</p>
-          }
-        }
         @if (data.RequiresReconciliation)
         {
           <p>Have the directory administrator remove the orphan credential named for this operation. Set EntraProvisioning:ReconciledOperation to the operation ID, restart and rediscover. Never delete the journal.</p>

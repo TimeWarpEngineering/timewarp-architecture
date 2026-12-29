@@ -42,7 +42,7 @@ internal class MicrosoftAdministrationPages_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(snapshotSpa);
     MicrosoftState microsoftState = spaTestScope.Store.GetState<MicrosoftState>();
     MicrosoftAdministration.Plan plan = new("Upgrade", "client", "SingleTenant", "https://example.test/callback",
-      "operation-id", true, true, "approved-revision", true);
+      "operation-id", false, true, "approved-revision", true);
     async Task<string> GuideAsync(GuideAction guideAction, MicrosoftAdministration.Plan? currentPlan, bool blocked = false)
     {
       MicrosoftAdministration.GuideData guideData = new("form-token", blocked ? "Issuing password" : "Ready",
@@ -64,7 +64,12 @@ internal class MicrosoftAdministrationPages_Should_
     confirm.ShouldContain("https://example.test/callback");
     confirm.ShouldContain("operation-id");
     confirm.ShouldContain("Keep the client ID, redirects and credentials.");
-    confirm.ShouldContain("Add a 90-day credential: True");
+    confirm.ShouldContain("Review the proposed changes below");
+    confirm.ShouldContain("Proposed changes");
+    confirm.ShouldContain("Audience observed by Graph");
+    confirm.ShouldContain("Target audience");
+    confirm.ShouldMatch("Create service principal</dt>\\s*<dd[^>]*>No</dd>");
+    confirm.ShouldMatch("Add a 90-day credential</dt>\\s*<dd[^>]*>Yes</dd>");
     string apply = await GuideAsync(GuideAction.Apply, plan);
     apply.ShouldContain("Apply approved changes");
     apply.ShouldNotContain("Approve changes and authorize write");
