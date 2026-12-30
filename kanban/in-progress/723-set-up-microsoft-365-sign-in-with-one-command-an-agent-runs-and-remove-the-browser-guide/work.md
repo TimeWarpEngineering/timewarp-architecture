@@ -6,6 +6,7 @@ Implementation under ganda task work 723. Resumed 2026-12-30 for host-specific i
 - Evidence gate: parked at the evidence gate: 7 of 7 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/MicrosoftSetupPage.razor (evidence/microsoft-setup-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/SetupPage.razor (evidence/setup-page.png), missing source/container-apps/web/projects/web-spa/features/application/pages/SettingsPage.razor (evidence/settings-page.png), missing tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs (evidence/page-registry-tests.png)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T15:48:48Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 79654253-071d-4aab-9357-9c73a5e01971, max-turns 200, artifacts verdict.json — 2026-12-30T15:53:49Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T16:21:05Z
 
 ## Goal (implementer restatement)
 
