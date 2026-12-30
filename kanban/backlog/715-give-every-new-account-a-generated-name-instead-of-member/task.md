@@ -80,3 +80,17 @@ here, in the profile feature, with no new package.
 ## Session
 
 Created: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-28), from CodeAlta session 01a2a7af-473b-7716-8c09-1d6a65247058
+
+## Resume note
+
+2026-12-30
+
+```text
+Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog work.
+
+- The open question is settled by its default: the generator lives in this repository, in the profile feature, with no new package.
+- An account that was merged into another one stays in the admin list as a record, often with no profile, and shows "—" today. It gets its generated name in the list too, beside "Merged into …". Merging never copies a generated name over the name of the account that stays.
+- Merged since the card was written: 674 (several Microsoft 365 accounts for one person), 719 (Directory sync as an app page), 720 (card rule for page sections, in the `tw-blazor` skill), 721 (organization labels). Directory sync also shows and creates people: a person it creates has the name from Microsoft 365, not a generated one.
+- An app built from this template takes this change right after it merges, with accounts that already exist. Existing accounts must get their names without a manual step.
+- Evidence: a `covers` clause may name only UI files this task changed. One other name voids it.
+```
