@@ -64,7 +64,7 @@
 // carry a value and stay required.
 // AddPublishedEntraSettings: TenantId is the OIDC authority (organizations = any work/school
 // tenant), not the trust list. Acceptance is SiteSettings on /Admin/Authentication. A GUID here
-// limits OIDC to that tenant.
+// identifies home. Confirmed registrations follow the saved acceptance policy on each challenge.
 // ForwardMockAuthenticationOptIn: / dogfood: mock auth is OPT-IN only. Do not force
 // Authentication:UseMock=true for every Development AppHost run — that overrode appsettings (false)
 // and turned on SPA/BFF mock auth for local passkey dogfood. Forward the flag only when AppHost

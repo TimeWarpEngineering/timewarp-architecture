@@ -39,6 +39,8 @@ public sealed class EntraTicketProcessor
       "Entra ticket issuer does not match tenant. ExpectedIssuer={ExpectedIssuer} TokenIssuer={TokenIssuer}"
     );
 
+  private readonly ISiteSettingsStore? SiteSettingsStore;
+  private readonly EntraTenantResolver? EntraTenantResolver;
   private readonly IPrincipalStore PrincipalStore;
   private readonly IPrincipalRoleStore PrincipalRoleStore;
   private readonly IEntraSignInPolicy EntraSignInPolicy;
@@ -53,7 +55,9 @@ public sealed class EntraTicketProcessor
     IEntraSignInPolicy entraSignInPolicy,
     CredentialUsageRecorder credentialUsageRecorder,
     ILogger<EntraTicketProcessor> logger,
-    AccountMerger accountMerger
+    AccountMerger accountMerger,
+    ISiteSettingsStore? siteSettingsStore = null,
+    EntraTenantResolver? entraTenantResolver = null
   )
   {
     PrincipalStore = principalStore;
@@ -62,7 +66,14 @@ public sealed class EntraTicketProcessor
     EntraSignInStamp = new EntraSignInStamp(principalStore, credentialUsageRecorder);
     EntraAccountLinker = new EntraAccountLinker(accountMerger, principalStore, entraSignInPolicy, EntraSignInStamp);
     Logger = logger;
+    SiteSettingsStore = siteSettingsStore;
+    EntraTenantResolver = entraTenantResolver;
   }
+
+  public Task FillDomainAsync(EntraIdTokenClaims entraIdTokenClaims, CancellationToken cancellationToken) =>
+    SiteSettingsStore is not null && EntraTenantResolver is not null
+      ? EntraOrganization.FillDomainAsync(entraIdTokenClaims, SiteSettingsStore, EntraTenantResolver, cancellationToken)
+      : Task.CompletedTask;
 
   public async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> ProcessAsync
   (

@@ -110,7 +110,11 @@ public sealed class GetSiteSettings
         assistantScopeMode: siteSettings.AssistantScopeMode,
         scopeInstructions: siteSettings.ScopeInstructions,
         assistantEnabled: siteSettings.AssistantEnabled,
-        footerLinks: [.. siteSettings.FooterLinks]);
+        footerLinks: [.. siteSettings.FooterLinks])
+      {
+        RegistrationClient = configuredEntraAuthenticationOptions.ClientId,
+        RegistrationConfirmed = configuredEntraAuthenticationOptions.RegistrationConfirmed(siteSettings)
+      };
     }
   }
 }

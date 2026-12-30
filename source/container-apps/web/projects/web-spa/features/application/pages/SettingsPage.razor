@@ -114,7 +114,15 @@
     {
       <Card Title="Merge accounts?">
         <div class="twe-stack">
-          <p><strong><bdi data-agent-secret>@merge.Account</bdi></strong> from <bdi>@merge.Organization</bdi> already signs in to another account.</p>
+          <p><strong><bdi data-agent-secret>@merge.Account</bdi></strong> from @if (merge.EntraAcceptedTenant is { } tenant)
+          {
+            <OrganizationLabel Tenant="@tenant" />
+          }
+          else
+          {
+            <bdi>@merge.Organization</bdi>
+          }
+          already signs in to another account.</p>
           <p>You’ll keep <strong data-agent-secret>@merge.KeptAccount</strong> and its profile.
             All active sign-in methods and roles from the other account will move here. The other account will be retired.</p>
           <p>Continue only if you control both accounts and recognize all their sign-in methods.</p>

@@ -11,6 +11,71 @@ namespace DevCli.Services;
 
 internal static class EntraSetupAppStep
 {
+  internal static async Task<bool> ReviewAudienceAsync(EntraCli entraCli, ITerminal terminal, string appId, bool created = false)
+  {
+    string audience = EntraAppLookup.WorkAudience;
+    if (!created && !entraCli.IsDryRun)
+    {
+      CommandOutput readCommandOutput = await entraCli.CaptureAzAsync(["ad", "app", "show", "--id", appId,
+        "--query", "signInAudience", "-o", "tsv"]).ConfigureAwait(false);
+      if (!readCommandOutput.Success || string.IsNullOrWhiteSpace(readCommandOutput.Stdout))
+      {
+        terminal.WriteErrorLine("Cannot verify supported account types. Check the registration in Microsoft Entra.");
+        Environment.ExitCode = 1;
+        return false;
+      }
+
+      audience = readCommandOutput.Stdout.Trim();
+    }
+
+    terminal.WriteLine($"Registration {appId} {(entraCli.IsDryRun ? "new registration target" : "supported account types")}: {audience}");
+    if (audience != "AzureADMyOrg") return true;
+
+    terminal.WriteLine($"Change {appId} from AzureADMyOrg to {EntraAppLookup.WorkAudience} to allow work accounts from other organizations. The app still checks its accepted list.");
+    if (terminal.IsInputRedirected || entraCli.IsDryRun) return true;
+    terminal.WriteLine("Type yes to apply this change, or press Enter to keep this organization only.");
+    if (!EntraAppLookup.Approved(terminal.ReadLine())) return true;
+
+    CommandOutput updateCommandOutput = await entraCli.CaptureAzAsync(["ad", "app", "update", "--id", appId,
+      "--sign-in-audience", EntraAppLookup.WorkAudience]).ConfigureAwait(false);
+    if (!updateCommandOutput.Success)
+    {
+      entraCli.WriteFailure(updateCommandOutput, "Could not change supported account types. Keep home-only sign-in until verified.");
+      Environment.ExitCode = 1;
+      return false;
+    }
+
+    terminal.WriteLine(EntraAppLookup.MultiTenantAcceptanceNote());
+    return true;
+  }
+
+  internal static async Task<bool> OfferOrganizationLookupAsync(EntraSetupContext entraSetupContext)
+  {
+    const string graph = "00000003-0000-0000-c000-000000000000";
+    const string permission = "CrossTenantInformation.ReadBasic.All";
+    ITerminal terminal = entraSetupContext.Terminal;
+    terminal.WriteLine($"Optional Microsoft Graph application permission {permission} looks up organization names and domains by ID. Without it, enter the domain.");
+    if (entraSetupContext.EntraCli.IsDryRun || terminal.IsInputRedirected) return true;
+    terminal.WriteLine($"Type yes to request this permission for {entraSetupContext.AppId}. A home administrator must grant consent separately.");
+    if (!EntraAppLookup.Approved(terminal.ReadLine())) return true;
+
+    CommandOutput roleCommandOutput = await entraSetupContext.EntraCli.CaptureAzAsync(["ad", "sp", "show", "--id", graph,
+      "--query", $"appRoles[?value=='{permission}'].id | [0]", "-o", "tsv"]).ConfigureAwait(false);
+    if (!roleCommandOutput.Success || !Guid.TryParse(roleCommandOutput.Stdout.Trim(), out Guid id))
+    {
+      terminal.WriteErrorLine($"Cannot resolve the Microsoft Graph role {permission}.");
+      Environment.ExitCode = 1;
+      return false;
+    }
+
+    CommandOutput addCommandOutput = await entraSetupContext.EntraCli.CaptureAzAsync(["ad", "app", "permission", "add", "--id", entraSetupContext.AppId,
+      "--api", graph, "--api-permissions", $"{id:D}=Role"]).ConfigureAwait(false);
+    if (addCommandOutput.Success) return true;
+    entraSetupContext.EntraCli.WriteFailure(addCommandOutput, "Could not request the organization lookup permission.");
+    Environment.ExitCode = 1;
+    return false;
+  }
+
   internal static async Task<bool> FindOrCreateAppAsync(EntraSetupContext entraSetupContext)
   {
     IReadOnlyList<string> lookupNames = EntraAppLookup.AppLookupNames(entraSetupContext.EntraSetupOptions.Name, entraSetupContext.TenantDomain);
@@ -41,7 +106,7 @@ internal static class EntraSetupAppStep
       "--display-name",
       entraSetupContext.DisplayName,
       "--sign-in-audience",
-      "AzureADMyOrg",
+      EntraAppLookup.WorkAudience,
       "--web-redirect-uris",
       .. entraSetupContext.DesiredRedirectUris,
       "--query",

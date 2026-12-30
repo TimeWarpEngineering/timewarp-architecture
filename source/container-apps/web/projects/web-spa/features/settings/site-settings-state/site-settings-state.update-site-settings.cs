@@ -63,6 +63,7 @@ partial class SiteSettingsState
         SiteSettingsState.AcceptedTenantsMessage = null;
         SiteSettingsState.ReviseSiteSettings
         (
+          registrationConfirmed: response.RegistrationConfirmed,
           assistantName: response.AssistantName,
           version: response.Version,
           aiByokMode: response.AiByokMode,

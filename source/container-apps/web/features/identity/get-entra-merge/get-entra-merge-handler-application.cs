@@ -27,8 +27,10 @@ public sealed partial class GetEntraMerge
 
       EntraIdTokenClaims entraIdTokenClaims = parkedEntraClaims.EntraIdTokenClaims;
       string account = entraIdTokenClaims.AccountHint ?? "Microsoft 365 " + CredentialFingerprint.Compute(EntraAccountHandle.Encode(entraIdTokenClaims.TenantId, entraIdTokenClaims.ObjectId));
-      string organization = EntraOrganization.Label(entraIdTokenClaims.TenantId, await siteSettingsStore.GetAsync(cancellationToken), options.Value);
-      return new Response(parkId, account, organization, PasskeyAccountName.For(callerPrincipalId));
+      SiteSettings? siteSettings = await siteSettingsStore.GetAsync(cancellationToken);
+      string organization = EntraOrganization.Label(entraIdTokenClaims.TenantId, siteSettings, options.Value);
+      return new Response(parkId, account, organization, PasskeyAccountName.For(callerPrincipalId),
+        EntraOrganization.Describe(entraIdTokenClaims.TenantId, siteSettings, options.Value));
     }
   }
 }

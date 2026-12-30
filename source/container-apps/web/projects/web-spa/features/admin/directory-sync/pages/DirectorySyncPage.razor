@@ -39,6 +39,10 @@
     else
     {
       <Section Title="Read people">
+        @if (data.HomeEntraAcceptedTenant is { } home)
+        {
+          <OrganizationLabel Tenant="@home" />
+        }
         <div class="twe-stack actions">
         <p>Preview changes before applying them. Free licences count.</p>
         <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>

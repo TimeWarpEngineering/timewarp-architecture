@@ -150,6 +150,7 @@ public static partial class GetCredentials
     public string? AccountHint { get; }
     [Description("Organization name, domain or fallback identifier for a linked Microsoft 365 account.")]
     public string? TenantLabel { get; }
+    public EntraAcceptedTenant? EntraAcceptedTenant { get; init; }
     [Description("True when the server would revoke this credential now (active, and not the last active one).")]
     public bool CanRevoke { get; }
     [Description("True when renaming this credential applies (active).")]
@@ -178,6 +179,7 @@ public static partial class GetCredentials
         || Contains(credentialSummary.Nickname, term)
         || Contains(credentialSummary.AccountHint, term)
         || Contains(credentialSummary.TenantLabel, term)
+        || Contains(credentialSummary.EntraAcceptedTenant?.Domain, term)
         || Contains(credentialSummary.Fingerprint, term);
     }
 

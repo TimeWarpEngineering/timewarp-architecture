@@ -49,6 +49,7 @@ public sealed partial class CompleteEntraBootstrapCreate
         return created.AsT1;
       }
 
+      await EntraTicketProcessor.FillDomainAsync(parkedEntraClaims.EntraIdTokenClaims, cancellationToken);
       await BrowserSessionService.IssueAsync(created.AsT0, parkedEntraClaims.EntraIdTokenClaims.DisplayName, cancellationToken);
       return new Response(created.AsT0, parkedEntraClaims.Destination);
     }

@@ -44,7 +44,7 @@ public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
 
     if (entraSignInMode == EntraSignInMode.Challenge)
     {
-      return EntraSignInDecision.Allow();
+      return EntraSignInDecision.Allow(EntraAuthenticationOptions.Value.UseOrganizations(siteSettings));
     }
 
     if (tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value, EntraAuthenticationOptions.Value.HomeTenantId))

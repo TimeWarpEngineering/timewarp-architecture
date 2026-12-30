@@ -11,10 +11,13 @@
 // redirect-to-IdP event. MapInboundClaims=false so tid/oid/iss keep JWT names.
 // IssuerValidator is always EntraIssuerValidator (organizations/common/consumers metadata issuer is
 // a {tenantid} placeholder; single-tenant GUID authorities use the same tid pin). ValidateIssuer
-// stays true — do not disable it. TenantId selects that authority only. Which tids may sign in
-// is SiteSettings (restricted list or any tenant), evaluated after this issuer pin. A GUID
-// authority still completes OIDC only for that tenant; organizations or common is required
-// before another tenant's ticket can reach the policy.
+// stays true. The challenge reads the shared policy anew. A GUID deployment needs explicit
+// administrator confirmation tied to this client before widening. AzureADMyOrg rejects even
+// home users at organizations. This avoids a directory read grant and keeps old sites safe.
+// Each scheme owns its discovery, keys, redemption and protected state. On the shared callback
+// the first handler skips unrecognized state so the original handler can finish home exchanges.
+// Saving policy mid-flight never retargets a code. Ticket processing rechecks current acceptance.
+// Legacy organizations/common keep their original scheme and the journal keeps its configured baseline.
 // YARP and ACA terminate TLS and forward to Web.Server over http without UseForwardedHeaders
 // (104-031, kept by 070-008: X-Forwarded-Host is read only for passkey RP-ID selection, never to
 // rewrite scheme/host). OpenIdConnectHandler would then emit an http redirect_uri naming the
@@ -36,24 +39,30 @@ namespace TimeWarp.Architecture.Features.Identity;
 
 public static class EntraAuthenticationRegistration
 {
+  internal const string WorkScheme = "entra-organizations";
+
   public static void AddNamedEntraScheme(AuthenticationBuilder authenticationBuilder, IConfiguration configuration)
   {
     ArgumentNullException.ThrowIfNull(authenticationBuilder);
     ArgumentNullException.ThrowIfNull(configuration);
 
     authenticationBuilder.Services.AddHostedService<EntraSchemeRegistrationLogHostedService>();
-    authenticationBuilder.AddOpenIdConnect
-    (
-      EntraLinkDefaults.Scheme,
-      openIdConnectOptions =>
-      {
-        EntraAuthenticationOptions entraAuthenticationOptions = new();
-        configuration.GetSection(EntraAuthenticationOptions.SectionKey).Bind(entraAuthenticationOptions);
+    EntraAuthenticationOptions entraAuthenticationOptions = new();
+    configuration.GetSection(EntraAuthenticationOptions.SectionKey).Bind(entraAuthenticationOptions);
+    if (EntraAuthenticationOptions.ParseHomeTenantId(entraAuthenticationOptions.TenantId).HasValue)
+    {
+      Register(WorkScheme, "organizations", true);
+    }
 
+    Register(EntraLinkDefaults.Scheme, entraAuthenticationOptions.TenantId?.Trim() ?? "organizations", false);
+
+    void Register(string scheme, string tenant, bool skipOtherScheme) =>
+      authenticationBuilder.AddOpenIdConnect(scheme, openIdConnectOptions =>
+      {
+        openIdConnectOptions.SkipUnrecognizedRequests = skipOtherScheme;
         string instance = string.IsNullOrWhiteSpace(entraAuthenticationOptions.Instance)
-          ? "https://login.microsoftonline.com/"
+          ? "https://login.microsoftonline.com"
           : entraAuthenticationOptions.Instance.TrimEnd('/');
-        string tenant = string.IsNullOrWhiteSpace(entraAuthenticationOptions.TenantId) ? "organizations" : entraAuthenticationOptions.TenantId.Trim();
 
         openIdConnectOptions.Authority = $"{instance}/{tenant}/v2.0";
         openIdConnectOptions.ClientId = entraAuthenticationOptions.ClientId;
@@ -99,8 +108,7 @@ public static class EntraAuthenticationRegistration
             ticketReceivedContext.Properties,
             ticketReceivedContext.HttpContext.RequestAborted);
         };
-      }
-    );
+      });
   }
 
   private static void CopyIssuerClaimIfMissing(ClaimsPrincipal? claimsPrincipal, SecurityToken? securityToken)

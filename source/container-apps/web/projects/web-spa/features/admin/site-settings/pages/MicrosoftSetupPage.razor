@@ -85,7 +85,7 @@
             </dl>
             @if (plan.CanApply)
             {
-              <p>After verification and restart, managed configuration overrides deployment settings with organizations and home @data.Home.
+              <p>After verification and restart, managed configuration overrides deployment settings for the home organization shown below.
                 Restricted keeps the saved list shown under Current settings and includes this home. Site settings stay unchanged.</p>
             }
           </div>
@@ -95,10 +95,43 @@
         <dl>
           <dt>Status</dt><dd>@(data.Status ?? "Deployment configuration")</dd>
           <dt>Client</dt><dd>@data.Client (@data.ClientSource)</dd>
-          <dt>Authority</dt><dd>@data.Authority (@data.AuthoritySource)</dd>
-          <dt>Home organization</dt><dd>@data.Home</dd>
+          <dt>Sign-in address</dt>
+          <dd>@(data.Authority == "Inactive" ? "Inactive" : data.WorkAccounts
+            ? (data.Mode == "Any" ? "Any work account" : "Any work account; this app accepts only the organizations listed")
+            : $"Only {data.HomeEntraAcceptedTenant?.DisplayName ?? data.HomeEntraAcceptedTenant?.Domain ?? "the home organization"}")</dd>
+          <dt>Home organization</dt>
+          <dd>
+            @if (data.HomeEntraAcceptedTenant is { } home)
+            {
+              <OrganizationLabel Tenant="@home" />
+            }
+            else
+            {
+              @data.Home
+            }
+          </dd>
           <dt>Audience</dt><dd>@(data.Plan?.Audience ?? "Unknown until discovery")</dd>
-          <dt>Accepted organizations</dt><dd>@data.Mode · @data.Tenants</dd>
+          <dt>Accepted organizations</dt><dd class="twe-stack">
+            @if (data.AcceptedOrganizations is { } organizations)
+            {
+              @if (data.HomeEntraAcceptedTenant is { } acceptedHome)
+              {
+                <OrganizationLabel Tenant="@acceptedHome" />
+              }
+              @foreach (var organization in organizations)
+              {
+                <OrganizationLabel Tenant="@organization" />
+              }
+              @if (organizations.Length == 0 && data.HomeEntraAcceptedTenant is null)
+              {
+                <text>None</text>
+              }
+            }
+            else
+            {
+              @data.Tenants
+            }
+          </dd>
         </dl>
         @if (data.RequiresReconciliation)
         {
@@ -111,9 +144,9 @@
     <p class="ds-subtitle">Keep a local administrator passkey available. Entra can reject a partner with AADSTS50020 before the local list is checked if the registration or authority allows only the home tenant.</p>
     <RouteLink Route="/Admin/Authentication#setup-tenant-mode">Authentication and tenants</RouteLink>
 
-      <p>Authentication:Entra:ClientId enables setup. A GUID in Authentication:Entra:TenantId identifies the home organization.
-        For organizations or common, use Authentication:Entra:RegistrationHomeTenantId. Specific organizations always include the home organization.
-        Without one, only listed organizations can sign in. Personal accounts need a compatible registration and common or consumers.</p>
+      <p>To accept another organization, verify that the Microsoft registration supports accounts in any organizational directory.
+        Confirm that setting on Authentication, add the organization and save. The next sign-in uses the saved list.
+        Removing the last partner restores home-only sign-in for a home registration.</p>
       <p>Optional Microsoft Graph permission CrossTenantInformation.ReadBasic.All lets the app look up organization names and domains by ID.
         Without it, enter a domain to find its ID.</p>
       </div>

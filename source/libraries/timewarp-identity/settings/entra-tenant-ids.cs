@@ -29,6 +29,13 @@ public static class EntraTenantIds
 
   public static readonly Guid Consumers = Guid.Parse("9188040d-6c67-4c5b-b112-36a304b66dad");
 
+  public static bool NeedsWorkAccounts(EntraTenantAcceptanceMode entraTenantAcceptanceMode, IEnumerable<EntraAcceptedTenant> tenants,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId)
+  {
+    ArgumentNullException.ThrowIfNull(tenants);
+    return entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any || tenants.Any(entraAcceptedTenant => entraAcceptedTenant.TenantId != homeTenantId);
+  }
+
   public static bool TryNormalize(
     IEnumerable<EntraAcceptedTenant>? tenants,
     out IReadOnlyList<EntraAcceptedTenant> normalized,

@@ -18,14 +18,22 @@ at startup, so restart all replicas after changing wiring.
 
 Keep a working local passkey administrator session and test a second passkey login
 before changing Microsoft 365. Record the previous deployment revision for rollback.
-For a single-tenant installation leave Authentication:Entra:TenantId at its GUID.
-For an upgrade, verify the directory and app ID first. Set
-Authentication:Entra:RegistrationHomeTenantId to that directory GUID while the
-old authority is still active. A contradictory GUID fails startup validation.
-Verify the home tenant on Authentication before switching TenantId to organizations.
-Only switch after Graph reports AzureADMultipleOrgs on that same registration.
-Changing the authority or adding a tenant locally cannot fix AADSTS50020 if
-the registration itself still admits only home accounts.
+Keep `Authentication:Entra:TenantId` set to the home directory GUID. Apply the
+site-settings migration before deploying. `dev entra setup` creates
+`AzureADMultipleOrgs` registrations. For an existing registration, review the
+account type in `dev entra status` or setup and explicitly approve the change,
+or open the registration from **Admin → Authentication** and set **Supported
+account types** to **Accounts in any organizational directory**. Check the
+confirmation for that registration only after Microsoft saves the change.
+An unconfirmed registration stays on the home address because a single-directory
+app can reject even home users at the work-account address.
+
+Add an organization or choose **Any organization** and save. The next sign-in
+or link on each instance uses `organizations`. Removing the last partner in
+restricted mode restores the home address. No restart is needed for policy saves.
+The issuer must match the token’s own `tid` and the current policy still applies.
+Existing `organizations` and `common` deployments keep their configured authority
+and `RegistrationHomeTenantId` when present.
 
 Restricted includes the configured home implicitly. Review the additional tenants
 in SiteSettings, keeping Restricted selected. Add and remove additional tenants

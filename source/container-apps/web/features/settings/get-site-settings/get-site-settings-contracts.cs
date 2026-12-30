@@ -66,6 +66,8 @@ public static partial class GetSiteSettings
     public long Version { get; }
     [Description("Configured Entra tenant id, when set.")]
     public string? ConfigurationTenantId { get; }
+    public string? RegistrationClient { get; init; }
+    public bool RegistrationConfirmed { get; set; }
     [Description("Display name of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDisplayName { get; }
     [Description("Primary domain of the configured Entra tenant, when known.")]

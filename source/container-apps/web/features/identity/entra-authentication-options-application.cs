@@ -11,7 +11,7 @@
 // entra scheme, makes the validator require the rest of the section, and gates the login offer.
 // IsWiredIn reads the raw section because scheme registration runs before options bind.
 // identity-session stays DefaultScheme.
-// TenantId is the OIDC authority segment (a tenant GUID, organizations, or common). A GUID is
+// TenantId supplies the initial OIDC authority segment (a tenant GUID, organizations, or common). A GUID is
 // also the home tenant (HomeTenantId), which tenant acceptance always accepts in Restricted mode;
 // organizations and common retain a home only when RegistrationHomeTenantId is supplied. AllowBootstrap, ReseedSiteSettings, and
 // TrustedTenants are not properties: the validator fails boot when configuration still carries
@@ -52,6 +52,13 @@ public sealed class EntraAuthenticationOptions
 
   [ExternalId("Microsoft Entra mints the tenant id.")]
   public Guid? HomeTenantId => ParseHomeTenantId(TenantId) ?? RegistrationHomeTenantId;
+
+  public bool RegistrationConfirmed(SiteSettings? siteSettings) =>
+    IsWired && string.Equals(ClientId, siteSettings?.ConfirmedWorkAccountClient, StringComparison.OrdinalIgnoreCase);
+
+  public bool UseOrganizations(SiteSettings? siteSettings) =>
+    ParseHomeTenantId(TenantId) is { } home && siteSettings is not null && RegistrationConfirmed(siteSettings)
+    && EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, home);
 
   public static bool IsWiredIn(IConfiguration configuration)
   {

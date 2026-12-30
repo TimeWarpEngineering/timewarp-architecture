@@ -32,12 +32,13 @@ public static class MicrosoftAdministration
     string[] Updated, string[] Locked, string[] Unlocked, int Skipped, int Refused);
 
   public sealed record DirectoryData(string Token, Uri ConsentUri, string? Notice, string? Revision,
-    Row[]? Rows, Run[] History);
+    Row[]? Rows, Run[] History, EntraAcceptedTenant? HomeEntraAcceptedTenant = null);
 
   public sealed record Plan(string Action, string? Client, string Audience, string Callback,
     string Operation, bool CreatePrincipal, bool AddPassword, string Revision, bool CanApply);
 
   public sealed record GuideData(string Token, string? Status, string Client, string ClientSource,
     string Authority, string AuthoritySource, string Home, string? Mode, string Tenants,
-    string Message, string? Instruction, [property: JsonPropertyName("action")] GuideAction GuideAction, bool RequiresReconciliation, Plan? Plan);
+    string Message, string? Instruction, [property: JsonPropertyName("action")] GuideAction GuideAction, bool RequiresReconciliation, Plan? Plan, EntraAcceptedTenant? HomeEntraAcceptedTenant = null,
+    EntraAcceptedTenant[]? AcceptedOrganizations = null, bool WorkAccounts = false);
 }

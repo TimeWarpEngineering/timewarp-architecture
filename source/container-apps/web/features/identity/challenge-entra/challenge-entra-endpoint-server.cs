@@ -153,7 +153,7 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = callerPrincipalId.Value.ToString();
     }
 
-    await HttpContext.ChallengeAsync(EntraLinkDefaults.Scheme, authenticationProperties);
+    await HttpContext.ChallengeAsync(entraSignInDecision.UseOrganizations ? EntraAuthenticationRegistration.WorkScheme : EntraLinkDefaults.Scheme, authenticationProperties);
     HttpContext.MarkResponseStart();
   }
 }

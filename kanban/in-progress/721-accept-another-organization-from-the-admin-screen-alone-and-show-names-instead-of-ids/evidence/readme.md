@@ -1,0 +1,16 @@
+- evidence/admin-authentication.png route /Admin/Authentication principal Administrator look at saved work-account address, registration confirmation, ID preview and verified list (light) covers AuthenticationPage, OrganizationLabel
+- evidence/admin-authentication-dark.png route /Admin/Authentication principal Administrator look at saved work-account address, registration confirmation, ID preview and verified list (dark)
+- evidence/admin-authentication-390.png route /Admin/Authentication principal Administrator look at saved work-account address, registration confirmation, ID preview and verified list (light 390px)
+- evidence/admin-authentication-390-dark.png route /Admin/Authentication principal Administrator look at saved work-account address, registration confirmation, ID preview and verified list (dark 390px)
+- evidence/admin-microsoft-365.png route /admin/microsoft-365 principal Administrator look at current address, home label and separate accepted organizations (light) covers MicrosoftSetupPage
+- evidence/admin-microsoft-365-dark.png route /admin/microsoft-365 principal Administrator look at current address, home label and separate accepted organizations (dark)
+- evidence/admin-microsoft-365-390.png route /admin/microsoft-365 principal Administrator look at current address, home label and separate accepted organizations (light 390px)
+- evidence/admin-microsoft-365-390-dark.png route /admin/microsoft-365 principal Administrator look at current address, home label and separate accepted organizations (dark 390px)
+- evidence/admin-directory-sync.png route /admin/directory-sync principal Administrator look at home label above the directory approval link (light) covers DirectorySyncPage
+- evidence/admin-directory-sync-dark.png route /admin/directory-sync principal Administrator look at home label above the directory approval link (dark)
+- evidence/admin-directory-sync-390.png route /admin/directory-sync principal Administrator look at home label above the directory approval link (light 390px)
+- evidence/admin-directory-sync-390-dark.png route /admin/directory-sync principal Administrator look at home label above the directory approval link (dark 390px)
+- evidence/settings.png route /Settings?link=merge principal Administrator look at organization labels on the pending merge and linked account (light) covers SettingsPage, CredentialList
+- evidence/settings-dark.png route /Settings?link=merge principal Administrator look at organization labels on the pending merge and linked account (dark)
+- evidence/settings-390.png route /Settings?link=merge principal Administrator look at organization labels on the pending merge and linked account (light 390px)
+- evidence/settings-390-dark.png route /Settings?link=merge principal Administrator look at organization labels on the pending merge and linked account (dark 390px)

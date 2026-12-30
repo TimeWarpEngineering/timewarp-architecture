@@ -21,7 +21,9 @@ public sealed class EntraSignInDecision
   public bool Allowed { get; }
   public SharedProblemDetails? SharedProblemDetails { get; }
 
-  public static EntraSignInDecision Allow() => new(true, null);
+  public bool UseOrganizations { get; private init; }
+
+  public static EntraSignInDecision Allow(bool useOrganizations = false) => new(true, null) { UseOrganizations = useOrganizations };
 
   public static EntraSignInDecision Refuse(SharedProblemDetails sharedProblemDetails)
   {

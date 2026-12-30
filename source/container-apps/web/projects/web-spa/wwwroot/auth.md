@@ -209,26 +209,23 @@ that is not dismissable has no "this is intended" button and cannot be marked; i
 its condition clears. When nothing is left, the page says "Nothing is waiting." and stays in
 the Admin menu.
 
-**Tenant acceptance** is the same admin page plus the home tenant.
-`Authentication:Entra:TenantId` is the OpenID Connect authority
-(`{instance}/{tenant}/v2.0`): a home-tenant GUID, `organizations` (work and school),
-or `common` (work, school, and personal Microsoft accounts). A GUID also identifies the
-home tenant. For `organizations` or `common`, the home tenant comes from
-`Authentication:Entra:RegistrationHomeTenantId`. Restricted mode always accepts
-the home tenant and shows it as a fixed row. Without a configured home tenant,
-Restricted mode accepts only tenants in the stored list. The token issuer must still match the token's own `tid`.
+**Tenant acceptance** combines the admin list and the home organization.
+Keep the home GUID in `Authentication:Entra:TenantId`. Restricted mode includes it as a fixed row.
+Legacy `organizations` and `common` deployments retain their configured authority and use
+`RegistrationHomeTenantId` when set. The issuer must match the token’s own `tid`.
 
 | Mode | Token `tid` |
 |------|-------------|
 | Restricted | Must be the home tenant or in the accepted-tenant list. With no home tenant, an empty list refuses every tenant (403 `Untrusted tenant`). |
 | Any | Any non-empty GUID. |
 
-A GUID authority completes OpenID Connect only for that tenant. Accepting another
-tenant, or any tenant, needs authority `organizations` or `common` and an app
-registration whose supported account types are multi-tenant. `dev entra setup`
-creates `AzureADMyOrg` (this tenant only). Change supported account types to
-`AzureADMultipleOrgs` or `AzureADandPersonalMicrosoftAccount` before other
-tenants can finish sign-in.
+Apply the site-settings migration before deploying. `dev entra setup` creates `AzureADMultipleOrgs` registrations.
+For existing registrations, review and approve the change in `dev entra status` or setup.
+Alternatively, open the registration from **Admin → Authentication**, choose **Accounts in any organizational directory** and save at Microsoft.
+Confirm this on Authentication only after verification. A single-directory app can reject even home users at the wider address.
+
+Add a partner or choose **Any organization** and save. Each instance uses `organizations` for the next sign-in or link.
+Removing the last partner in restricted mode restores the home address without restarting.
 
 Any tenant means any account that can finish OpenID Connect against this app
 registration can sign up or link, still subject to the bootstrap and link
@@ -243,7 +240,7 @@ Turning it off or accepting any organization keeps the list. Setup and the edito
 For specific organizations, look up a domain or ID, review the preview, choose Add and save.
 Domain lookup reads the OpenID discovery issuer. With home registration credentials and existing
 [CrossTenantInformation.ReadBasic.All](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0)
-application permission, Graph can supply the name and domain. Otherwise add the ID and look up its domain later to fill the same row.
+application permission, Graph can supply the name and domain. Otherwise verify a matching domain before adding the ID. A successful sign-in can also fill a missing domain after discovery confirms the same ID.
 Sign-in matches only the token `tid`. Admin → Setup also links to the registration guide.
 
 A stored list that already names the home tenant is left as it is, and the page

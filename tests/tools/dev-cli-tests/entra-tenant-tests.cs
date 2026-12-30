@@ -346,31 +346,14 @@ internal class SignInAudienceSummary_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInAudienceSummary_Given_>();
 
-  public static Task WithDomain_Should_MentionAtDomain()
+  public static Task Audience_Changes_Require_Explicit_Approval()
   {
-    EntraAppLookup.SignInAudienceSummary("contoso.com")
-      .ShouldBe(
-        "Sign in with an @contoso.com account (single-tenant app). Other tenants' accounts must be invited as guests first.");
-    return Task.CompletedTask;
-  }
-
-  public static Task WithoutDomain_Should_UseGenericWording()
-  {
-    EntraAppLookup.SignInAudienceSummary(null)
-      .ShouldBe(
-        "Sign in with an account from this tenant (single-tenant app). Other tenants' accounts must be invited as guests first.");
-    return Task.CompletedTask;
-  }
-
-  public static Task MultiTenantNote_Should_Name_Admin_Policy_And_Account_Types()
-  {
-    string note = EntraAppLookup.MultiTenantAcceptanceNote();
-    note.ShouldContain("/Admin/Authentication");
-    note.ShouldContain("AzureADMultipleOrgs");
-    note.ShouldContain("AzureADandPersonalMicrosoftAccount");
-    note.ShouldContain("organizations");
-    note.ShouldContain("9188040d-6c67-4c5b-b112-36a304b66dad");
-    note.ShouldContain("no tenant blocklist");
+    EntraAppLookup.Approved(null).ShouldBeFalse();
+    EntraAppLookup.Approved("").ShouldBeFalse();
+    EntraAppLookup.Approved("no").ShouldBeFalse();
+    EntraAppLookup.Approved(" YES ").ShouldBeTrue();
+    EntraAppLookup.WorkAudience.ShouldBe("AzureADMultipleOrgs");
+    EntraAppLookup.MultiTenantAcceptanceNote().ShouldContain("/Admin/Authentication");
     return Task.CompletedTask;
   }
 }

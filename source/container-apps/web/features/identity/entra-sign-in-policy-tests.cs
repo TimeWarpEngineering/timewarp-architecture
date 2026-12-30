@@ -204,6 +204,25 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       return Task.CompletedTask;
     }
 
+    public static Task Confirmation_Is_Specific_To_The_Registration_And_Preserves_Legacy_Authorities()
+    {
+      SiteSettings siteSettings = SiteSettings.Create(entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any);
+      siteSettings.ConfirmWorkAccountRegistration("first");
+      EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientId = "replacement", TenantId = Home.ToString("D") };
+      entraAuthenticationOptions.UseOrganizations(siteSettings).ShouldBeFalse();
+      entraAuthenticationOptions.ClientId = "first";
+      entraAuthenticationOptions.UseOrganizations(siteSettings).ShouldBeTrue();
+      foreach (string authority in new[] { "organizations", "common" })
+      {
+        entraAuthenticationOptions.TenantId = authority;
+        entraAuthenticationOptions.RegistrationHomeTenantId = Home;
+        entraAuthenticationOptions.UseOrganizations(siteSettings).ShouldBeFalse();
+        entraAuthenticationOptions.HomeTenantId.ShouldBe(Home);
+      }
+
+      return Task.CompletedTask;
+    }
+
     public static async Task Organizations_Tenant_Id_Should_Give_No_Home_Tenant()
     {
       SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(

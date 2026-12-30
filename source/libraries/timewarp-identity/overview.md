@@ -76,13 +76,26 @@ Trust is the site-settings tenant acceptance policy, edited on `/Admin/Authentic
 | Restricted | Must be the home tenant or in the accepted-tenant list. With no home tenant, an empty list refuses every tenant (`403 Untrusted tenant`). |
 | Any | Any non-empty GUID. |
 
-`Authentication:Entra:TenantId` is only the OIDC authority segment (`{instance}/{tenant}/v2.0`): a home-tenant GUID, `organizations` (work and school), or `common` (work, school, and personal Microsoft accounts). `EntraIssuerValidator` still requires `iss` to match that token's own `tid`. A GUID authority can complete OIDC only for that tenant, even when the policy is Any or lists other ids. Accepting another tenant, or any tenant, needs authority `organizations` or `common` **and** an app registration whose supported account types are multi-tenant.
+Keep `Authentication:Entra:TenantId` set to the home directory GUID. Apply the
+site-settings migration before deploying. `dev entra setup` creates
+`AzureADMultipleOrgs` registrations. For an existing registration, review the
+account type in `dev entra status` or setup and explicitly approve the change,
+or open the registration from **Admin → Authentication** and set **Supported
+account types** to **Accounts in any organizational directory**. Check the
+confirmation for that registration only after Microsoft saves the change.
+An unconfirmed registration stays on the home address because a single-directory
+app can reject even home users at the work-account address.
 
-`dev entra setup` creates `AzureADMyOrg` (this tenant only). For other tenants, change supported account types to `AzureADMultipleOrgs` (work and school) or `AzureADandPersonalMicrosoftAccount` (also personal accounts) and set `TenantId` to `organizations` or `common`.
+Add an organization or choose **Any organization** and save. The next sign-in
+or link on each instance uses `organizations`. Removing the last partner in
+restricted mode restores the home address. No restart is needed for policy saves.
+The issuer must match the token’s own `tid` and the current policy still applies.
+Existing `organizations` and `common` deployments keep their configured authority
+and `RegistrationHomeTenantId` when present.
 
 **Security.** Any-tenant means any account that can finish OpenID Connect against this app registration can sign up or link, still subject to the bootstrap and link toggles. There is no tenant blocklist. Personal Microsoft accounts use tenant id `9188040d-6c67-4c5b-b112-36a304b66dad` (`EntraTenantIds.Consumers`). They reach the app only when the authority is `common` or `consumers`. `organizations` never issues those tokens. Restricted mode accepts that id only when an administrator lists it.
 
-Each accepted tenant is a tenant id plus an optional domain. Sign-in still matches the token `tid` only. The domain is how the admin found the id: `/Admin/Authentication` looks up a primary domain (`contoso.com`) through `GET https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-configuration` and stores the GUID from the `issuer` (`https://login.microsoftonline.com/{tenant-id}/v2.0`). The same box accepts an ID. Existing Graph application permission `CrossTenantInformation.ReadBasic.All` can supply a display name and domain. Otherwise the row says Domain unknown until a domain lookup fills it in. Review the result, add it, then save. The home organization stays fixed. Switching off Microsoft 365 or allowing any organization hides and preserves the list.
+Each accepted tenant is a tenant id plus an optional domain. Sign-in still matches the token `tid` only. The domain is how the admin found the id: `/Admin/Authentication` looks up a primary domain (`contoso.com`) through `GET https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-configuration` and stores the GUID from the `issuer` (`https://login.microsoftonline.com/{tenant-id}/v2.0`). The same box accepts an ID. Existing Graph application permission `CrossTenantInformation.ReadBasic.All` can supply a display name and domain. Otherwise enter a domain and verify it resolves to the same ID before adding it. Older entries can be enriched in place by lookup or after a successful sign-in with a verified domain. Review the result, add it, then save. The home organization stays fixed. Switching off Microsoft 365 or allowing any organization hides and preserves the list.
 
 Each check uses `EntraAuthenticationOptions.HomeTenantId`, the GUID in `Authentication:Entra:TenantId` or, for `organizations` and `common`, the GUID in `Authentication:Entra:RegistrationHomeTenantId`. Restricted mode always accepts the home tenant and leaves any matching stored entry intact. Without a home tenant, only the stored list applies. Rows stored as a JSON array of GUID strings are migrated to entries with a null domain; acceptance does not change.
 

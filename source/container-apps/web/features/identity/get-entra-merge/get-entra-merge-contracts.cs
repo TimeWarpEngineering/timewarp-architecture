@@ -14,5 +14,5 @@ public static partial class GetEntraMerge
 
   public sealed class Validator : AbstractValidator<Query>;
 
-  public sealed record Response(string? Proof, string? Account, string? Organization, string? KeptAccount);
+  public sealed record Response(string? Proof, string? Account, string? Organization, string? KeptAccount, EntraAcceptedTenant? EntraAcceptedTenant = null);
 }

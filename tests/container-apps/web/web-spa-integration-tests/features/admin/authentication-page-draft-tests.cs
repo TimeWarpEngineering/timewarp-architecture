@@ -93,17 +93,40 @@ internal partial class AuthenticationDraft_Should_
     scriptedWebServer.LookupCalls.ShouldBe(1);
   }
 
-  public static async Task Add_And_Remove_Edit_The_Command()
+  public static async Task Id_Preview_Requires_A_Matching_Domain()
   {
-    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2), Lookups = [new ResolveEntraTenant.Response(TenantId, null), new ResolveEntraTenant.Response(TenantId, null)] };
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2),
+      Lookups = [new ResolveEntraTenant.Response(TenantId, null), new ResolveEntraTenant.Response(Guid.NewGuid(), "other.example")] };
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
-    const string formatted = "Domain unknown";
+    string html = await RenderAsync(spaTestScope, async authenticationPage =>
+    {
+      SetText(authenticationPage, "DomainDraft", TenantId.ToString("D"));
+      await InvokeAsync(authenticationPage, "LookUpAsync");
+      SetText(authenticationPage, "ConfirmationDomain", "other.example");
+      await InvokeAsync(authenticationPage, "ConfirmDomainAsync");
+    });
+    html.ShouldContain("does not match");
+    html.ShouldContain("CrossTenantInformation.ReadBasic.All");
+    html.ShouldNotContain("AcceptedTenantAdd");
+    html.ShouldNotContain("Unsaved changes");
+  }
+
+  public static async Task Add_And_Remove_Edit_The_Command()
+  {
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2), Lookups = [
+      new ResolveEntraTenant.Response(TenantId, null), new ResolveEntraTenant.Response(TenantId, "partner.example"),
+      new ResolveEntraTenant.Response(TenantId, null), new ResolveEntraTenant.Response(TenantId, "partner.example")] };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    const string formatted = "partner.example";
 
     string added = await RenderAsync(spaTestScope, async authenticationPage =>
     {
       SetText(authenticationPage, "DomainDraft", TenantId.ToString("D"));
       await InvokeAsync(authenticationPage, "LookUpAsync");
+      SetText(authenticationPage, "ConfirmationDomain", formatted);
+      await InvokeAsync(authenticationPage, "ConfirmDomainAsync");
       Invoke(authenticationPage, "AddTenant");
     });
     added.ShouldContain(formatted);
@@ -113,6 +136,8 @@ internal partial class AuthenticationDraft_Should_
     {
       SetText(authenticationPage, "DomainDraft", TenantId.ToString("D"));
       await InvokeAsync(authenticationPage, "LookUpAsync");
+      SetText(authenticationPage, "ConfirmationDomain", formatted);
+      await InvokeAsync(authenticationPage, "ConfirmDomainAsync");
       Invoke(authenticationPage, "AddTenant");
       Invoke(authenticationPage, "RemoveTenant", TenantId);
     });

@@ -1,0 +1,16 @@
+@namespace TimeWarp.Architecture.Components
+@using TimeWarp.Identity
+
+@* Purpose: Display organization labels consistently without using them as identifiers. *@
+<span>
+  @if (!string.IsNullOrWhiteSpace(Tenant.DisplayName))
+  {
+    <strong><bdi>@Tenant.DisplayName</bdi></strong><span aria-hidden="true"> · </span>
+  }
+  <bdi>@(Tenant.Domain ?? "Domain unknown")</bdi>
+  <small>@Tenant.TenantId.ToString("D")</small>
+</span>
+
+@code {
+  [Parameter, EditorRequired] public EntraAcceptedTenant Tenant { get; set; } = null!;
+}

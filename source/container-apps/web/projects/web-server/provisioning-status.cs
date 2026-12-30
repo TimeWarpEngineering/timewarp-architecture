@@ -28,6 +28,9 @@ internal static class ProvisioningStatus
     string tenants = siteSettings is null ? "Unavailable" : !restricted ? "Any tenant" :
       string.Join(", ", siteSettings.EntraAcceptedTenants.Select(entraAcceptedTenant => entraAcceptedTenant.TenantId.ToString())
         .Prepend(entraAuthenticationOptions.HomeTenantId?.ToString()).OfType<string>().Distinct().DefaultIfEmpty("None"));
+    EntraAcceptedTenant? homeEntraAcceptedTenant = Guid.TryParse(home, out Guid homeId)
+      ? EntraOrganization.Describe(homeId, siteSettings, entraAuthenticationOptions) : null;
+    bool workAccounts = entraAuthenticationOptions.UseOrganizations(siteSettings) || authority is "organizations" or "common";
     string message = step switch
     {
       "authorization-failed" => "Authorization did not complete. Check the provisioning client credential and callbacks with the deployment owner, then start discovery again.",
@@ -62,6 +65,8 @@ internal static class ProvisioningStatus
       siteSettings?.EntraTenantAcceptanceMode.ToString(), tenants, message, instruction, guideAction,
       status == "Issuing password" && plan?.CanApply != true,
       plan is null ? null : new(plan.Action, plan.Client, plan.Audience, plan.Callback, plan.Operation,
-        plan.CreatePrincipal, plan.AddPassword, plan.Revision, plan.CanApply)));
+        plan.CreatePrincipal, plan.AddPassword, plan.Revision, plan.CanApply),
+      homeEntraAcceptedTenant, restricted ? siteSettings?.EntraAcceptedTenants.Where(entraAcceptedTenant => entraAcceptedTenant.TenantId != homeId).ToArray() : null,
+      workAccounts));
   }
 }

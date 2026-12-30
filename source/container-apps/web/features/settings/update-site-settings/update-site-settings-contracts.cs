@@ -44,6 +44,8 @@ public static partial class UpdateSiteSettings
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
+    public string? ConfirmWorkAccountClient { get; set; }
+
     static partial void CopyBeyondDetails(Command command, ISiteSettingsDetails sourceSiteSettingsDetails)
     {
       switch (sourceSiteSettingsDetails)
@@ -72,6 +74,7 @@ public static partial class UpdateSiteSettings
     public bool EntraSignInEnabled { get; set; }
     public bool EntraAllowBootstrap { get; set; }
     public PasskeyPromptMode PasskeyPromptMode { get; set; }
+    public bool RegistrationConfirmed { get; init; }
     public string AssistantName { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];

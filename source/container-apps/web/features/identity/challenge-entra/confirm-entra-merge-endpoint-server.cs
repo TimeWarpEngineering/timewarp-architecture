@@ -48,6 +48,7 @@ public sealed class ConfirmEntraMergeEndpoint : EndpointWithoutRequest
       return;
     }
 
+    await entraTicketProcessor.FillDomainAsync(parkedEntraClaims.EntraIdTokenClaims, cancellationToken);
     HttpContext.Response.Redirect(parkedEntraClaims.Destination);
     HttpContext.MarkResponseStart();
   }
