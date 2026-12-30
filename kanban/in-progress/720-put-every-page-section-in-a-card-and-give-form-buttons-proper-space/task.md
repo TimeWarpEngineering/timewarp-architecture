@@ -86,3 +86,33 @@ Paths are under `source/container-apps/web/projects/web-spa/features/`.
 - [x] Screenshots of every changed page, light and dark, and at 390 pixels wide, looked at
       for button spacing and cards inside cards
 - [x] Notes for a later build check in `work.md`
+
+## Resume note
+
+2026-12-30
+
+```text
+The work is good and the button spacing is right. Resume from the pushed branch; do not start over.
+Fix the evidence line that parked the walk, and four small things seen in the screenshots.
+
+1. Evidence gate: the readme line of `designsystem-forms.png` ends with
+   `covers FormsSample, DesignSystemPage, DesignSystemParts`. The gate ignores the whole clause
+   when it names a file that is not one of the changed UI files. End the line with
+   `covers FormsSample` only. Check the other covers clauses for the same mistake.
+2. `/Admin/AI`, "Answer scope": the description sits lower under the title than in the other
+   cards of the page. Make the distance the same.
+3. `/Profile`: the first card is titled "Profile", then shows "Profile picture", then "Profile"
+   again. The picture has its own buttons and is not part of the form that Save saves, so by
+   the card rule it is a section of its own. Give it its own card, titled "Profile picture",
+   and let the form's card start with its "Profile" part, without the repeated title. Keep
+   the `data-qa` attributes and the loading state.
+4. Forms sample on `/DesignSystem/forms`: the introduction touches the "Profile" heading under
+   it; add the normal space between them. Its text still names `--twe-space-12` for the gap
+   between form parts, but the component now uses `--twe-space-6` on each side of the divider.
+   Say what the component does.
+5. New role, Role detail and the form on `/Feedback` changed their look through the shared
+   component but have no screenshot. Add one light desktop screenshot of each.
+
+Take new screenshots of the pages changed by 2, 3 and 4, look at them, run the tests of those
+pages again, and commit.
+```
