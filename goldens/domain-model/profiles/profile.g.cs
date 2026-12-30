@@ -26,6 +26,8 @@ public sealed partial class Profile : global::TimeWarp.Foundation.Entities.Entit
 
   public string DisplayName { get; private set; }
 
+  public global::TimeWarp.Architecture.Features.Profiles.Domain.ProfileNameSource ProfileNameSource { get; private set; }
+
   public string? Email { get; private set; }
 
   public string Language { get; private set; }

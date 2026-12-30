@@ -12,7 +12,7 @@
 // Without the permission, DisplayName and Email stay null (no PII), and a Search or a sort by
 // DisplayName/Email is 403 (PrincipalProblems.ProfileAccessRequired) instead of leaking through
 // ordering. With it, profiles come from IProfileDirectory (platform port, TWA0009) in one batch;
-// Search asks the directory for matching principal ids and filters to them.
+// Search and sort use the same snapshot, including defaults for unopened and retired accounts.
 // Sorting is in memory over the whole list (no paging yet): CreatedAt keeps store order
 // (reversed when descending); DisplayName/Email compare OrdinalIgnoreCase with nulls last in
 // both directions; Kind compares by enum name. Every sort breaks ties by store order.
@@ -65,16 +65,19 @@ public sealed partial class ListPrincipals
         PrincipalStore, ProfileDirectory, canReadProfiles,
         principals.Where(static principal => principal.MergedIntoPrincipalId is not null).Select(static principal => principal.Id),
         principals.Select(static principal => principal.Id), cancellationToken).ConfigureAwait(false);
-      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = adminAccountLookup.Profiles;
+      Dictionary<PrincipalId, ProfileDirectoryEntry> profiles = new(adminAccountLookup.Profiles);
       if (canReadProfiles)
       {
+        foreach (Principal principal in principals)
+        {
+          if (!profiles.ContainsKey(principal.Id)) profiles.Add(principal.Id, ProfileDirectory.DefaultFor(principal));
+        }
+
         if (search is not null)
         {
-          IReadOnlyList<PrincipalId> matches = await ProfileDirectory
-            .SearchAsync(search, cancellationToken)
-            .ConfigureAwait(false);
-          HashSet<PrincipalId> matching = [.. matches];
-          principals = [.. principals.Where(principal => matching.Contains(principal.Id))];
+          principals = [.. principals.Where(principal =>
+            profiles[principal.Id].DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            profiles[principal.Id].Email?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)];
         }
       }
 
@@ -109,7 +112,7 @@ public sealed partial class ListPrincipals
 
     private static IReadOnlyList<Principal> Sort(
       IReadOnlyList<Principal> principals,
-      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles,
+      Dictionary<PrincipalId, ProfileDirectoryEntry> profiles,
       PrincipalListSortColumn sortByPrincipalListSortColumn,
       bool descending)
     {

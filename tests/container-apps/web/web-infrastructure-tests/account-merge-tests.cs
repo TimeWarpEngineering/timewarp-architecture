@@ -464,7 +464,7 @@ internal class AccountMergeTests
       var targetProfileId = ProfileId.From(targetPrincipalId.Value);
       Profile sourceProfile = Profile.Create(sourceProfileId, "Ada", "en-US", "US", "system");
       sourceProfile.SetEmail("ada@example.com");
-      Profile targetProfile = Profile.Create(targetProfileId, populated ? "Grace" : "Member", "en-US", "US", "system");
+      Profile targetProfile = populated ? Profile.Create(targetProfileId, "Grace", "en-US", "US", "system") : ProfilePreferenceDefaults.Create(targetProfileId);
       if (populated) targetProfile.SetEmail("grace@example.com");
       await efProfileStore.AddAsync(sourceProfile);
       await efProfileStore.AddAsync(targetProfile);

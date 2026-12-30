@@ -128,7 +128,7 @@ public sealed class EfProfileStore : IProfileStore
       throw new InvalidOperationException($"Profile '{profile.Id}' does not exist.");
     }
 
-    storedProfile.Rename(profile.DisplayName);
+    storedProfile.Rename(profile.DisplayName, profile.ProfileNameSource);
     storedProfile.SetEmail(profile.Email);
     storedProfile.SetLanguage(profile.Language);
     storedProfile.SetRegion(profile.Region);
@@ -161,5 +161,66 @@ public sealed class EfProfileStore : IProfileStore
     }
 
     return false;
+  }
+}
+
+#region Design
+// Generated applications own their migration history. After the schema gate, repair only
+// missing or legacy rows. Legacy "Member" has no provenance. A directory snapshot identifies
+// names previously managed by sync. Conflict guards protect edits during concurrent boots.
+// Compute names in the profile feature so a database never needs its own copy of either list.
+#endregion
+
+public sealed class EfProfileNameBackfill(PostgresDbContext postgresDbContext) : IProfileNameBackfill
+{
+  public async Task ApplyAsync(CancellationToken cancellationToken)
+  {
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"""
+      UPDATE profiles.profiles AS profile
+      SET "ProfileNameSource" = CASE WHEN EXISTS (
+        SELECT FROM identity.directory_sync AS sync,
+          LATERAL jsonb_each(sync.snapshot::jsonb -> 'Profiles') AS entry
+        WHERE entry.value ->> 'PrincipalId' = profile."Id"::text
+          AND entry.value ->> 'DisplayName' = profile."DisplayName")
+        THEN {(int)ProfileNameSource.Registered} ELSE {(int)ProfileNameSource.Chosen} END
+      WHERE profile."ProfileNameSource" = 0 AND profile."DisplayName" <> 'Member'
+      """, cancellationToken).ConfigureAwait(false);
+
+    List<Guid> missing = await postgresDbContext.Database.SqlQueryRaw<Guid>(
+      """
+      SELECT p."Id" AS "Value" FROM identity.principals p
+      LEFT JOIN profiles.profiles profile ON p."Id" = profile."Id"
+      WHERE profile."Id" IS NULL OR profile."ProfileNameSource" = 0
+      """).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    foreach (Guid[] batch in missing.Chunk(500))
+    {
+      string[] generated = [.. batch.Select(value => ProfilePreferenceDefaults.Generate(PrincipalId.From(value)))];
+      await postgresDbContext.Database.ExecuteSqlAsync(
+        $"""
+        WITH names AS (
+          SELECT p."Id", defaults.generated,
+            CASE WHEN p."MergedIntoPrincipalId" IS NULL THEN
+              CASE WHEN length(btrim(p."DisplayName")) BETWEEN 1 AND {Profile.DisplayNameMaxLength} THEN btrim(p."DisplayName")
+                   WHEN p."PrincipalKind" = {(int)PrincipalKind.Agent} THEN (
+                     SELECT nullif(btrim(c."Nickname"), '') FROM identity.credentials c
+                     WHERE c."PrincipalId" = p."Id" AND c."CredentialType" = {(int)CredentialType.AgentKey}
+                     ORDER BY c."CreatedAt", c."Id" LIMIT 1)
+              END
+            END AS registered
+          FROM identity.principals p JOIN unnest({batch}, {generated}) AS defaults(id, generated) ON defaults.id = p."Id"
+        )
+        INSERT INTO profiles.profiles AS existing
+          ("Id", "DisplayName", "ProfileNameSource", "Language", "Region", "Theme", "Notifications", "Version")
+        SELECT "Id", coalesce(registered, generated),
+          CASE WHEN registered IS NULL THEN {(int)ProfileNameSource.Generated} ELSE {(int)ProfileNameSource.Registered} END,
+          {ProfilePreferenceDefaults.Language}, {ProfilePreferenceDefaults.Region}, {ProfilePreferenceDefaults.Theme}, false, 0
+        FROM names
+        ON CONFLICT ("Id") DO UPDATE SET "DisplayName" = excluded."DisplayName",
+          "ProfileNameSource" = excluded."ProfileNameSource", "Version" = existing."Version" + 1
+        WHERE existing."ProfileNameSource" = 0 AND existing."DisplayName" = 'Member'
+        """, cancellationToken).ConfigureAwait(false);
+    }
   }
 }

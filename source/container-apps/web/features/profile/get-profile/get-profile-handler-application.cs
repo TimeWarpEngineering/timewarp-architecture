@@ -6,7 +6,7 @@
 // Task 148:
 //   - Anonymous (no current principal): contract mock so demo works without sign-in (D3).
 //   - Authenticated: IProfileStore Find; create-if-missing with ProfileId.From(principal Guid) and
-//     ProfilePreferenceDefaults (Member / en-US / US / system, Notifications=false) (D1).
+//     ProfilePreferenceDefaults (registered or generated name / en-US / US / system, Notifications=false) (D1).
 //     Concurrent create races throw on unique PK / TryAdd → re-find. Application never takes
 //     PostgresDbContext (D4).
 //   - Response: DisplayName ← profile.DisplayName; Email optional; Notifications from the aggregate.
@@ -42,12 +42,16 @@ public sealed class GetProfile
     private readonly IProfileAvatarStore ProfileAvatarStore;
     private readonly CallerPermissionCheck CallerPermissionCheck;
 
+    private readonly IPrincipalStore? PrincipalStore;
+
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IProfileStore profileStore,
       IProfileAvatarStore profileAvatarStore,
-      CallerPermissionCheck callerPermissionCheck)
+      CallerPermissionCheck callerPermissionCheck,
+      IPrincipalStore? principalStore = null)
     {
+      PrincipalStore = principalStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       ProfileStore = profileStore;
       ProfileAvatarStore = profileAvatarStore;
@@ -77,12 +81,9 @@ public sealed class GetProfile
 
       if (profile is null)
       {
-        profile = Profile.Create(
-          profileId,
-          ProfilePreferenceDefaults.DisplayName,
-          ProfilePreferenceDefaults.Language,
-          ProfilePreferenceDefaults.Region,
-          ProfilePreferenceDefaults.Theme);
+        string? registeredName = PrincipalStore is null ? null :
+          (await PrincipalStore.GetPrincipalAsync(PrincipalId.From(profileId.Value), cancellationToken).ConfigureAwait(false))?.DisplayName;
+        profile = ProfilePreferenceDefaults.Create(profileId, registeredName);
 
         try
         {

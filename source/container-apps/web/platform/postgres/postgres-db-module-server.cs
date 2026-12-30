@@ -119,6 +119,7 @@ public sealed partial class PostgresDbModule : IModule
 
     serviceCollection.RemoveAll<IProfileStore>();
     serviceCollection.AddScoped<IProfileStore, EfProfileStore>();
+    serviceCollection.AddScoped<IProfileNameBackfill, EfProfileNameBackfill>();
     serviceCollection.RemoveAll<IProfileAvatarStore>();
     serviceCollection.AddScoped<IProfileAvatarStore, EfProfileAvatarStore>();
 

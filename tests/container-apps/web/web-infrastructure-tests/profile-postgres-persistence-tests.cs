@@ -13,6 +13,43 @@ internal class Round_Trip
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Round_Trip>();
 
+  public static async Task Backfill_Should_RepairLegacyAndMissingRowsOnce()
+  {
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfPrincipalStore efPrincipalStore = new(postgresDbContext);
+    var legacyPrincipal = Principal.Create(PrincipalKind.Human);
+    var registeredPrincipal = Principal.Create(PrincipalKind.Human);
+    registeredPrincipal.SetDisplayName("Mira Lane");
+    var agentPrincipal = Principal.Create(PrincipalKind.Agent);
+    var missingPrincipal = Principal.Create(PrincipalKind.Human);
+    foreach (Principal principal in new[] { legacyPrincipal, registeredPrincipal, agentPrincipal, missingPrincipal })
+      await efPrincipalStore.AddPrincipalAsync(principal);
+    await efPrincipalStore.AddCredentialAsync(Credential.Create(agentPrincipal.Id, CredentialType.AgentKey,
+      Guid.NewGuid().ToByteArray(), [1], nickname: "Build bot"));
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"""
+      INSERT INTO profiles.profiles ("Id", "DisplayName", "ProfileNameSource", "Language", "Region", "Theme", "Notifications", "Version")
+      VALUES ({legacyPrincipal.Id.Value}, 'Member', 0, 'fr-FR', 'FR', 'dark', true, 0)
+      """);
+
+    EfProfileNameBackfill efProfileNameBackfill = new(postgresDbContext);
+    await efProfileNameBackfill.ApplyAsync(default);
+    EfProfileStore efProfileStore = new(postgresDbContext);
+    Profile legacyProfile = (await efProfileStore.FindAsync(ProfileId.From(legacyPrincipal.Id.Value))).ShouldNotBeNull();
+    legacyProfile.DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(legacyPrincipal.Id));
+    legacyProfile.Theme.ShouldBe("dark");
+    legacyProfile.Notifications.ShouldBeTrue();
+    (await efProfileStore.FindAsync(ProfileId.From(registeredPrincipal.Id.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Mira Lane");
+    (await efProfileStore.FindAsync(ProfileId.From(agentPrincipal.Id.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Build bot");
+    (await efProfileStore.SearchAsync(ProfilePreferenceDefaults.Generate(missingPrincipal.Id))).ShouldContain(profile => profile.Id.Value == missingPrincipal.Id.Value);
+
+    legacyProfile.Rename("Member");
+    await efProfileStore.UpdateAsync(legacyProfile);
+    await efProfileNameBackfill.ApplyAsync(default);
+    (await efProfileStore.FindAsync(legacyProfile.Id)).ShouldNotBeNull().DisplayName.ShouldBe("Member");
+  }
+
   public static async Task Migrate_creates_profile_table_and_round_trips()
   {
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();

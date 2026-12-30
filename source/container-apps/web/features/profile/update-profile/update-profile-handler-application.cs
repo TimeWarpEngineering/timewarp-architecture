@@ -45,16 +45,11 @@ public sealed class UpdateProfile
       bool created = false;
       if (profile is null)
       {
-        profile = Profile.Create(
-          profileId,
-          ProfilePreferenceDefaults.DisplayName,
-          ProfilePreferenceDefaults.Language,
-          ProfilePreferenceDefaults.Region,
-          ProfilePreferenceDefaults.Theme);
+        profile = ProfilePreferenceDefaults.Create(profileId);
         created = true;
       }
 
-      profile.Rename(command.DisplayName);
+      ApplyName(profile, command.DisplayName);
       profile.SetEmail(command.Email);
       profile.SetLanguage(command.Language);
       profile.SetRegion(command.Region);
@@ -83,7 +78,7 @@ public sealed class UpdateProfile
               $"Profile '{profileId}' create raced but re-find returned null.");
           }
 
-          winnerProfile.Rename(command.DisplayName);
+          ApplyName(winnerProfile, command.DisplayName);
           winnerProfile.SetEmail(command.Email);
           winnerProfile.SetLanguage(command.Language);
           winnerProfile.SetRegion(command.Region);
@@ -107,6 +102,14 @@ public sealed class UpdateProfile
       }
 
       return ToResponse(profile);
+    }
+
+    private static void ApplyName(Profile profile, string? name)
+    {
+      if (string.IsNullOrWhiteSpace(name))
+        profile.Rename(ProfilePreferenceDefaults.Generate(PrincipalId.From(profile.Id.Value)), ProfileNameSource.Generated);
+      else if (name != profile.DisplayName)
+        profile.Rename(name);
     }
 
     private static Response ToResponse(Profile profile) =>

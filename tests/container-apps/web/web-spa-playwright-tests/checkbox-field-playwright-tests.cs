@@ -41,7 +41,7 @@ internal class CheckboxField_Given_Wasm
 
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
     await Assertions.Expect(page.Locator("[data-qa=ProfileDisplayName] input")).ToHaveValueAsync(
-      "Member",
+      ProfileEditPlaywright_.ProfileEdit_Given_Wasm.GeneratedName(),
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
 
     ILocator profileNotificationsLocator = page.Locator("[data-ask-tag-label='Notifications']");

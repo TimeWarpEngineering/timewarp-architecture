@@ -69,13 +69,13 @@ here, in the profile feature, with no new package.
 
 ## Checklist
 
-- [ ] Generator with fixed examples in the tests, so that a change of the word lists is noticed
-- [ ] New accounts get the right name for passkey and Microsoft 365
-- [ ] Existing "Member" accounts and accounts with no profile
-- [ ] Admin list and account page show, search and sort by it
-- [ ] Merge no longer compares with "Member"
-- [ ] Profile page text
-- [ ] Documentation that names the "Member" default
+- [x] Generator with fixed examples in the tests, so that a change of the word lists is noticed
+- [x] New accounts get the right name for passkey and Microsoft 365
+- [x] Existing "Member" accounts and accounts with no profile
+- [x] Admin list and account page show, search and sort by it
+- [x] Merge no longer compares with "Member"
+- [x] Profile page text
+- [x] Documentation that names the "Member" default
 
 ## Session
 

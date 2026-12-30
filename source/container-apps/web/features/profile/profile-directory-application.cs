@@ -19,6 +19,13 @@ public sealed class ProfileDirectory : IProfileDirectory
     ProfileStore = profileStore;
   }
 
+  public ProfileDirectoryEntry DefaultFor(Principal principal)
+  {
+    ArgumentNullException.ThrowIfNull(principal);
+    return ToEntry(ProfilePreferenceDefaults.Create(ProfileId.From(principal.Id.Value),
+      principal.MergedIntoPrincipalId is null ? principal.DisplayName : null));
+  }
+
   public async Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
     IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default)

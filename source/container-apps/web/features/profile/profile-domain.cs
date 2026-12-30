@@ -32,9 +32,19 @@
 // CA1852 so no pragma is needed.
 // ProfilesModel generates the constructor, properties, length limits and EF mapping. Create, named
 // mutations, and Invariants stay in this hand-written file.
+// ProfileNameSource values are stored integers ordered by merge precedence. Zero identifies
+// pre-upgrade rows. A user edit is chosen even when it spells the former default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Domain;
+
+public enum ProfileNameSource
+{
+  Legacy = 0,
+  Generated = 1,
+  Registered = 2,
+  Chosen = 3
+}
 
 public sealed partial class Profile
 {
@@ -55,7 +65,7 @@ public sealed partial class Profile
     EnsureRegion(region);
     EnsureTheme(theme);
 
-    return new Profile(ProfileId.New(), displayName, language, region, theme);
+    return new Profile(ProfileId.New(), displayName, language, region, theme) { ProfileNameSource = ProfileNameSource.Chosen };
   }
 
   public static Profile Create(
@@ -76,14 +86,15 @@ public sealed partial class Profile
     EnsureRegion(region);
     EnsureTheme(theme);
 
-    return new Profile(profileId, displayName, language, region, theme);
+    return new Profile(profileId, displayName, language, region, theme) { ProfileNameSource = ProfileNameSource.Chosen };
   }
 
-  public void Rename(string displayName)
+  public void Rename(string displayName, ProfileNameSource profileNameSource = ProfileNameSource.Chosen)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
     EnsureDisplayNameLength(displayName);
     DisplayName = displayName;
+    ProfileNameSource = profileNameSource;
   }
 
   public void SetEmail(string? email)

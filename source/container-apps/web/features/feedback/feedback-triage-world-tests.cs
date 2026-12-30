@@ -258,6 +258,8 @@ namespace TimeWarp.Architecture.Features.Feedback
       return InnerProfileDirectory.FindManyAsync(principalIds, cancellationToken);
     }
 
+    public ProfileDirectoryEntry DefaultFor(TimeWarp.Identity.Principal principal) => InnerProfileDirectory.DefaultFor(principal);
+
     public Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
       InnerProfileDirectory.SearchAsync(term, cancellationToken);
   }

@@ -166,12 +166,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       principalDetailDto.PrincipalProfileDto.Notifications.ShouldBeFalse();
     }
 
-    public static async Task PrincipalWithoutProfile_Should_HaveNullProfileAndCreateNone()
+    public static async Task PrincipalWithoutProfile_Should_ShowGeneratedNameAndCreateNone()
     {
       GetWorld getWorld = new();
       Principal agentPrincipal = await getWorld.AddAsync(PrincipalKind.Agent);
 
-      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.PrincipalProfileDto.ShouldBeNull();
+      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull().DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(agentPrincipal.Id));
       (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.RoleIds.ShouldBeEmpty();
       (await getWorld.InMemoryProfileStore.FindAsync(ProfileId.From(agentPrincipal.Id.Value))).ShouldBeNull("opening a principal never creates a profile");
     }

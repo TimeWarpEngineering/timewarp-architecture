@@ -18,9 +18,16 @@ namespace TimeWarp.Architecture.Abstractions;
 
 public interface IProfileDirectory
 {
+  ProfileDirectoryEntry DefaultFor(Principal principal);
+
   Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
     IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default);
+}
+
+public interface IProfileNameBackfill
+{
+  Task ApplyAsync(CancellationToken cancellationToken);
 }

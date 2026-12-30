@@ -38,7 +38,7 @@ internal class ProfileAvatar_Given_Wasm
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
 
     await Assertions.Expect(page.Locator("[data-qa=ProfileDisplayName] input")).ToHaveValueAsync(
-      "Member",
+      ProfileEditPlaywright_.ProfileEdit_Given_Wasm.GeneratedName(),
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
     ILocator requirementsLocator = page.Locator("[data-qa=ProfileAvatarRequirements]");
     await Assertions.Expect(requirementsLocator).ToContainTextAsync(ProfileAvatarRules.SizeLimitPhrase, new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });

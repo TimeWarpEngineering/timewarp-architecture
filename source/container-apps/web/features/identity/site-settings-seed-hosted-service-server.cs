@@ -111,6 +111,8 @@ internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
       try
       {
         _ = await siteSettingsSeeder.GetOrSeedAsync(cancellationToken).ConfigureAwait(false);
+        IProfileNameBackfill? profileNameBackfill = serviceScope.ServiceProvider.GetService<IProfileNameBackfill>();
+        if (profileNameBackfill is not null) await profileNameBackfill.ApplyAsync(cancellationToken).ConfigureAwait(false);
         return;
       }
       catch (Exception exception) when (attempt < MaxAttempts && SiteSettingsSeeder.IsUndefinedTable(exception))

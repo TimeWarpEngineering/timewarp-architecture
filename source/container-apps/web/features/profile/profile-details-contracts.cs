@@ -7,8 +7,7 @@
 // rule set via SetValidator so the Profile page form matches the PUT body. Avatar is display-only
 // (GetProfile) and is not on this interface. Length literals duplicate Profile.DisplayNameMaxLength
 // / EmailMaxLength — contracts must not reference the domain assembly. Email is optional
-// (progressive; never a register/session gate). DisplayName stays required so chrome always has a name
-// (GetProfile create-if-missing defaults to "Member").
+// (progressive; never a register/session gate). Clearing DisplayName restores the generated name.
 // Language and Region are BCL ISO catalogs, not handwritten lists: Languages/Regions hold Entry
 // rows (specific cultures + distinct ISO 3166-1 alpha-2); LanguageCodes/RegionCodes cache the
 // same-order code lists for Combobox Items. Validators use CultureInfo.GetCultureInfo(name,
@@ -27,7 +26,7 @@ namespace TimeWarp.Architecture.Features.Profiles;
 
 public interface IProfileDetails
 {
-  [Description("The name shown for the user. Required, at most 100 characters.")]
+  [Description("The name shown for the user. At most 100 characters. Clear to restore the generated name.")]
   public string DisplayName { get; set; }
   [Description("The user's email address. Optional, at most 254 characters.")]
   public string? Email { get; set; }
@@ -161,7 +160,7 @@ public sealed class ProfileDetailsValidator : AbstractValidator<IProfileDetails>
 
   public ProfileDetailsValidator()
   {
-    RuleFor(profileDetails => profileDetails.DisplayName).NotEmpty().MaximumLength(MaxDisplayNameLength);
+    RuleFor(profileDetails => profileDetails.DisplayName).MaximumLength(MaxDisplayNameLength);
     RuleFor(profileDetails => profileDetails.Email)
       .MaximumLength(MaxEmailLength)
       .EmailAddress()
