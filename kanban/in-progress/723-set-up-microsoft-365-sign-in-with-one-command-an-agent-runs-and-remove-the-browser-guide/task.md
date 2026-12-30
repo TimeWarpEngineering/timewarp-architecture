@@ -109,3 +109,28 @@ required
 - Live changes to any Microsoft tenant. Use the existing deterministic Graph and `az` fixtures.
 - Release-workflow deploys. Their repository variables stay documented in `release-deploy.md`.
 - Cutting a release.
+
+## Resume note
+
+2026-12-30
+
+```text
+The command and the removal are good. Keep them. Fix these before review.
+
+1. The copied instructions must fit the running app. `GetSiteSettings.Handler` hard-codes `--target aca-neon` in every text.
+   - An app that runs in Development gets the local commands: `dev entra setup` without `--target` (with its configured public origin and tenant), its dry run first, then a restart and `dev entra status`. An app served locally behind its own HTTPS name is the first place this page is used.
+   - A deployed app gets the target it was deployed with. Let the AppHost pass its publish target to web-server and read it from configuration. When it is not known, the text tells the agent to ask.
+   - `--target aca` works like `aca-neon`: both have the same `web-server` container app. Other targets are refused with a message that says so, and the page then says what to do instead of showing a command that is refused.
+   - Move the text out of the settings handler into a type of its own, with tests for: local, deployed first setup, change of address, repair, origin unknown.
+
+2. Directory sync. In the first live use, **Read people** failed with "Graph permission is missing" and nothing said how to add it.
+   - The text says: ask me whether I want directory sync, and if yes add `--sync` to both setup commands.
+   - Where Directory sync shows that error, link to the page with the instructions.
+   - The printed consent link goes to `/adminconsent` without a redirect, which returns the administrator to the app's `/signin-oidc` and an error page. Print the registration's API permissions page in the Entra admin center instead, and the `az ad app permission admin-consent --id <client id>` command as the other way. A person does either one; the agent does not run it. Give the page's own consent link the same check.
+
+3. A site that was set up by hand has a stored client id and secret but no `EntraSetup:*` values. The first run on it must reuse that registration and leave a working site. Name in the plan every other credential on the registration, with its end date, so a person can remove an old one. Never delete a credential this command did not make. Add a test.
+
+4. The page. `Copy instructions for your agent` is stretched over the whole card; give it its natural width like the other buttons. Show the copied text in one code block that keeps its line breaks and scrolls or wraps on a narrow screen, not as spaced paragraphs, so that the commands are recognizable. Copied and shown text stay identical.
+
+5. Evidence gate: all 7 changed UI files are uncovered, because no line in `evidence/readme.md` has a `covers` clause. Add them, for example `covers MicrosoftSetupPage` on an `/admin/microsoft-365` line, `covers AuthenticationPage`, `covers SetupPage`, `covers SettingsPage`, `covers page-registry-tests`. A clause may name only UI files this branch changed; one other name voids the clause. Take the page screenshots again after items 1 to 4, light and dark, plus one at 390 pixels wide, and check them yourself.
+```
