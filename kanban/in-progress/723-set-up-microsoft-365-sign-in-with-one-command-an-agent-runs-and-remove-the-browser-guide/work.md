@@ -208,8 +208,21 @@ Smoke /Admin/Authentication with a wired GUID tenant and an unconfirmed registra
 - [/Admin/Setup · non-dismissable confirmation checklist row](evidence/admin-setup.png)
 - [/Settings · warning beside Link Microsoft 365](evidence/settings.png)
 
+### Review disposition
+
+Clean after four rounds. Effort 2, one axis (general).
+
+| Severity | Open | Fixed | Wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 8 | 0 |
+| suggestion | 0 | 3 | 0 |
+| nit | 0 | 0 | 0 |
+
+M1 to M9 came from round 1, M10 from round 2 and M11 from round 3. Round 4 confirmed the M11 fix and raised nothing new. The framework is `review/review-framework.md` and the last round is `review/round-4/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10
 - Round 3: Blocked — open M11
+- Round 4: Done
