@@ -343,9 +343,9 @@ Composition of a value object cascades by convention. Aggregation is `Restrict`.
 association is not ownership: required emits `NoAction`, optional emits `ClientNoAction`.
 A typed id with no line is not a foreign key. Strict ownership failures are TWE022.
 
-The generated shape, the PostgreSQL outcomes, Financial, and the deferrals are in
+The generated shape, the PostgreSQL outcomes, the owner-trigger install, Financial, and the deferrals are in
 [references/ownership-and-deletion.md](references/ownership-and-deletion.md).
-why: task 724.
+why: task 724. The trigger install is review round 2 M6.
 
 ## Persistence golden path (Postgres + EF)
 

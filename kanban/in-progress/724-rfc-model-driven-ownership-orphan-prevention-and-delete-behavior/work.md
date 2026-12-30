@@ -25,13 +25,14 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 - Implementer: Grok rfc oracle (2026-12-30)
 - Implement-fix-2: Grok (2026-12-31). M1–M5.
+- Implement-fix-3: Grok (2026-12-31). M6. The owner trigger is installed after the tables exist. Flow and this repo had no earlier statement of that step.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-30T17:26:37Z
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2c7fd-5ff0-7902-81a2-58e868ca35ec, max-turns 500, Done — 2026-12-30T18:55:48Z
 
 ## Review
 
 - Round 1: Changes requested — M1, M2, M3, M4, M5. Fixed on the implement-fix-2 pass.
-- Round 2: Blocked — open M6
+- Round 2: Blocked — open M6. Fixed on the implement-fix-3 pass.
 ## Notes
 
 - Working RFC: `rfc/rfc.md`. Ballots are sidecars under `rfc/` and are copied into the Reviewer opinions section without rewriting them.
@@ -39,7 +40,7 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 ## Checklist additions
 
-- Entity composition, including a `BEFORE UPDATE` trigger on the owner column and a version walk that sees a composition foreign key that is not EF-owned. Scope: the generator reports TWE022 and emits nothing for an entity part. Reason: a private setter does not bind SQL, and the version walk does not yet see that foreign key. Value-object composition stays `OwnsMany`. A strict model emits a `BEFORE UPDATE` trigger that rejects a change to the owner column. Direct SQL that reparents the part fails, and the row keeps its owner. A non-strict model does not emit the trigger, and that first-cut limit remains until the model opts in. Revisit when a product model composes an entity.
+- Entity composition, including a `BEFORE UPDATE` trigger on the owner column and a version walk that sees a composition foreign key that is not EF-owned. Scope: the generator reports TWE022 and emits nothing for an entity part. Reason: a private setter does not bind SQL, and the version walk does not yet see that foreign key. Value-object composition stays `OwnsMany`. A strict model emits a `BEFORE UPDATE` trigger that rejects a change to the owner column after `{Model}OwnershipGuards.Apply` or the migration that runs its `Sql`. Direct SQL that reparents the part then fails, and the row keeps its owner. A non-strict model does not emit the trigger, and that first-cut limit remains until the model opts in. Revisit when a product model composes an entity.
 - Recursive same-type ownership and the retryable lock. Scope: same-type ownership is TWE022. Reason: the written lock can commit a cycle or deadlock. A non-recursive required foreign key whose owner type is not the part type cannot cycle. Revisit when a product model needs a tree and the protocol is: collect ids, `SELECT … FOR UPDATE` in id order, re-read, retry if a new id appears, then assign, inside the save transaction.
 - Repo Explorer panel. Scope: the generator emits an internal `{Model}Ownership` document with the parent edge and the root edge. Reason: timewarp-dev-tools is another repository, and this cut adds no public host type. Revisit when that host reads the document.
 - Feedback attachment cascade and `OwnerPrincipalId`. Scope: inventory only. The attachment cascade stays the hand-written optional foreign key, and `OwnerPrincipalId` stays a scalar with no foreign key. Reason: separate class models cannot state an association (CM009). Revisit when the feedback model can state that association.
@@ -49,19 +50,28 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 ## Results
 
-A both-ends-single association emits `WithOne`, so PostgreSQL unique-indexes that foreign key. A second non-null self-reference inserted with SQL is rejected, and several null references stay allowed. A strict value-object composition emits a `BEFORE UPDATE` trigger that rejects a change to the owner column, and the row keeps its owner. Entity composition stays TWE022. The PostgreSQL suite applies the generated teaching configuration, typed ids, and cardinality. An unloaded tracked `Remove` and `ExecuteDelete` are separate cases, and both leave the principal, the dependent, and the owned line in place. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures.
+A both-ends-single association emits `WithOne`, so PostgreSQL unique-indexes that foreign key. A second non-null self-reference inserted with SQL is rejected, and several null references stay allowed. A strict value-object composition emits a `BEFORE UPDATE` trigger that rejects a change to the owner column once it is installed, and the row keeps its owner. `EnsureCreated` and an EF migration scaffold leave that trigger absent. After the owned tables exist and before writes, tests call `{Model}OwnershipGuards.Apply(context.Database)`, and a product migration runs `migrationBuilder.Sql({Model}OwnershipGuards.Sql)`. Entity composition stays TWE022. The PostgreSQL suite applies the generated teaching configuration, typed ids, and cardinality. An unloaded tracked `Remove` and `ExecuteDelete` are separate cases, and both leave the principal, the dependent, and the owned line in place. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures.
 
 ### Review disposition
 
-Round 2 (general, effort 3) requests changes. Five bugs fixed (M1–M5), one suggestion open (M6), zero nits and zero exceptions. The generated guard rejects reparenting once installed. The shipped guidance needs to explain when to install it because EF schema creation alone leaves it absent. The restatement matches the task. Reviewed the fix delta and recorded gates without rerunning them. See the [framework](review/review-framework.md), [round 2 review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
+Round 2 (general, effort 3) requested changes. Five bugs fixed (M1–M5) and one suggestion (M6) fixed on this pass. The shipped guidance now says to call `{Model}OwnershipGuards.Apply(context.Database)` after table creation and before writes, and to install the same `Sql` from the migration that creates the owned table. The before-and-after trigger assertions in `Script_Should_EmitRestrictAndOmitNoAction` were left in place. See the [framework](review/review-framework.md), [round 2 review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
 
 Round 1 (general, effort 3) requested M1–M5. This pass fixes them. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
 
 ### How to validate
 
-Smoke: build the repo, run the ownership generator tests and the PostgreSQL ownership class, lint skills at the pinned vally, and run default template smoke.
+Smoke: build the repo and lint skills at the pinned vally. Read the owner-trigger install in `skills/tw-aggregate-pattern/references/ownership-and-deletion.md`.
 
-Expect: build is 0 warnings and 0 errors. The generator tests show `WithOne` for the self-association and the owner-immutability trigger text for the strict teaching model. PostgreSQL rejects a duplicate non-null self-reference (`23505`), rejects a direct owner-column change (`23514`) while the row keeps its owner, and rejects both an unloaded tracked delete and `ExecuteDelete` (`23503`) while the rows remain. Skill lint is 17/17. Template smoke succeeds, including `ownership-teaching` in the generated app. These tests are csproj Jaribu classes (`RegisterTests`), not standalone runfiles. CI runs the full suite.
+Expect: build is 0 warnings and 0 errors. Skill lint is 17/17. The reference names `{Model}OwnershipGuards.Apply(context.Database)` after the tables exist and before writes, and `migrationBuilder.Sql({Model}OwnershipGuards.Sql)` in the migration `Up` after `CreateTable`. `Script_Should_EmitRestrictAndOmitNoAction` still asserts `Line_owner_immutable` is absent after `EnsureCreated` and present after `OrdersOwnershipGuards.Apply`. This pass edited no test file and no production C#, so those Jaribu classes were not re-run. They are csproj classes (`RegisterTests`), not standalone runfiles. CI runs the full suite.
+
+Implement-fix-3, this tree:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings, 232.8s. Log: `artifacts/dev-logs/build.log`. Each logged build reports 0 Warning(s) and 0 Error(s).
+- No test file was added or edited. `domain-model-ownership-tests.cs` and `ownership-delete-behavior-tests.cs` were not re-run. Their results on the prior tree are below.
+- `mise exec node@26.15.0 -- ./bin/dev lint-skills` — PASS. vally 0.19.0, 17 skills linted, 17 passed, both eval specs valid. The active node 26.15.1 does not provide vally.
+- `ganda repo audit --fix` — pass, exit 0, 50 passed, 0 failed, 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths: 42 unmatched paths). `--fix` did not change files.
+
+Prior tree (implement-fix-2). The test files and the template output were not edited after these runs:
 
 - `./bin/dev build` — PASS, 0 errors, 0 warnings, 279.3s. Log: `artifacts/dev-logs/build-fix-2b.log`.
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-ownership-tests.cs` — PASS. Class `DomainModelOwnership_Given_StrictModel`, 10.1s (command 20.5s). Log: `artifacts/dev-logs/test-fix-2-unit.log`. The model files that class reads were not edited after that pass.
@@ -74,7 +84,7 @@ Expect: build is 0 warnings and 0 errors. The generator tests show `WithOne` for
 ### Evidence boundaries
 
 - The generator tests compile the emitted C# and assert its text. They do not open PostgreSQL.
-- The PostgreSQL tests apply the generated teaching configuration, typed ids, and relationship cardinality. They assert the create script, `pg_get_constraintdef`, the unique self-reference index (a second non-null reference inserted with SQL is `23505`; several nulls remain), the owner-immutability trigger (direct SQL that changes the owner column fails and the row keeps its owner), the exception type, surviving rows, foreign-key values, and rollback. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures.
+- The PostgreSQL tests apply the generated teaching configuration, typed ids, and relationship cardinality. They assert the create script, `pg_get_constraintdef`, the unique self-reference index (a second non-null reference inserted with SQL is `23505`; several nulls remain), the owner-immutability trigger (absent after `EnsureCreated`, present after `OrdersOwnershipGuards.Apply`; direct SQL that then changes the owner column fails and the row keeps its owner), the exception type, surviving rows, foreign-key values, and rollback. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures. The before-and-after assertions were not edited on this pass.
 - Entity-composition reparent is not executed. That shape is TWE022.
 - A lone aggregate with no strict edge is not a missing-owner diagnostic. The missing-owner case opts in with «ApplicationRoot» on another aggregate.
 - timewarp-financial and timewarp-ramani were not edited. The Explorer panel is not in this repository.
