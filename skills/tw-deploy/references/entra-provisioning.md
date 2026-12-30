@@ -5,7 +5,17 @@ the configured HTTPS `SiteMetadata:BaseUrl` for a move, then
 `Authentication:Entra:PublicOrigin`. Supply the public origin if neither is set.
 Keep a local administrator passkey available.
 
-## Azure Container Apps with Neon
+## Local development
+
+Run `dev entra setup --public-origin https://app.example --tenant <guid> --dry-run`
+with the local HTTPS name. Show the plan and wait for approval, then repeat
+without `--dry-run`. Restart with `dev run` and check `dev entra status`.
+Local setup uses Web.Server secrets and includes localhost callbacks.
+
+## Azure Container Apps
+
+Use the published target throughout. The example uses `aca-neon`. For Azure
+Database for PostgreSQL use `aca` in all four commands.
 
 Have the operator run `az login` for the home tenant. From the generated app,
 substitute its HTTPS origin and tenant GUID. Choose `home` for this organization
@@ -29,7 +39,8 @@ when the address changes. Rerun with the new origin to keep old callbacks.
 AppHost user secrets hold the four `Parameters:entra-*` settings and credential
 metadata. Check for deployment environment overrides. Status checks the secret
 reference, never the secret value. Use the printed expiry to plan renewal.
-For local development, `dev entra setup` still uses Web.Server secrets and localhost.
+Setup reuses a manually configured client ID and secret. Check the listed
+credential names and expiry dates before retiring any old credentials.
 
 For additional organizations, verify the registration supports any organization,
 then confirm and save in **Admin → Authentication**. Link your Microsoft account
@@ -39,9 +50,13 @@ in **Settings**. Allow new Microsoft accounts explicitly if desired.
 
 Include `--sync` on both setup commands to request Microsoft Graph
 `User.Read.All` (application). A tenant administrator must review the printed
-consent link and decide whether to grant organization-wide access. An agent
+API permissions page in the Entra admin center and decide whether to grant
+organization-wide access. The printed Azure CLI alternative is also for that
+administrator. An agent
 must never grant consent. In **Admin → Directory sync**, read people, review
 proposed accounts and locks, and apply only the selected changes. Repeat when
 membership changes. No scheduled read runs.
 
 For release workflows, see [release deployment](release-deploy.md).
+
+why: task 723 resume, 2026-12-30, distinguish local and published setup and administrator consent.

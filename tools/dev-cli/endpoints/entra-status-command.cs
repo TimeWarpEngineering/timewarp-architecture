@@ -21,7 +21,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
   [Option("tenant", Description = "Tenant id, default domain, or display name (match against visible Azure tenants)")]
   public string? Tenant { get; set; }
 
-  [Option("target", Description = "ACA deployment target (aca-neon)")]
+  [Option("target", Description = "ACA deployment target (aca or aca-neon)")]
   public string? Target { get; set; }
 
   internal sealed class Handler : IRequestHandler<EntraStatusCommand, Unit>

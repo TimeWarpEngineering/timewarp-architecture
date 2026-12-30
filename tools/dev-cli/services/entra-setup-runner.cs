@@ -59,6 +59,11 @@ internal static class EntraSetupRunner
       return;
     }
 
+    if (entraSetupOptions.Sync && !await EntraSetupAppStep.RequestDirectorySyncAsync(entraSetupContext).ConfigureAwait(false))
+    {
+      return;
+    }
+
     if (!await EntraSetupSecretsStep.MaybeMintSecretAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
@@ -125,8 +130,15 @@ internal static class EntraSetupRunner
 
     entraSetupContext.Terminal.WriteLine("");
     entraSetupContext.Terminal.WriteLine("Microsoft 365 sign-in is offered on the next Web.Server start. An administrator can turn it off on /Admin/Authentication.".Green());
-    entraSetupContext.Terminal.WriteLine("Optional directory sync: add Microsoft Graph User.Read.All (Application) to this registration. A home tenant administrator must review and grant consent. Setup does neither.");
-    entraSetupContext.Terminal.WriteLine($"https://portal.azure.com/{entraSetupContext.TenantId}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{entraSetupContext.AppId}");
+    if (entraSetupContext.EntraSetupOptions.Sync && !entraSetupContext.EntraCli.IsDryRun)
+    {
+      entraSetupContext.Terminal.WriteLine(DeployedEntra.ConsentInstructions(entraSetupContext.TenantId, entraSetupContext.AppId));
+    }
+    else if (!entraSetupContext.EntraSetupOptions.Sync)
+    {
+      entraSetupContext.Terminal.WriteLine("Optional directory sync: use --sync to request Microsoft Graph User.Read.All (Application). A tenant administrator must grant consent.");
+    }
+
     entraSetupContext.Terminal.WriteLine("Next: `dev run`, browse the app, click \"Continue with Microsoft 365\".".Green());
   }
 }

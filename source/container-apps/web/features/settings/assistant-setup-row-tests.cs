@@ -52,6 +52,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await StoreWith(SiteSettings.Create());
       EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientSecret = "private-test-value" };
       using Microsoft.Extensions.Configuration.ConfigurationManager configurationManager = new();
+      configurationManager["Publish:Target"] = "aca-neon";
       async Task<string> Instructions()
       {
         OneOf<GetSiteSettings.Response, SharedProblemDetails> result =
@@ -75,6 +76,25 @@ namespace TimeWarp.Architecture.Features.Settings
       configurationManager["SiteMetadata:BaseUrl"] = "https://new.example";
       (await Instructions()).ShouldContain("Change of address");
       (await Instructions()).ShouldContain("--public-origin https://new.example");
+    }
+
+    public static Task MicrosoftInstructionsFollowTheRunningHost()
+    {
+      var home = Guid.NewGuid();
+      AuthenticationWiring authenticationWiring = new(true, home);
+      string Prompt(bool local, string? target) =>
+        MicrosoftSetupInstructions.Create(authenticationWiring, "https://local.example", "https://local.example", false, local, target);
+      string local = Prompt(true, "aca");
+      local.ShouldContain($"dev entra setup --public-origin https://local.example --tenant {home:D} --dry-run");
+      local.ShouldContain("Restart the local app");
+      local.ShouldContain("dev entra status");
+      local.ShouldNotContain("--target");
+      local.ShouldNotContain("dev deploy");
+      local.ShouldContain("--sync to both setup commands");
+      Prompt(false, "aca").ShouldContain("dev deploy --target aca --yes");
+      Prompt(false, null).ShouldContain("Ask me which target");
+      Prompt(false, "compose").ShouldNotContain("dev entra setup");
+      return Task.CompletedTask;
     }
 
     public static async Task NoChatTargetShowsADismissableRowThatLinksToAdminAi()

@@ -13,6 +13,57 @@ internal class Setup_Given_
   private const string Origin = "https://site.example";
   private const string Password = "fixture-password";
 
+  public static async Task HandConfiguredAcaShouldKeepRegistrationAndListCredentials()
+  {
+    const string client = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    List<string> log = [];
+    string store = $"Parameters:entra-client-id = {client}\nParameters:entra-client-secret = {Password}";
+    int writes = 0;
+    Task<string> Capture(string executable, string[] arguments, string? input)
+    {
+      string line = executable + " " + string.Join(' ', arguments);
+      log.Add(line);
+      if (arguments[0] == "account") return Task.FromResult($$"""{"tenantId":"{{Home}}"}""");
+      if (arguments[0] == "user-secrets")
+      {
+        if (arguments[1] == "list") return Task.FromResult(store);
+        input.ShouldNotBeNull();
+        input.ShouldNotContain("client-secret");
+        foreach (KeyValuePair<string, JsonNode?> pair in JsonNode.Parse(input)!.AsObject())
+          store += $"\n{pair.Key} = {pair.Value}";
+        writes++;
+        return Task.FromResult("");
+      }
+
+      if (arguments[1] == "sp" && arguments[2] == "list") return Task.FromResult("[{}]");
+      if (arguments[2] != "show" || arguments[4] != client) throw new InvalidOperationException(line);
+      return Task.FromResult($$"""
+        {"appId":"{{client}}","displayName":"manual","signInAudience":"AzureADMyOrg",
+         "web":{"redirectUris":["{{Origin}}/signin-oidc"]},
+         "requiredResourceAccess":[{"resourceAppId":"{{DeployedEntra.Graph}}","resourceAccess":[{"id":"{{DeployedEntra.ReadUsers}}","type":"Role"}]}],
+         "passwordCredentials":[{"keyId":"old","displayName":"previous","endDateTime":"2025-01-01"},
+           {"keyId":"current","displayName":"operator","endDateTime":"2099-01-01"}]}
+        """);
+    }
+
+    DeployedEntra deployedEntra = new(Capture, log.Add);
+    Task Setup(bool apply) => deployedEntra.ExecuteAsync("aca", Home, Origin, null, null, true, apply, false);
+    await Setup(false);
+    writes.ShouldBe(0);
+    log.ShouldContain("Credential previous (old) expires 2025-01-01.");
+    log.ShouldContain("Credential operator (current) expires 2099-01-01.");
+    await Setup(true);
+    await Setup(true);
+    writes.ShouldBe(1);
+    string output = string.Join('\n', log);
+    output.ShouldNotContain(Password);
+    output.ShouldContain($"CallAnAPI/appId/{client}");
+    output.ShouldContain($"az ad app permission admin-consent --id {client}");
+    output.ShouldNotContain("/adminconsent");
+    (await Should.ThrowAsync<InvalidOperationException>(() =>
+      deployedEntra.ExecuteAsync("compose", Home, Origin, null, null, false, true, false))).Message.ShouldContain("aca-neon");
+  }
+
   public static async Task InterruptedWriteShouldRecoverWithoutDuplicatesOrDisclosure()
   {
     List<string> log = [];

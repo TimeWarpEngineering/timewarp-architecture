@@ -45,10 +45,11 @@ internal class MicrosoftAdministrationPages_Should_
       new MicrosoftAdministration.Row(Guid.NewGuid(), directoryChange, "Person", "person@example.test", "", [], null, false))];
     MicrosoftAdministration.Run run = new(new DateTimeOffset(2026, 12, 29, 15, 20, 0, TimeSpan.FromHours(7)),
       "Sam Rivera", "actor", [], [], [], [], 0, 0);
-    MicrosoftAdministration.DirectoryData directoryData = new("token", new Uri("https://example.test/"), null, "revision", rows, [run]);
+    MicrosoftAdministration.DirectoryData directoryData = new("token", new Uri("https://example.test/"), "Graph permission is missing.", "revision", rows, [run]);
     typeof(DirectoryState).GetProperty(nameof(DirectoryState.DirectoryData))!.SetValue(directoryState, directoryData);
     string html = await RenderSnapshotAsync<DirectorySyncPage>(spaTestScope);
     html.ShouldContain("2026-12-29T08:20:00Z · Sam Rivera");
+    html.ShouldContain("/admin/microsoft-365");
     int previous = -1;
     foreach (string heading in new[] { "To be locked", "New", "Changed", "To be unlocked", "Skipped" })
     {

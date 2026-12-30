@@ -51,12 +51,9 @@
       </Section>
       <Section Title="Set up with your agent">
         <div class="twe-stack">
-          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => AgentLinksState.CopyOnboarding(CopySlot, data.MicrosoftInstructions))">Copy instructions for your agent</FluentButton>
+          <div><FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => AgentLinksState.CopyOnboarding(CopySlot, data.MicrosoftInstructions))">Copy instructions for your agent</FluentButton></div>
           @if (AgentLinksState.CopiedSlot == CopySlot) { <span role="status">Copied</span> }
-          @foreach (string line in data.MicrosoftInstructions.Split('\n'))
-          {
-            <div>@line</div>
-          }
+          <pre><code>@data.MicrosoftInstructions</code></pre>
         </div>
       </Section>
     }

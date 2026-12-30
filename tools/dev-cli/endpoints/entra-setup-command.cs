@@ -35,7 +35,7 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
   [Option("dry-run", Description = "Print az and user-secrets invocations without running them")]
   public bool DryRun { get; set; }
 
-  [Option("target", Description = "ACA deployment target (aca-neon)")]
+  [Option("target", Description = "ACA deployment target (aca or aca-neon)")]
   public string? Target { get; set; }
 
   [Option("audience", Description = "home or any organization")]
@@ -72,7 +72,8 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
         command.PublicOrigin,
         command.RedirectUri,
         command.NewSecret,
-        command.DryRun);
+        command.DryRun,
+        command.Sync);
       await EntraSetupRunner.RunAsync(Terminal, entraSetupOptions, ct).ConfigureAwait(false);
       return Unit.Value;
     }

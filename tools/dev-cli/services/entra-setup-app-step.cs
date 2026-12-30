@@ -46,6 +46,27 @@ internal static class EntraSetupAppStep
     return true;
   }
 
+  internal static async Task<bool> RequestDirectorySyncAsync(EntraSetupContext entraSetupContext)
+  {
+    entraSetupContext.Terminal.WriteLine("Request Microsoft Graph User.Read.All (Application) if missing. An administrator must grant consent separately.");
+    EntraCli entraCli = entraSetupContext.EntraCli;
+    if (entraCli.IsDryRun) return true;
+    string id = entraSetupContext.AppId;
+    CommandOutput existingCommandOutput = await entraCli.CaptureAzAsync(["ad", "app", "show", "--id", id,
+      "--query", $"requiredResourceAccess[?resourceAppId=='{DeployedEntra.Graph}'].resourceAccess[] | [?id=='{DeployedEntra.ReadUsers}' && type=='Role'].id", "-o", "tsv"]).ConfigureAwait(false);
+    if (existingCommandOutput.Success)
+    {
+      if (!string.IsNullOrWhiteSpace(existingCommandOutput.Stdout)) return true;
+      CommandOutput addCommandOutput = await entraCli.CaptureAzAsync(["ad", "app", "permission", "add", "--id", id,
+        "--api", DeployedEntra.Graph, "--api-permissions", DeployedEntra.ReadUsers + "=Role"]).ConfigureAwait(false);
+      if (addCommandOutput.Success) return true;
+    }
+
+    entraSetupContext.Terminal.WriteErrorLine("Could not check or request User.Read.All. Check registration permissions.");
+    Environment.ExitCode = 1;
+    return false;
+  }
+
   internal static async Task<bool> OfferOrganizationLookupAsync(EntraSetupContext entraSetupContext)
   {
     const string graph = "00000003-0000-0000-c000-000000000000";

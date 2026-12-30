@@ -3,7 +3,14 @@
   overflow-wrap: anywhere;
 }
 
-.actions { align-items: flex-start; }
+pre {
+  margin: 0;
+  padding: var(--twe-space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+  line-height: 1.5;
+}
 
 dl {
   display: grid;

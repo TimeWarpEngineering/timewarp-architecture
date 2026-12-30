@@ -47,7 +47,11 @@
           <p>Preview changes before applying them. Free licences count.</p>
           <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
           <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
-          @if (data.Notice is not null) { <p role="status">@data.Notice</p> }
+          @if (data.Notice is not null)
+          {
+            <p role="status">@data.Notice</p>
+            <RouteLink Route="/admin/microsoft-365">Set up Microsoft 365 sign-in and directory sync permissions</RouteLink>
+          }
         </div>
       </Section>
       @if (data.Rows is { } rows)

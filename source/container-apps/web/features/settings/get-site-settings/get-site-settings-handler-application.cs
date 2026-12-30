@@ -29,6 +29,8 @@ public sealed class GetSiteSettings
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly string? SiteOrigin;
+    private readonly string? PublishTarget;
+    private readonly bool Development;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> Options;
     private readonly PasskeyHostSightings PasskeyHostSightings;
@@ -39,8 +41,11 @@ public sealed class GetSiteSettings
       IOptions<EntraAuthenticationOptions> options,
       PasskeyHostSightings passkeyHostSightings,
       IAssistantChatTargetCheck assistantChatTargetCheck,
-      Microsoft.Extensions.Configuration.IConfiguration? configuration = null)
+      Microsoft.Extensions.Configuration.IConfiguration? configuration = null,
+      IHostEnvironment? hostEnvironment = null)
     {
+      Development = hostEnvironment?.IsDevelopment() == true;
+      PublishTarget = configuration?["Publish:Target"];
       SiteOrigin = configuration?["SiteMetadata:BaseUrl"];
       SiteSettingsStore = siteSettingsStore;
       Options = options;
@@ -102,20 +107,6 @@ public sealed class GetSiteSettings
       string? origin = PublicOrigin(configuredEntraAuthenticationOptions.PublicOrigin);
       string? site = PublicOrigin(SiteOrigin) ?? origin;
       bool external = EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId);
-      string scenario = !authenticationWiring.Microsoft365Wired ? "First setup" : site != origin ? "Change of address" : "Repair";
-      string tenant = authenticationWiring.HomeTenantId is { } home ? $" --tenant {home:D}" : "";
-      string setup = $"dev entra setup --target aca-neon --public-origin {site ?? "<public-origin>"}{tenant} --audience {(external ? "any" : "home")}";
-      string instructions = $"""
-        {scenario} for Microsoft 365 sign-in. { (site is null ? "Ask me for the public HTTPS origin and replace <public-origin> below." : $"Use {site}.") }
-        Ask me to run az login for the home organization. Only a person may sign in or open the administrator consent link for optional directory sync.
-        Run this read-only plan and show it to me:
-        {setup}
-        Wait for my explicit yes before running these commands in order:
-        {setup} --yes
-        dev deploy --target aca-neon --yes
-        dev entra status --target aca-neon
-        Stop on any error and report differences. Never display credentials.
-        """;
       return new(
         entraSignInEnabled: siteSettings.EntraSignInEnabled,
         entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
@@ -138,7 +129,7 @@ public sealed class GetSiteSettings
         footerLinks: [.. siteSettings.FooterLinks])
       {
         SignInOrigin = origin,
-        MicrosoftInstructions = instructions,
+        MicrosoftInstructions = MicrosoftSetupInstructions.Create(authenticationWiring, site, origin, external, Development, PublishTarget),
         MicrosoftStatus = !authenticationWiring.Microsoft365Wired ? "Not configured" :
           !siteSettings.EntraSignInEnabled ? "Sign-in disabled in Authentication" :
           !configuredEntraAuthenticationOptions.DirectorySyncConfigured ? "Missing home organization or client secret" :

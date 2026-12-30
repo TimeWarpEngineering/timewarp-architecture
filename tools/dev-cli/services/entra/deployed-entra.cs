@@ -14,8 +14,8 @@ internal sealed class DeployedEntra(
   Func<string, string[], string?, Task<string>> run,
   Action<string> print)
 {
-  private const string Graph = "00000003-0000-0000-c000-000000000000";
-  private const string ReadUsers = "df021288-bdef-4463-88db-98f22de89214";
+  internal const string Graph = "00000003-0000-0000-c000-000000000000";
+  internal const string ReadUsers = "df021288-bdef-4463-88db-98f22de89214";
   private const string CredentialName = "EntraSetup:Credential";
   internal const string MissingAz = "Install Azure CLI (winget install Microsoft.AzureCLI or sudo apt install azure-cli), then run az login.";
   private const string Prefix = "Parameters:entra-";
@@ -32,8 +32,9 @@ internal sealed class DeployedEntra(
   internal async Task ExecuteAsync(string target, string? tenant, string? origin, string? name,
     string? audience, bool sync, bool apply, bool status, bool azAvailable = true)
   {
+    if (target is not ("aca" or "aca-neon"))
+      throw new InvalidOperationException("Only --target aca and --target aca-neon deploy the supported web-server container app.");
     if (!azAvailable) throw new InvalidOperationException(MissingAz);
-    if (target != "aca-neon") throw new InvalidOperationException("Use --target aca-neon.");
     string[] project = ["--project", AspireRun.AppHostProject];
     Dictionary<string, string> settings = EntraUserSecrets.ParseUserSecretsList(
       await run("dotnet", ["user-secrets", "list", .. project], null));
@@ -55,21 +56,24 @@ internal sealed class DeployedEntra(
       throw new InvalidOperationException($"Wrong tenant. Run az login --tenant {tenant} and retry.");
     }
 
+    JsonNode? appJsonNode;
     if (name is null && Guid.TryParse(saved, out Guid storedClient))
     {
-      name = (await AzAsync("ad", "app", "show", "--id", storedClient.ToString()))["displayName"]?.ToString()
-        ?? throw new InvalidOperationException("Stored registration missing. Review --name <dedicated-site-name>.");
+      appJsonNode = await AzAsync("ad", "app", "show", "--id", storedClient.ToString());
+      name = appJsonNode["displayName"]?.ToString();
+      if (name is null || !string.Equals(saved, appJsonNode["appId"]?.ToString(), StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Stored registration missing. Review --name <dedicated-site-name>.");
     }
-
-    name ??= settings.GetValueOrDefault("EntraSetup:Name") ?? "TimeWarp.Architecture aca-neon";
-    JsonNode[] matches = (await AzAsync("ad", "app", "list", "--display-name", name)).AsArray()
-      .OfType<JsonNode>().Where(appJsonNode => appJsonNode["displayName"]?.ToString() == name).ToArray();
-    if (matches.Length > 1)
+    else
     {
-      throw new InvalidOperationException("Several registrations match. Use dev entra setup --target aca-neon --name <unique-name> --public-origin " + origin);
+      name ??= settings.GetValueOrDefault("EntraSetup:Name") ?? $"TimeWarp.Architecture {target}";
+      JsonNode[] matches = (await AzAsync("ad", "app", "list", "--display-name", name)).AsArray()
+        .OfType<JsonNode>().Where(candidateJsonNode => candidateJsonNode["displayName"]?.ToString() == name).ToArray();
+      if (matches.Length > 1)
+        throw new InvalidOperationException($"Several registrations match. Use dev entra setup --target {target} --name <unique-name> --public-origin {origin}");
+      appJsonNode = matches.SingleOrDefault();
     }
 
-    JsonNode? appJsonNode = matches.SingleOrDefault();
     string? id = appJsonNode?["appId"]?.ToString();
     string[] redirects = appJsonNode?["web"]?["redirectUris"]?.AsArray().Select(nodeJsonNode => nodeJsonNode!.ToString()).ToArray() ?? [];
     if (name == EntraSetup.DefaultDisplayName || redirects.Any(value => new Uri(value).IsLoopback))
@@ -90,23 +94,33 @@ internal sealed class DeployedEntra(
     string? credential = settings.GetValueOrDefault(CredentialName);
     JsonNode[] keys = credential is null ? [] : Keys(appJsonNode, credential);
     JsonNode? activeJsonNode = keys.FirstOrDefault(keyJsonNode => keyJsonNode["keyId"]?.ToString() == settings.GetValueOrDefault(Key));
-    bool mint = id == null || saved != id || string.IsNullOrWhiteSpace(Stored("client-secret")) ||
+    bool sameClient = id != null && string.Equals(saved, id, StringComparison.OrdinalIgnoreCase);
+    bool manual = sameClient && credential is null && !settings.ContainsKey(Key) && !string.IsNullOrWhiteSpace(Stored("client-secret"));
+    bool mint = !manual && (!sameClient || string.IsNullOrWhiteSpace(Stored("client-secret")) ||
       !DateTimeOffset.TryParse(activeJsonNode?["endDateTime"]?.ToString(), CultureInfo.InvariantCulture, out DateTimeOffset end) ||
-      end <= DateTimeOffset.UtcNow;
+      end <= DateTimeOffset.UtcNow);
     bool add = !redirects.Contains(callback);
     print($"Tenant {home}. Registration {name} ({id ?? "create"}). Service principal {(principal ? "present" : "missing, create")}.");
     print($"Callback {(add ? "add" : "keep")} {callback}. Audience {current ?? "new"} -> {desired}.");
-    print($"User.Read.All application: {(permission ? "present" : sync ? "add" : "absent")}. Credential {credential ?? "dev entra setup aca-neon (new)"}: " +
+    print($"User.Read.All application: {(permission ? "present" : sync ? "add" : "absent")}.");
+    print(manual ? "Keep the manually stored client secret. Verify its expiry against the credentials below." :
+      $"Credential {credential ?? $"dev entra setup {target} (new)"}: " +
       (mint ? $"replace named keys ({keys.Length}), issue for one year" : $"keep until {activeJsonNode!["endDateTime"]}"));
+    foreach (JsonNode? otherJsonNode in appJsonNode?["passwordCredentials"]?.AsArray() ?? [])
+    {
+      if (otherJsonNode is null || otherJsonNode == activeJsonNode) continue;
+      print($"Credential {otherJsonNode["displayName"] ?? "(unnamed)"} ({otherJsonNode["keyId"]}) expires {otherJsonNode["endDateTime"]}.");
+    }
+
     print($"AppHost Parameters: entra-client-id={id ?? "new"}, entra-tenant-id={home}, entra-public-origin={origin}, entra-client-secret={(mint ? "set" : "keep")}.");
     if (status)
     {
-      bool drift = add || id != saved || !principal || mint || home != Stored("tenant-id") ||
+      bool drift = add || !sameClient || !principal || mint || home != Stored("tenant-id") ||
         current != settings.GetValueOrDefault("EntraSetup:Audience") || (settings.GetValueOrDefault("EntraSetup:Sync") == "true" && !permission);
       print($"Stored client {saved}, audience {settings.GetValueOrDefault("EntraSetup:Audience")}, directory sync {settings.GetValueOrDefault("EntraSetup:Sync")}.");
       if (await CheckSiteAsync(settings) || drift)
       {
-        throw new InvalidOperationException("Registration or deployment differs. Review dev entra setup --target aca-neon --public-origin " + origin);
+        throw new InvalidOperationException($"Registration or deployment differs. Review dev entra setup --target {target} --public-origin {origin}");
       }
 
       print("Registration, AppHost and running site agree.");
@@ -148,7 +162,7 @@ internal sealed class DeployedEntra(
     {
       if (credential is null)
       {
-        credential = $"dev entra setup aca-neon {Guid.NewGuid():N}";
+        credential = $"dev entra setup {target} {Guid.NewGuid():N}";
         JsonObject pendingJsonObject = new() { [CredentialName] = credential };
         await run("dotnet", ["user-secrets", "set", .. project], pendingJsonObject.ToJsonString());
       }
@@ -164,8 +178,12 @@ internal sealed class DeployedEntra(
 
     if (valuesJsonObject.Any(pair => pair.Value!.ToString() != settings.GetValueOrDefault(pair.Key)))
       await run("dotnet", ["user-secrets", "set", .. project], valuesJsonObject.ToJsonString());
-    if (sync) print($"A tenant administrator must review consent: https://login.microsoftonline.com/{home}/adminconsent?client_id={id}");
+    if (sync) print(ConsentInstructions(home, id));
   }
+
+  internal static string ConsentInstructions(string home, string id) =>
+    $"Only a tenant administrator may grant organization-wide consent. Review API permissions at https://entra.microsoft.com/?tenantid={home}#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{id} " +
+    $"or personally run az ad app permission admin-consent --id {id}. Agents must never grant consent.";
 
   private static JsonNode[] Keys(JsonNode? appJsonNode, string credential) => appJsonNode?["passwordCredentials"]?.AsArray()
     .OfType<JsonNode>().Where(keyJsonNode => keyJsonNode["displayName"]?.ToString() == credential).ToArray() ?? [];
