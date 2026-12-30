@@ -49,35 +49,37 @@
 }
 
 <TimeWarpPage Title="Setup">
-  <EntraProvisioningLink />
-  @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
-  {
-    <section class="setup-checklist" data-qa="SetupChecklist" aria-label="Setup checklist">
-      @if (settingsResponse.SetupChecklist.Count == 0)
-      {
-        <p class="setup-checklist__empty twe-type-body" data-qa="SetupChecklistEmpty">Nothing is waiting.</p>
-      }
-      else
-      {
-        <ul class="setup-checklist__list">
-          @foreach (AuthenticationSetupChecklistItem item in settingsResponse.SetupChecklist)
-          {
-            <li class="setup-checklist__item" data-qa="SetupChecklistItem" data-setup-item="@item.Id">
-              <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@item.PagePath" />
-              @if (item.Dismissable)
-              {
-                <FluentButton Type="ButtonType.Button"
-                              Appearance="ButtonAppearance.Outline"
-                              Disabled="@IsBusy"
-                              OnClick="@(() => MarkIntendedAsync(item.Id))"
-                              data-qa="SetupChecklistIntended">
-                  This is intended
-                </FluentButton>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </section>
-  }
+  <div class="twe-stack">
+    <Card><EntraProvisioningLink /></Card>
+    @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
+    {
+      <Card data-qa="SetupChecklist" aria-label="Setup checklist">
+        @if (settingsResponse.SetupChecklist.Count == 0)
+        {
+          <p class="setup-checklist__empty twe-type-body" data-qa="SetupChecklistEmpty">Nothing is waiting.</p>
+        }
+        else
+        {
+          <ul class="setup-checklist__list">
+            @foreach (AuthenticationSetupChecklistItem item in settingsResponse.SetupChecklist)
+            {
+              <li class="setup-checklist__item" data-qa="SetupChecklistItem" data-setup-item="@item.Id">
+                <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@item.PagePath" />
+                @if (item.Dismissable)
+                {
+                  <FluentButton Type="ButtonType.Button"
+                                Appearance="ButtonAppearance.Outline"
+                                Disabled="@IsBusy"
+                                OnClick="@(() => MarkIntendedAsync(item.Id))"
+                                data-qa="SetupChecklistIntended">
+                    This is intended
+                  </FluentButton>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </Card>
+    }
+  </div>
 </TimeWarpPage>

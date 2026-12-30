@@ -33,6 +33,8 @@
 // it. Imported on demand by AskTagJsModule.
 // #endregion
 
+import { redactedText, secretAttribute } from "./page-surface.js";
+
 const kindAttribute = "data-ask-tag";
 const labelAttribute = "data-ask-tag-label";
 const referenceAttribute = "data-ask-tag-ref";
@@ -340,7 +342,7 @@ function clip(text: string, cap: number): string {
   return text.length <= cap ? text : text.slice(0, cap - 1) + "…";
 }
 
-/** Text nodes the browser renders, skipping private and hidden descendants. */
+/** Text nodes the browser renders, skipping private and hidden descendants and redacting secret text. */
 function visibleText(target: Element, cap: number): string {
   const parts: string[] = [];
   let length = 0;
@@ -361,7 +363,7 @@ function visibleText(target: Element, cap: number): string {
       continue;
     }
 
-    const text = squash(node.textContent);
+    const text = parent.closest(`[${secretAttribute}]`) === null ? squash(node.textContent) : redactedText;
     if (text.length > 0) {
       parts.push(text);
       length += text.length + 1;
@@ -379,9 +381,9 @@ function labelOf(target: Element): string {
 
   const heading = target.querySelector("h1, h2, h3, h4, h5, h6");
   if (heading !== null && heading.closest(hiddenSelector) === null) {
-    const text = squash(heading.textContent);
+    const text = visibleText(heading, labelCap);
     if (text.length > 0) {
-      return clip(text, labelCap);
+      return text;
     }
   }
 

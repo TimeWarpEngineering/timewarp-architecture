@@ -89,16 +89,15 @@ internal static class DesignSystemParts
       "Forms",
       Group.Forms,
       """
-      <FormSection Title="Profile" Description="Identity shown on the account.">
-        <FormGrid>
-          <FormField Label="Display name" Hint="Shown in the app bar.">
-            <FluentTextInput @bind-Value="Name" AriaLabel="Display name" />
-          </FormField>
-        </FormGrid>
-      </FormSection>
-      <FormActions>
-        <FluentButton Appearance="ButtonAppearance.Primary">Save</FluentButton>
-      </FormActions>
+      <Card Title="Forms">
+        <FormSection Title="Profile">
+          <FormField Label="Display name"><FluentTextInput @bind-Value="Name" AriaLabel="Display name" /></FormField>
+        </FormSection>
+        <FormSection Title="Contact">
+          <FormField Label="Email"><FluentTextInput @bind-Value="Email" AriaLabel="Email" /></FormField>
+        </FormSection>
+        <FormActions><FluentButton Appearance="ButtonAppearance.Primary">Save</FluentButton></FormActions>
+      </Card>
       """,
       typeof(FormsSample)
     ),

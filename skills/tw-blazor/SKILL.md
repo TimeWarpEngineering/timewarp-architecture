@@ -438,11 +438,11 @@ Form submit reference: `source/container-apps/web/projects/web-spa/features/admi
 
 # Forms
 
-Forms use `FormSection` / `FormField` / `CheckboxField` / `FormGrid` / `FormActions` from `components/forms`.
-Controls are full width by default (a field takes the whole row unless `FormField.Span` or
-`CheckboxField.Span` pairs short fields such as City / State / ZIP). Spacing via the `--twe-space-*`
-tokens (`--twe-space-2` label→control, `--twe-space-6` field row gap, `--twe-space-12` section gap,
-`--twe-space-3` action gap). No page-local margins.
+Give each page section one card. Use `Section` for loading or policy checks, otherwise `Card`.
+Inside it, use adjacent `FormSection`s for parts of one form. Put `FormActions` immediately after the fields they save.
+Only a following part or action row gets a divider. Shared components own all divider and button spacing.
+In `components/forms`, `FormGrid` defaults to full-width fields. Use `FormField.Span` or `CheckboxField.Span` to pair short fields.
+Spacing tokens are `--twe-space-2` from label to control, `--twe-space-6` between rows and on each side of a divider, and `--twe-space-3` between buttons.
 
 Checkbox rows inside a form use `CheckboxField` so the box sits on the left, the label sits
 beside it, and any optional hint aligns under the label's left edge. Wrapping a lone

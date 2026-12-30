@@ -507,263 +507,277 @@
 }
 
 <TimeWarpPage Title="AI">
-  @if (SiteSettingsState.HasSnapshot)
-  {
-    <FormSection Title="Ask on this site"
-                 Description="Whether the in-app assistant is offered. Off hides the Ask button, the panel and the Ctrl-K row for everyone, and the chat endpoints refuse."
-                 id="setup-assistant-enabled"
-                 data-qa="AssistantEnabledSettings"
-                 data-assistant-enabled="@(AssistantEnabled ? "true" : "false")">
-      <p data-qa="AssistantEnabledStatus">
-        @(AssistantEnabled ? "On. Ask shows on every page." : "Off. Nobody sees Ask on this site.")
-      </p>
-    </FormSection>
-    <FormActions>
-      <FluentButton Appearance="@(AssistantEnabled ? ButtonAppearance.Outline : ButtonAppearance.Primary)"
-                    Disabled="@IsBusy"
-                    data-qa="AssistantEnabledToggle"
-                    OnClick="ToggleAssistantAsync">
-        @(AssistantEnabled ? "Turn the assistant off" : "Turn the assistant on")
-      </FluentButton>
-    </FormActions>
-  }
+  <div class="twe-stack">
+    @if (SiteSettingsState.HasSnapshot)
+    {
+      <Card>
+        <FormSection Title="Ask on this site"
+                     Description="Whether the in-app assistant is offered. Off hides the Ask button, the panel and the Ctrl-K row for everyone, and the chat endpoints refuse."
+                     id="setup-assistant-enabled"
+                     data-qa="AssistantEnabledSettings"
+                     data-assistant-enabled="@(AssistantEnabled ? "true" : "false")">
+          <p data-qa="AssistantEnabledStatus">
+            @(AssistantEnabled ? "On. Ask shows on every page." : "Off. Nobody sees Ask on this site.")
+          </p>
+        </FormSection>
+        <FormActions>
+          <FluentButton Appearance="@(AssistantEnabled ? ButtonAppearance.Outline : ButtonAppearance.Primary)"
+                        Disabled="@IsBusy"
+                        data-qa="AssistantEnabledToggle"
+                        OnClick="ToggleAssistantAsync">
+            @(AssistantEnabled ? "Turn the assistant off" : "Turn the assistant on")
+          </FluentButton>
+        </FormActions>
+      </Card>
+    }
 
-  @if (AssistantSource is not null)
-  {
-    <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantNameActionSet.Action" Model="AssistantCommand" Noun="assistant">
-      <EditForm Model="AssistantCommand" OnValidSubmit="SaveAssistantAsync" FormName="AssistantNameForm" novalidate>
-        <FluentValidator Validator="@AssistantValidator" />
+    <Card>
+      @if (AssistantSource is not null)
+      {
+        <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantNameActionSet.Action" Model="AssistantCommand" Noun="assistant">
+          <EditForm Model="AssistantCommand" OnValidSubmit="SaveAssistantAsync" FormName="AssistantNameForm" novalidate>
+            <FluentValidator Validator="@AssistantValidator" />
+            <FormSection Title="Assistant"
+                         Description="The name the in-app assistant goes by on the top-bar button, Ctrl-K, the panel and its greeting. Its avatar is generated from the name."
+                         data-qa="AssistantSettings"
+                         data-assistant-version="@AssistantCommand.Version"
+                         data-assistant-name="@AssistantCommand.AssistantName">
+              <FormGrid>
+                <FormField Label="Assistant name" Field="@nameof(IAssistantNameDetails.AssistantName)">
+                  <FluentTextInput @bind-Value="AssistantCommand.AssistantName"
+                                   Name="AssistantName"
+                                   AriaLabel="Assistant name"
+                                   Width="100%"
+                                   Disabled="@IsBusy"
+                                   data-qa="AssistantName" />
+                  <ValidationMessage For="@(() => AssistantCommand.AssistantName)" />
+                </FormField>
+              </FormGrid>
+            </FormSection>
+            <FormActions>
+              <FluentButton Type="ButtonType.Submit"
+                            Appearance="ButtonAppearance.Primary"
+                            Disabled="@IsBusy"
+                            data-qa="AssistantNameSave">
+                Save assistant name
+              </FluentButton>
+            </FormActions>
+          </EditForm>
+        </FormPrefillScope>
+      }
+      else
+      {
         <FormSection Title="Assistant"
                      Description="The name the in-app assistant goes by on the top-bar button, Ctrl-K, the panel and its greeting. Its avatar is generated from the name."
-                     data-qa="AssistantSettings"
-                     data-assistant-version="@AssistantCommand.Version"
-                     data-assistant-name="@AssistantCommand.AssistantName">
-          <FormGrid>
-            <FormField Label="Assistant name" Field="@nameof(IAssistantNameDetails.AssistantName)">
-              <FluentTextInput @bind-Value="AssistantCommand.AssistantName"
-                               Name="AssistantName"
-                               AriaLabel="Assistant name"
-                               Width="100%"
-                               Disabled="@IsBusy"
-                               data-qa="AssistantName" />
-              <ValidationMessage For="@(() => AssistantCommand.AssistantName)" />
-            </FormField>
-          </FormGrid>
+                     data-qa="AssistantSettings" />
+      }
+    </Card>
+    <Card>
+      @if (!ChatTargetState.HasSnapshot)
+      {
+        <FormSection Title="Chat target"
+                     Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
+                     data-qa="ChatTargetSettings" />
+      }
+      else if (ChatTargetState.ManagedByHost)
+      {
+        <FormSection Title="Chat target"
+                     Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
+                     data-qa="ChatTargetSettings">
+          <p data-qa="ChatTargetManagedByHost">Managed by the host.</p>
+          <p data-qa="ChatTargetHostEndpoint">Endpoint: @ChatTargetState.Endpoint</p>
+          <p data-qa="ChatTargetHostModel">Model: @ChatTargetState.Model</p>
+          <p>The deployment chat target overrides the site target. This page cannot show or change the API key.</p>
         </FormSection>
-        <FormActions>
-          <FluentButton Type="ButtonType.Submit"
-                        Appearance="ButtonAppearance.Primary"
-                        Disabled="@IsBusy"
-                        data-qa="AssistantNameSave">
-            Save assistant name
-          </FluentButton>
-        </FormActions>
-      </EditForm>
-    </FormPrefillScope>
-  }
-  else
-  {
-    <FormSection Title="Assistant"
-                 Description="The name the in-app assistant goes by on the top-bar button, Ctrl-K, the panel and its greeting. Its avatar is generated from the name."
-                 data-qa="AssistantSettings" />
-  }
-
-  @if (!ChatTargetState.HasSnapshot)
-  {
-    <FormSection Title="Chat target"
-                 Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
-                 data-qa="ChatTargetSettings" />
-  }
-  else if (ChatTargetState.ManagedByHost)
-  {
-    <FormSection Title="Chat target"
-                 Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
-                 data-qa="ChatTargetSettings">
-      <p data-qa="ChatTargetManagedByHost">Managed by the host.</p>
-      <p data-qa="ChatTargetHostEndpoint">Endpoint: @ChatTargetState.Endpoint</p>
-      <p data-qa="ChatTargetHostModel">Model: @ChatTargetState.Model</p>
-      <p>The deployment chat target overrides the site target. This page cannot show or change the API key.</p>
-    </FormSection>
-  }
-  else if (!ChatTargetState.StorageAvailable)
-  {
-    <FormSection Title="Chat target"
-                 Description="This deployment keeps the chat target in host configuration."
-                 data-qa="ChatTargetSettings">
-      <p data-qa="ChatTargetHostOnly">Set the chat target on the host. Admin cannot store one here.</p>
-      <p data-qa="ChatTargetSetupHint">@ChatTargetState.SetupHint</p>
-    </FormSection>
-  }
-  else
-  {
-    <EditForm Model="Command" OnValidSubmit="SaveAsync" FormName="ChatTargetForm" novalidate>
-      <FluentValidator Validator="@KeyValidator" />
-      <FormSection Title="Chat target"
-                   Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
-                   data-qa="ChatTargetSettings">
-        <IntegrationCard Title="Chat API"
-                         Meta="@StatusLine"
-                         MetaSecret="true"
-                         Icon="@ChatKeyIcon"
-                         Status="@KeyBadgeStatus"
-                         StatusLabel="@KeyBadgeLabel"
-                         data-qa="ChatTargetStatus" />
-        <ChatTargetEditor @bind-Endpoint="Command.Endpoint"
-                          EndpointFor="@(() => Command.Endpoint)"
-                          @bind-Model="Command.Model"
-                          ModelFor="@(() => Command.Model)"
-                          @bind-ApiKey="Command.ApiKey"
-                          ApiKeyFor="@(() => Command.ApiKey)"
-                          Models="@VisibleModels"
-                          LoadMessage="@VisibleListMessage"
+      }
+      else if (!ChatTargetState.StorageAvailable)
+      {
+        <FormSection Title="Chat target"
+                     Description="This deployment keeps the chat target in host configuration."
+                     data-qa="ChatTargetSettings">
+          <p data-qa="ChatTargetHostOnly">Set the chat target on the host. Admin cannot store one here.</p>
+          <p data-qa="ChatTargetSetupHint">@ChatTargetState.SetupHint</p>
+        </FormSection>
+      }
+      else
+      {
+        <EditForm Model="Command" OnValidSubmit="SaveAsync" FormName="ChatTargetForm" novalidate>
+          <FluentValidator Validator="@KeyValidator" />
+          <FormSection Title="Chat target"
+                       Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
+                       data-qa="ChatTargetSettings">
+            <IntegrationCard Title="Chat API"
+                             Meta="@StatusLine"
+                             MetaSecret="true"
+                             Icon="@ChatKeyIcon"
+                             Status="@KeyBadgeStatus"
+                             StatusLabel="@KeyBadgeLabel"
+                             data-qa="ChatTargetStatus" />
+            <ChatTargetEditor @bind-Endpoint="Command.Endpoint"
+                              EndpointFor="@(() => Command.Endpoint)"
+                              @bind-Model="Command.Model"
+                              ModelFor="@(() => Command.Model)"
+                              @bind-ApiKey="Command.ApiKey"
+                              ApiKeyFor="@(() => Command.ApiKey)"
+                              Models="@VisibleModels"
+                              LoadMessage="@VisibleListMessage"
+                              Disabled="@IsBusy"
+                              HasStoredKey="@(ChatTargetState.Configured && !ChatTargetState.NeedsReplacement)"
+                              OnLoadModels="LoadModelsAsync"
+                              QaPrefix="Chat" />
+          </FormSection>
+          <FormActions>
+            <FluentButton Type="ButtonType.Submit"
+                          Appearance="ButtonAppearance.Primary"
                           Disabled="@IsBusy"
-                          HasStoredKey="@(ChatTargetState.Configured && !ChatTargetState.NeedsReplacement)"
-                          OnLoadModels="LoadModelsAsync"
-                          QaPrefix="Chat" />
-      </FormSection>
-      <FormActions>
-        <FluentButton Type="ButtonType.Submit"
-                      Appearance="ButtonAppearance.Primary"
-                      Disabled="@IsBusy"
-                      data-qa="ChatApiKeySave">
-          Save chat target
-        </FluentButton>
-        @if (ChatTargetState.Configured || ChatTargetState.NeedsReplacement)
-        {
-          <FluentButton Type="ButtonType.Button"
-                        Appearance="ButtonAppearance.Outline"
-                        Disabled="@IsBusy"
-                        OnClick="ClearAsync"
-                        data-qa="ChatApiKeyClear">
-            Clear chat target
-          </FluentButton>
-        }
-      </FormActions>
-    </EditForm>
-  }
-
-  @if (!SiteSettingsState.HasSnapshot || !ChatTargetState.HasSnapshot)
-  {
-    <FormSection Title="Whose chat target"
-                 Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
-                 data-qa="AiByokModeSettings" />
-  }
-  else if (ChatTargetState.ManagedByHost)
-  {
-    <FormSection Title="Whose chat target"
-                 Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
-                 data-qa="AiByokModeSettings">
-      <p data-qa="AiByokModeReadOnly">@AiByokModeLabel(SiteSettingsState.SiteSettingsResponse?.AiByokMode ?? AiByokMode.Allow)</p>
-      <p data-qa="AiByokModeHostReason">The deployment chat target is set, so this policy has no effect. The deployment chat target always wins.</p>
-    </FormSection>
-  }
-  else if (ByokSource is not null)
-  {
-    <FormPrefillScope TSubmit="SiteSettingsState.UpdateAiByokModeActionSet.Action" Model="ByokCommand" Noun="Ask chat target">
-      <EditForm Model="ByokCommand" OnValidSubmit="SaveByokAsync" FormName="AiByokModeForm" novalidate>
-        <FluentValidator Validator="@ByokValidator" />
+                          data-qa="ChatApiKeySave">
+              Save chat target
+            </FluentButton>
+            @if (ChatTargetState.Configured || ChatTargetState.NeedsReplacement)
+            {
+              <FluentButton Type="ButtonType.Button"
+                            Appearance="ButtonAppearance.Outline"
+                            Disabled="@IsBusy"
+                            OnClick="ClearAsync"
+                            data-qa="ChatApiKeyClear">
+                Clear chat target
+              </FluentButton>
+            }
+          </FormActions>
+        </EditForm>
+      }
+    </Card>
+    <Card>
+      @if (!SiteSettingsState.HasSnapshot || !ChatTargetState.HasSnapshot)
+      {
         <FormSection Title="Whose chat target"
                      Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
-                     data-qa="AiByokModeSettings"
-                     data-ai-byok-version="@ByokCommand.Version"
-                     data-ai-byok-mode="@ByokCommand.AiByokMode">
-          <FormGrid>
-            <FormField Label="Personal chat target" Field="@nameof(IAiByokModeDetails.AiByokMode)">
-              <FluentSelect TOption="AiByokMode" TValue="AiByokMode"
-                            Items="@AiByokModes"
-                            OptionText="@AiByokModeLabel"
-                            @bind-Value="ByokCommand.AiByokMode"
-                            AriaLabel="Personal chat target"
-                            Width="100%"
-                            Disabled="@IsBusy"
-                            data-qa="AiByokMode" />
-              <ValidationMessage For="@(() => ByokCommand.AiByokMode)" />
-            </FormField>
-          </FormGrid>
+                     data-qa="AiByokModeSettings" />
+      }
+      else if (ChatTargetState.ManagedByHost)
+      {
+        <FormSection Title="Whose chat target"
+                     Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
+                     data-qa="AiByokModeSettings">
+          <p data-qa="AiByokModeReadOnly">@AiByokModeLabel(SiteSettingsState.SiteSettingsResponse?.AiByokMode ?? AiByokMode.Allow)</p>
+          <p data-qa="AiByokModeHostReason">The deployment chat target is set, so this policy has no effect. The deployment chat target always wins.</p>
         </FormSection>
-        <FormActions>
-          <FluentButton Type="ButtonType.Submit"
-                        Appearance="ButtonAppearance.Primary"
-                        Disabled="@IsBusy"
-                        data-qa="AiByokModeSave">
-            Save key policy
-          </FluentButton>
-        </FormActions>
-      </EditForm>
-    </FormPrefillScope>
-  }
-
-  @if (ScopeModeSource is null || ScopeTextSource is null)
-  {
-    <FormSection Title="Answer scope"
-                 Description="@AnswerScopeDescription"
-                 data-qa="AnswerScopeSettings" />
-  }
-  else
-  {
-    <FormSection Title="Answer scope"
-                 Description="@AnswerScopeDescription"
-                 data-qa="AnswerScopeSettings"
-                 data-scope-version="@ScopeModeCommand.Version"
-                 data-scope-mode="@ScopeModeCommand.AssistantScopeMode">
-      <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeModeActionSet.Action" Model="ScopeModeCommand" Noun="answer scope">
-        <EditForm Model="ScopeModeCommand" OnValidSubmit="SaveScopeModeAsync" FormName="AssistantScopeModeForm" novalidate>
-          <FluentValidator Validator="@ScopeModeValidator" />
-          <FormGrid>
-            <FormField Label="Scope" Field="@nameof(IAssistantScopeModeDetails.AssistantScopeMode)">
-              <FluentSelect TOption="AssistantScopeMode" TValue="AssistantScopeMode"
-                            Items="@AssistantScopeModes"
-                            OptionText="@AssistantScopeModeLabel"
-                            @bind-Value="ScopeModeCommand.AssistantScopeMode"
-                            AriaLabel="Answer scope"
-                            Width="100%"
+      }
+      else if (ByokSource is not null)
+      {
+        <FormPrefillScope TSubmit="SiteSettingsState.UpdateAiByokModeActionSet.Action" Model="ByokCommand" Noun="Ask chat target">
+          <EditForm Model="ByokCommand" OnValidSubmit="SaveByokAsync" FormName="AiByokModeForm" novalidate>
+            <FluentValidator Validator="@ByokValidator" />
+            <FormSection Title="Whose chat target"
+                         Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
+                         data-qa="AiByokModeSettings"
+                         data-ai-byok-version="@ByokCommand.Version"
+                         data-ai-byok-mode="@ByokCommand.AiByokMode">
+              <FormGrid>
+                <FormField Label="Personal chat target" Field="@nameof(IAiByokModeDetails.AiByokMode)">
+                  <FluentSelect TOption="AiByokMode" TValue="AiByokMode"
+                                Items="@AiByokModes"
+                                OptionText="@AiByokModeLabel"
+                                @bind-Value="ByokCommand.AiByokMode"
+                                AriaLabel="Personal chat target"
+                                Width="100%"
+                                Disabled="@IsBusy"
+                                data-qa="AiByokMode" />
+                  <ValidationMessage For="@(() => ByokCommand.AiByokMode)" />
+                </FormField>
+              </FormGrid>
+            </FormSection>
+            <FormActions>
+              <FluentButton Type="ButtonType.Submit"
+                            Appearance="ButtonAppearance.Primary"
                             Disabled="@IsBusy"
-                            data-qa="AssistantScopeMode" />
-              <ValidationMessage For="@(() => ScopeModeCommand.AssistantScopeMode)" />
-            </FormField>
-          </FormGrid>
-          <FormActions>
-            <FluentButton Type="ButtonType.Submit"
-                          Appearance="ButtonAppearance.Primary"
-                          Disabled="@IsBusy"
-                          data-qa="AssistantScopeModeSave">
-              Save answer scope
-            </FluentButton>
-          </FormActions>
-        </EditForm>
-      </FormPrefillScope>
-      <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeInstructionsActionSet.Action" Model="ScopeTextCommand" Noun="scope text">
-        <EditForm Model="ScopeTextCommand" OnValidSubmit="SaveScopeTextAsync" FormName="AssistantScopeInstructionsForm" novalidate>
-          <FluentValidator Validator="@ScopeTextValidator" />
-          <FormGrid>
-            <FormField Label="Scope text" Field="@nameof(IAssistantScopeInstructionsDetails.ScopeInstructions)">
-              <TextArea @bind-Value="ScopeTextCommand.ScopeInstructions"
-                        Name="ScopeInstructions"
-                        AriaLabel="Scope text"
-                        MinHeight="12rem"
-                        Disabled="@IsBusy"
-                        data-qa="ScopeInstructions" />
-              <ValidationMessage For="@(() => ScopeTextCommand.ScopeInstructions)" />
-            </FormField>
-          </FormGrid>
-          <p data-qa="ScopeInstructionsSource">@(string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) ? "Showing the built-in default." : "Showing this site's own text.")</p>
-          <FormActions>
-            <FluentButton Type="ButtonType.Submit"
-                          Appearance="ButtonAppearance.Primary"
-                          Disabled="@IsBusy"
-                          data-qa="ScopeInstructionsSave">
-              Save scope text
-            </FluentButton>
-            <FluentButton Type="ButtonType.Button"
-                          Appearance="ButtonAppearance.Outline"
-                          Disabled="@(IsBusy || (string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) && ScopeTextIsDefault))"
-                          OnClick="ResetScopeTextAsync"
-                          data-qa="ScopeInstructionsReset">
-              Reset to default
-            </FluentButton>
-          </FormActions>
-        </EditForm>
-      </FormPrefillScope>
-    </FormSection>
-  }
+                            data-qa="AiByokModeSave">
+                Save key policy
+              </FluentButton>
+            </FormActions>
+          </EditForm>
+        </FormPrefillScope>
+      }
+    </Card>
+    @if (ScopeModeSource is null || ScopeTextSource is null)
+    {
+      <Card>
+        <FormSection Title="Answer scope"
+                     Description="@AnswerScopeDescription"
+                     data-qa="AnswerScopeSettings" />
+      </Card>
+    }
+    else
+    {
+      <Card
+            data-qa="AnswerScopeSettings"
+            data-scope-version="@ScopeModeCommand.Version"
+            data-scope-mode="@ScopeModeCommand.AssistantScopeMode">
+        <div class="twe-stack">
+          <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeModeActionSet.Action" Model="ScopeModeCommand" Noun="answer scope">
+            <EditForm Model="ScopeModeCommand" OnValidSubmit="SaveScopeModeAsync" FormName="AssistantScopeModeForm" novalidate>
+              <FluentValidator Validator="@ScopeModeValidator" />
+              <FormSection Title="Answer scope" Description="@AnswerScopeDescription">
+                <FormGrid>
+                  <FormField Label="Scope" Field="@nameof(IAssistantScopeModeDetails.AssistantScopeMode)">
+                    <FluentSelect TOption="AssistantScopeMode" TValue="AssistantScopeMode"
+                                  Items="@AssistantScopeModes"
+                                  OptionText="@AssistantScopeModeLabel"
+                                  @bind-Value="ScopeModeCommand.AssistantScopeMode"
+                                  AriaLabel="Answer scope"
+                                  Width="100%"
+                                  Disabled="@IsBusy"
+                                  data-qa="AssistantScopeMode" />
+                    <ValidationMessage For="@(() => ScopeModeCommand.AssistantScopeMode)" />
+                  </FormField>
+                </FormGrid>
+              </FormSection>
+              <FormActions>
+                <FluentButton Type="ButtonType.Submit"
+                              Appearance="ButtonAppearance.Primary"
+                              Disabled="@IsBusy"
+                              data-qa="AssistantScopeModeSave">
+                  Save answer scope
+                </FluentButton>
+              </FormActions>
+            </EditForm>
+          </FormPrefillScope>
+          <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeInstructionsActionSet.Action" Model="ScopeTextCommand" Noun="scope text">
+            <EditForm Model="ScopeTextCommand" OnValidSubmit="SaveScopeTextAsync" FormName="AssistantScopeInstructionsForm" novalidate>
+              <FluentValidator Validator="@ScopeTextValidator" />
+              <FormSection>
+                <FormGrid>
+                  <FormField Label="Scope text" Field="@nameof(IAssistantScopeInstructionsDetails.ScopeInstructions)">
+                    <TextArea @bind-Value="ScopeTextCommand.ScopeInstructions"
+                              Name="ScopeInstructions"
+                              AriaLabel="Scope text"
+                              MinHeight="12rem"
+                              Disabled="@IsBusy"
+                              data-qa="ScopeInstructions" />
+                    <ValidationMessage For="@(() => ScopeTextCommand.ScopeInstructions)" />
+                  </FormField>
+                </FormGrid>
+                <p data-qa="ScopeInstructionsSource">@(string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) ? "Showing the built-in default." : "Showing this site's own text.")</p>
+              </FormSection>
+              <FormActions>
+                <FluentButton Type="ButtonType.Submit"
+                              Appearance="ButtonAppearance.Primary"
+                              Disabled="@IsBusy"
+                              data-qa="ScopeInstructionsSave">
+                  Save scope text
+                </FluentButton>
+                <FluentButton Type="ButtonType.Button"
+                              Appearance="ButtonAppearance.Outline"
+                              Disabled="@(IsBusy || (string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) && ScopeTextIsDefault))"
+                              OnClick="ResetScopeTextAsync"
+                              data-qa="ScopeInstructionsReset">
+                  Reset to default
+                </FluentButton>
+              </FormActions>
+            </EditForm>
+          </FormPrefillScope>
+        </div>
+      </Card>
+    }
+  </div>
 </TimeWarpPage>

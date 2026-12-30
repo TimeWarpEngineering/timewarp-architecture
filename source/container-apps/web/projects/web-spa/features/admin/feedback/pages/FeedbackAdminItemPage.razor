@@ -232,26 +232,34 @@
       <AuthorizeView Policy="@PermissionIds.AdminFeedbackManage">
         <Authorized>
           <Section Title="Reply to filer" LoadingActionType="typeof(FeedbackAdminState.ReplyToFeedbackActionSet.Action)">
-            <p data-qa="AdminFeedbackReplyHint">
-              @(thread.FilerHasEmail
-                ? "The filer has an email on file and will be emailed this reply."
-                : "The filer has no email on file. They will see this reply only in the app.")
-            </p>
-            <TextArea @bind-Value="ReplyDraft" AriaLabel="Reply" data-qa="AdminFeedbackReply" />
-            <FluentButton Appearance="ButtonAppearance.Primary"
-              data-qa="AdminFeedbackSendReply"
-              OnClick="@(() => SendReplyAsync(thread))">Send reply</FluentButton>
+            <FormSection>
+              <p data-qa="AdminFeedbackReplyHint">
+                @(thread.FilerHasEmail
+                  ? "The filer has an email on file and will be emailed this reply."
+                  : "The filer has no email on file. They will see this reply only in the app.")
+              </p>
+              <TextArea @bind-Value="ReplyDraft" AriaLabel="Reply" data-qa="AdminFeedbackReply" />
+            </FormSection>
+            <FormActions>
+              <FluentButton Appearance="ButtonAppearance.Primary"
+                data-qa="AdminFeedbackSendReply"
+                OnClick="@(() => SendReplyAsync(thread))">Send reply</FluentButton>
+            </FormActions>
           </Section>
         </Authorized>
       </AuthorizeView>
       <AuthorizeView Policy="@PermissionIds.FeedbackNote">
         <Authorized>
           <Section Title="Internal note" LoadingActionType="typeof(FeedbackAdminState.AddFeedbackNoteActionSet.Action)">
-            <p>Internal notes are not visible to the filer.</p>
-            <TextArea @bind-Value="NoteDraft" AriaLabel="Internal note" data-qa="AdminFeedbackNote" />
-            <FluentButton Appearance="ButtonAppearance.Primary"
-              data-qa="AdminFeedbackAddNote"
-              OnClick="@(() => AddNoteAsync(thread))">Add note</FluentButton>
+            <FormSection>
+              <p>Internal notes are not visible to the filer.</p>
+              <TextArea @bind-Value="NoteDraft" AriaLabel="Internal note" data-qa="AdminFeedbackNote" />
+            </FormSection>
+            <FormActions>
+              <FluentButton Appearance="ButtonAppearance.Primary"
+                data-qa="AdminFeedbackAddNote"
+                OnClick="@(() => AddNoteAsync(thread))">Add note</FluentButton>
+            </FormActions>
           </Section>
         </Authorized>
       </AuthorizeView>

@@ -1,8 +1,10 @@
 @namespace TimeWarp.Architecture.Components
 @*
-  Purpose: stacked form section — heading, one-line description, then fields.
+  Purpose: Group related fields within one card, before the next part or FormActions.
 
   Design: Tier-1 leaf with a native <section> root so CSS isolation applies.
+  Draw a divider with equal space on both sides only before another form part
+  or its action row. A terminal group has no trailing rule or space.
   Hairline uses --twe-rule (closest token to a 1px border). Title uses
   --twe-text-section-title at weight 600. ChildContent is typically a FormGrid.
   Unmatched attributes (data-qa) splat onto the section.
