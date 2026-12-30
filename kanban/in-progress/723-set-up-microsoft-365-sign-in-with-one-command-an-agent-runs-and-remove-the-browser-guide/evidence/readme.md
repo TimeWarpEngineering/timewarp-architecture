@@ -1,4 +1,4 @@
-- evidence/admin-authentication.png route /Admin/Authentication principal local passkey administrator look at work account confirmation checkbox covers AuthenticationPage
+- evidence/admin-authentication.png route /Admin/Authentication principal local passkey administrator look at the cleared Microsoft 365 offer and absence of the confirmation warning covers AuthenticationPage
 - evidence/admin-microsoft-365-confirmation.png route /admin/microsoft-365 principal local passkey administrator look at unconfirmed external organizations and agent instructions
 - evidence/admin-microsoft-365-dark.png route /admin/microsoft-365 principal local passkey administrator look at configured sign-in and agent instructions in dark mode
 - evidence/admin-microsoft-365-first-dark.png route /admin/microsoft-365 principal local passkey administrator look at first setup and agent instructions in dark mode
