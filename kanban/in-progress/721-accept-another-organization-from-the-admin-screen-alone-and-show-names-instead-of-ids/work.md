@@ -154,6 +154,11 @@ The earlier Settings assertion expected an obsolete combined label. An unlisted 
 
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The four existing warnings are build-settings, gitignore-scope, workflow-settings and written-paths.
 
+### Review disposition
+
+Clean after 2 rounds with one general reviewer (effort 3, then 2). Final counts: 5 bugs, 3 suggestions and 1 nit fixed; 0 open, 0 wontfix. Round 2 found nothing new. Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+- Round 2: Done
