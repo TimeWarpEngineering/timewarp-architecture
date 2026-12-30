@@ -183,6 +183,11 @@ I inspected the 20 light and dark page captures at 1360px and 390px and the Ask 
 
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths with 42 unmatched paths).
 
+#### Review disposition
+
+Not final after round 2 (effort 2, axis general). M1 to M6 are fixed. M7 (suggestion) and M8 (nit) are open for a fix pass. See `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8
