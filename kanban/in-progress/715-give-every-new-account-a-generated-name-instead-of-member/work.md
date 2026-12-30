@@ -78,7 +78,7 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10, M11
 ## Notes
 
 - Fix pass 2 addressed M1 through M9. Required principal stores now supply registered names on first read, avatar upload and merge. The backfill follows directory snapshot ids through successive merges. The preview labels only chosen names as personal.
