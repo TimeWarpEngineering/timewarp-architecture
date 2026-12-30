@@ -39,15 +39,15 @@
     else
     {
       <Section Title="Read people">
-        @if (data.HomeEntraAcceptedTenant is { } home)
-        {
-          <OrganizationLabel Tenant="@home" />
-        }
         <div class="twe-stack actions">
-        <p>Preview changes before applying them. Free licences count.</p>
-        <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
-        <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
-        @if (data.Notice is not null) { <p role="status">@data.Notice</p> }
+          @if (data.HomeEntraAcceptedTenant is { } home)
+          {
+            <div>Home organization · <OrganizationLabel Tenant="@home" /></div>
+          }
+          <p>Preview changes before applying them. Free licences count.</p>
+          <p><RouteLink Route="@data.ConsentUri.AbsoluteUri" rel="noreferrer">Review administrator consent</RouteLink></p>
+          <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@PreviewAsync">Read people</FluentButton>
+          @if (data.Notice is not null) { <p role="status">@data.Notice</p> }
         </div>
       </Section>
       @if (data.Rows is { } rows)

@@ -46,12 +46,6 @@ public static class EntraOrganization
 
     siteSettings.ReplaceEntraTenantAcceptance(siteSettings.EntraTenantAcceptanceMode,
       siteSettings.EntraAcceptedTenants.Select(candidateEntraAcceptedTenant => candidateEntraAcceptedTenant.TenantId == entraIdTokenClaims.TenantId ? candidateEntraAcceptedTenant with { Domain = entraTenantLookupResult.Domain } : candidateEntraAcceptedTenant));
-    try
-    {
-      await siteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
-    }
-    catch (ConcurrencyConflictException)
-    {
-    }
+    await siteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
   }
 }

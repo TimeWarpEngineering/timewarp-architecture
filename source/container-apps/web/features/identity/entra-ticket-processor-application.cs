@@ -3,6 +3,9 @@
 #endregion
 
 #region Design
+// Label enrichment follows a committed sign-in, link or merge. Give discovery and storage a
+// one-second cancellation budget. Log failures and continue issuing the session unless the
+// caller cancelled. Enrichment cannot change the admission decision.
 // RFC 219 fork 1 + D4 + D10. HTTP Challenge/OnTicketReceived stay in the server adapter; this type
 // is the store-side decision. Every entry point checks the issuer first: a mismatch logs Warning
 // with expected vs token issuer URIs (not secrets) and returns a 400 whose detail names that check.
@@ -39,6 +42,10 @@ public sealed class EntraTicketProcessor
       "Entra ticket issuer does not match tenant. ExpectedIssuer={ExpectedIssuer} TokenIssuer={TokenIssuer}"
     );
 
+  private static readonly Action<ILogger, Exception?> LogLabelFailure =
+    LoggerMessage.Define(LogLevel.Warning, new EventId(2, nameof(LogLabelFailure)),
+      "Could not refresh the organization label after Microsoft sign-in.");
+
   private readonly ISiteSettingsStore? SiteSettingsStore;
   private readonly EntraTenantResolver? EntraTenantResolver;
   private readonly IPrincipalStore PrincipalStore;
@@ -70,10 +77,22 @@ public sealed class EntraTicketProcessor
     EntraTenantResolver = entraTenantResolver;
   }
 
-  public Task FillDomainAsync(EntraIdTokenClaims entraIdTokenClaims, CancellationToken cancellationToken) =>
-    SiteSettingsStore is not null && EntraTenantResolver is not null
-      ? EntraOrganization.FillDomainAsync(entraIdTokenClaims, SiteSettingsStore, EntraTenantResolver, cancellationToken)
-      : Task.CompletedTask;
+  public async Task FillDomainAsync(EntraIdTokenClaims entraIdTokenClaims, CancellationToken cancellationToken)
+  {
+    if (SiteSettingsStore is null || EntraTenantResolver is null) return;
+
+    using var timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(1));
+    try
+    {
+      await EntraOrganization.FillDomainAsync(entraIdTokenClaims, SiteSettingsStore, EntraTenantResolver,
+        timeoutCancellationTokenSource.Token).ConfigureAwait(false);
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+    {
+      LogLabelFailure(Logger, exception);
+    }
+  }
 
   public async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> ProcessAsync
   (

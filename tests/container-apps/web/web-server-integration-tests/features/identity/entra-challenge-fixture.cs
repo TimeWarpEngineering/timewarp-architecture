@@ -36,7 +36,7 @@ internal static class EntraChallengeFixture
     serviceCollection.AddScoped<AccountMerger>();
   }
 
-  public static async Task<WebApplication> StartAsync(TimeProvider? timeProvider = null)
+  public static async Task<WebApplication> StartAsync(TimeProvider? timeProvider = null, Action<IServiceCollection>? configureServices = null)
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
@@ -86,6 +86,7 @@ internal static class EntraChallengeFixture
       endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint) || type == typeof(ConfirmEntraMergeEndpoint);
     });
 
+    configureServices?.Invoke(webApplicationBuilder.Services);
     WebApplication webApplication = webApplicationBuilder.Build();
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();

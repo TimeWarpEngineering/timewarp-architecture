@@ -126,8 +126,8 @@ internal class Settings_Returns_
     await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
     const string accountHint = "alex@example.test";
     await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
-    await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
-    await AddEntraAccountAsync(WebTestServerApplication, principalId, "other@example.test");
+    Guid tenantId = await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
+    Guid otherTenantId = await AddEntraAccountAsync(WebTestServerApplication, principalId, "other@example.test");
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -137,7 +137,14 @@ internal class Settings_Returns_
     html.ShouldContain(accountHint);
     html.ShouldContain(">" + accountHint + "<");
     html.ShouldContain("other@example.test");
-    html.ShouldContain("Organization (");
+    html.ShouldContain("Domain unknown");
+    foreach (Guid id in new[] { tenantId, otherTenantId })
+    {
+      int position = html.IndexOf($">{id:D}</small>", StringComparison.Ordinal);
+      position.ShouldBeGreaterThan(0);
+      html[html.LastIndexOf('<', position, StringComparison.Ordinal)..position].ShouldStartWith("<small");
+    }
+
     html.ShouldContain("data-qa=\"LinkMicrosoft365\"");
     html.ShouldContain("data-qa=\"Unlink\"");
     FindTagContaining(html, "data-qa=\"Unlink\"").ShouldNotContain("disabled");

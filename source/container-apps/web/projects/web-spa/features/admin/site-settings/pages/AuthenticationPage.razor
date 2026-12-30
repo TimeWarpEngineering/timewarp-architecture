@@ -272,15 +272,16 @@
       found = found with { DisplayName = found.DisplayName ?? expected.DisplayName };
       AwaitingDomain = null;
     }
-    else if (found.Domain is null)
+
+    bool isHome = HomeTenant?.TenantId == found.TenantId;
+    EntraAcceptedTenant? existing = isHome ? HomeTenant
+      : Command.EntraAcceptedTenants.FirstOrDefault(item => item.TenantId == found.TenantId);
+    if (found.Domain is null && existing?.Domain is null)
     {
       AwaitingDomain = found;
       return;
     }
 
-    bool isHome = HomeTenant?.TenantId == found.TenantId;
-    EntraAcceptedTenant? existing = isHome ? HomeTenant
-      : Command.EntraAcceptedTenants.FirstOrDefault(item => item.TenantId == found.TenantId);
     AddLabel = "Add organization";
     if (existing is not null)
     {
@@ -405,22 +406,6 @@
                       <text>Only @(HomeTenant?.DisplayName ?? HomeTenant?.Domain ?? "the home organization")</text>
                     }
                   </p>
-                  @if (GuidAuthority && (WantsWorkAccounts || Confirmed || PolicySource.RegistrationConfirmed)
-                    && Guid.TryParse(PolicySource.RegistrationClient, out Guid client))
-                  {
-                    <div class="twe-stack">
-                      <p>Before accepting another organization, open
-                        <RouteLink Route="@($"https://portal.azure.com/{PolicySource.ConfigurationHomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Authentication/appId/{client:D}")" target="_blank" rel="noreferrer">this Microsoft registration</RouteLink>.
-                        Under Authentication, set Supported account types to Accounts in any organizational directory and save.
-                        A single-organization registration blocks even home accounts at the wider address.</p>
-                      <CheckboxField @bind-Value="Confirmed" Field="@nameof(Command.ConfirmWorkAccountClient)"
-                        Label="I verified that this registration accepts work accounts from any organization" Disabled="@IsBusy" />
-                      @if (!Confirmed)
-                      {
-                        <p role="status">Only home accounts can sign in until you confirm and save.</p>
-                      }
-                    </div>
-                  }
                   @if (SignInState.DirectorySyncAvailable)
                   {
                     <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
@@ -510,6 +495,26 @@
                   else if (Command.EntraAcceptedTenants.Count > 0)
                   {
                     <p class="authentication-row">Your organization list is kept for later.</p>
+                  }
+                  @if (GuidAuthority && (WantsWorkAccounts || Confirmed || PolicySource.RegistrationConfirmed)
+                    && Guid.TryParse(PolicySource.RegistrationClient, out Guid client))
+                  {
+                    <div class="authentication-row twe-stack">
+                      <p>@(Confirmed ? "You confirmed support for work accounts from any organization on" : "Before accepting another organization, open")
+                        <RouteLink Route="@($"https://portal.azure.com/{PolicySource.ConfigurationHomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Authentication/appId/{client:D}")" target="_blank" rel="noreferrer">this Microsoft registration</RouteLink>.
+                        @if (!Confirmed)
+                        {
+                          <text>Under Authentication, set Supported account types to Accounts in any organizational directory and save.
+                          A single-organization registration blocks even home accounts at the wider address.</text>
+                        }
+                      </p>
+                      <CheckboxField @bind-Value="Confirmed" Field="@nameof(Command.ConfirmWorkAccountClient)"
+                        Label="I verified that this registration accepts work accounts from any organization" Disabled="@IsBusy" />
+                      @if (!Confirmed)
+                      {
+                        <p role="status">Only home accounts can sign in until you confirm and save.</p>
+                      }
+                    </div>
                   }
                   @if (Rules.NoOrganization)
                   {

@@ -148,8 +148,9 @@ public static partial class GetCredentials
     public DateTimeOffset? LastUsedAt { get; }
     [Description("Display-only external account text (Entra preferred_username); null when not captured.")]
     public string? AccountHint { get; }
-    [Description("Organization name, domain or fallback identifier for a linked Microsoft 365 account.")]
+    [Description("Organization name or domain for a linked Microsoft 365 account. Falls back to Home organization or Domain unknown.")]
     public string? TenantLabel { get; }
+    [Description("Linked Microsoft organization ID with optional display name and domain. Null for other credentials.")]
     public EntraAcceptedTenant? EntraAcceptedTenant { get; init; }
     [Description("True when the server would revoke this credential now (active, and not the last active one).")]
     public bool CanRevoke { get; }

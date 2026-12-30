@@ -22,6 +22,34 @@ internal class EntraProvisioning_Given_
     };
   }
 
+  public static Task Current_Settings_Keep_Provisioning_Separate_From_Sign_In()
+  {
+    Microsoft.Extensions.Configuration.ConfigurationManager configurationManager = Settings("");
+    Guid home = Guid.NewGuid();
+    Guid provisioning = Guid.Parse(configurationManager["EntraProvisioning:Home"]!);
+    MicrosoftAdministration.GuideData Render(SiteSettings siteSettings)
+    {
+      var valueHttpResult = (Microsoft.AspNetCore.Http.IValueHttpResult)ProvisioningStatus.Render(configurationManager,
+        siteSettings, "Verify existing home, origin, client and credential", "", "");
+      return valueHttpResult.Value.ShouldBeOfType<MicrosoftAdministration.GuideData>();
+    }
+
+    MicrosoftAdministration.GuideData inactiveGuideData = Render(SiteSettings.Create());
+    inactiveGuideData.HomeEntraAcceptedTenant.ShouldNotBeNull().TenantId.ShouldBe(provisioning);
+    inactiveGuideData.SignInHomeEntraAcceptedTenant.ShouldBeNull();
+    inactiveGuideData.AcceptedOrganizations.ShouldNotBeNull().ShouldBeEmpty();
+    inactiveGuideData.Tenants.ShouldBe("None");
+
+    configurationManager["Authentication:Entra:ClientId"] = Guid.NewGuid().ToString();
+    configurationManager["Authentication:Entra:TenantId"] = home.ToString();
+    MicrosoftAdministration.GuideData activeGuideData = Render(SiteSettings.Create(
+      entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(home), EntraAcceptedTenant.IdOnly(provisioning)]));
+    activeGuideData.HomeEntraAcceptedTenant.ShouldNotBeNull().TenantId.ShouldBe(provisioning);
+    activeGuideData.SignInHomeEntraAcceptedTenant.ShouldNotBeNull().TenantId.ShouldBe(home);
+    activeGuideData.AcceptedOrganizations.ShouldNotBeNull().Single().TenantId.ShouldBe(provisioning);
+    return Task.CompletedTask;
+  }
+
   public static async Task Lost_Create_And_Failed_Readback_Resume_Without_Duplicate_Writes()
   {
     string directory = Directory.CreateTempSubdirectory().FullName;

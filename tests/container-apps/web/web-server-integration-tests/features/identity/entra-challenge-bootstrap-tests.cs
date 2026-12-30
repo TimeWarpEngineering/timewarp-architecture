@@ -122,6 +122,57 @@ internal class Challenge_Bootstrap_Given_
     sessionCookies.ShouldContain(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
   }
 
+  private sealed class FailingSiteSettingsStore : ISiteSettingsStore
+  {
+    private readonly InMemorySiteSettingsStore InMemorySiteSettingsStore = new();
+    public bool Attempted { get; private set; }
+
+    public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
+      InMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
+
+    public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default) =>
+      InMemorySiteSettingsStore.GetAsync(cancellationToken);
+
+    public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default)
+    {
+      Attempted = true;
+      throw new InvalidOperationException("Synthetic storage failure");
+    }
+  }
+
+  private sealed class DiscoveryHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+      Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent($$"""{"issuer":"https://login.microsoftonline.com/{{TrustedTenantId:D}}/v2.0"}""")
+      });
+  }
+
+  public static async Task Failed_Label_Update_Should_Still_Issue_The_Session()
+  {
+    var failingSiteSettingsStore = new FailingSiteSettingsStore();
+    await using WebApplication webApplication = await EntraChallengeFixture.StartAsync(configureServices: serviceCollection =>
+    {
+      serviceCollection.AddSingleton<ISiteSettingsStore>(failingSiteSettingsStore);
+      EntraTenantResolver.Register(serviceCollection);
+      serviceCollection.AddHttpClient(EntraTenantResolver.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new DiscoveryHandler());
+    });
+    using HttpClient httpClient = webApplication.GetTestClient();
+    IPrincipalStore principalStore = webApplication.Services.GetRequiredService<IPrincipalStore>();
+    Guid objectId = Guid.NewGuid();
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(principal);
+    await principalStore.AddCredentialAsync(Credential.Create(principal.Id, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(TrustedTenantId, objectId), EntraIssuerMaterial.FromTenantId(TrustedTenantId), "Microsoft 365"));
+
+    using HttpResponseMessage httpResponseMessage = await EntraChallengeFixture.SendChallengeAsync(
+      httpClient, "bootstrap", TrustedTenantId, objectId, preferredUsername: "a@partner.example");
+    failingSiteSettingsStore.Attempted.ShouldBeTrue();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    httpResponseMessage.Headers.GetValues("Set-Cookie").ShouldContain(value => value.StartsWith(IdentitySessionDefaults.CookieName + "=", StringComparison.Ordinal));
+  }
+
   public static async Task Bootstrap_Sync_Hit_Should_Reuse_Existing_Principal()
   {
     PrincipalStore.ShouldNotBeNull();

@@ -346,6 +346,16 @@ internal class SignInAudienceSummary_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInAudienceSummary_Given_>();
 
+  public static async Task Dry_Run_Should_Show_The_Existing_Single_Organization_Audience()
+  {
+    using TestTerminal testTerminal = new();
+    string? audience = await EntraAppLookup.ReportAudienceAsync(testTerminal, Guid.NewGuid().ToString(),
+      created: false, dryRun: true, () => Task.FromResult<string?>("AzureADMyOrg"));
+    audience.ShouldBe("AzureADMyOrg");
+    testTerminal.Output.ShouldContain("supported account types: AzureADMyOrg");
+    testTerminal.Output.ShouldNotContain("new registration target");
+  }
+
   public static Task Audience_Changes_Require_Explicit_Approval()
   {
     EntraAppLookup.Approved(null).ShouldBeFalse();

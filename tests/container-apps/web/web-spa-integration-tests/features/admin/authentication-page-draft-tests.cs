@@ -429,19 +429,33 @@ internal partial class AuthenticationDraft_Should_
     EntraTenantIds.FromJson(json).Single().ShouldBe(entraAcceptedTenant);
   }
 
+  public static async Task Registration_Warning_Should_Follow_The_Organization_List()
+  {
+    Guid home = Guid.NewGuid();
+    GetSiteSettings.Response response = new(true, false, PasskeyPromptMode.Soft, "Akili", 1,
+      configurationTenantId: home.ToString(), configurationHomeTenantId: home, microsoft365Wired: true,
+      entraAcceptedTenants: [new(TenantId, "acme.example")]) { RegistrationClient = Guid.NewGuid().ToString() };
+    using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = response });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    string html = await RenderAsync(spaTestScope);
+    int list = html.IndexOf("data-qa=\"AcceptedTenants\"", StringComparison.Ordinal);
+    list.ShouldBeGreaterThanOrEqualTo(0);
+    html.IndexOf("Only home accounts can sign in until you confirm and save.", StringComparison.Ordinal).ShouldBeGreaterThan(list);
+  }
+
   public static async Task Explain_Known_Home_And_Unknown_Domains_At_The_Box()
   {
-    foreach (string kind in new[] { "known", "home", "unknown" })
+    foreach (string kind in new[] { "known", "home", "unknown", "known-id", "home-id" })
     {
       using DraftSpa draftSpa = new(new ScriptedWebServer
       {
-        SettingsResponse = Settings(1, kind != "unknown" ? [new(TenantId, "acme.example")] : [], homeTenantId: kind == "home" ? TenantId : null),
-        Lookups = [kind == "unknown" ? new SharedProblemDetails { Status = 404 } : new ResolveEntraTenant.Response(TenantId, "acme.example")]
+        SettingsResponse = Settings(1, kind != "unknown" ? [new(TenantId, "acme.example")] : [], homeTenantId: kind is "home" or "home-id" ? TenantId : null),
+        Lookups = [kind == "unknown" ? new SharedProblemDetails { Status = 404 } : new ResolveEntraTenant.Response(TenantId, kind.EndsWith("-id", StringComparison.Ordinal) ? null : "acme.example")]
       });
       using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
       string html = await RenderAsync(spaTestScope, authenticationPage =>
       {
-        SetText(authenticationPage, "DomainDraft", "acme.example");
+        SetText(authenticationPage, "DomainDraft", kind.EndsWith("-id", StringComparison.Ordinal) ? TenantId.ToString() : "acme.example");
         return InvokeAsync(authenticationPage, "LookUpAsync");
       });
       html.Split(kind == "unknown" ? "No organization was found" : "already listed").Length.ShouldBe(2);
@@ -449,10 +463,8 @@ internal partial class AuthenticationDraft_Should_
     }
   }
 
-  private static GetSiteSettings.Response Settings
-  (
-    long version,
-    List<EntraAcceptedTenant>? tenants = null,
+  private static GetSiteSettings.Response Settings(
+    long version, List<EntraAcceptedTenant>? tenants = null,
     List<AuthenticationSetupChecklistItem>? checklist = null,
     [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null, bool wired = true
   ) =>

@@ -98,7 +98,7 @@
           <dt>Sign-in address</dt>
           <dd>@(data.Authority == "Inactive" ? "Inactive" : data.WorkAccounts
             ? (data.Mode == "Any" ? "Any work account" : "Any work account; this app accepts only the organizations listed")
-            : $"Only {data.HomeEntraAcceptedTenant?.DisplayName ?? data.HomeEntraAcceptedTenant?.Domain ?? "the home organization"}")</dd>
+            : $"Only {data.SignInHomeEntraAcceptedTenant?.DisplayName ?? data.SignInHomeEntraAcceptedTenant?.Domain ?? "the home organization"}")</dd>
           <dt>Home organization</dt>
           <dd>
             @if (data.HomeEntraAcceptedTenant is { } home)
@@ -114,7 +114,7 @@
           <dt>Accepted organizations</dt><dd class="twe-stack">
             @if (data.AcceptedOrganizations is { } organizations)
             {
-              @if (data.HomeEntraAcceptedTenant is { } acceptedHome)
+              @if (data.SignInHomeEntraAcceptedTenant is { } acceptedHome)
               {
                 <OrganizationLabel Tenant="@acceptedHome" />
               }
@@ -122,7 +122,7 @@
               {
                 <OrganizationLabel Tenant="@organization" />
               }
-              @if (organizations.Length == 0 && data.HomeEntraAcceptedTenant is null)
+              @if (organizations.Length == 0 && data.SignInHomeEntraAcceptedTenant is null)
               {
                 <text>None</text>
               }

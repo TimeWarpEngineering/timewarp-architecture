@@ -11,6 +11,19 @@ namespace DevCli.Services;
 
 internal static class EntraAppLookup
 {
+  internal const string PendingAppId = "<appId>";
+
+  internal static async Task<string?> ReportAudienceAsync(
+    ITerminal terminal, string appId, bool created, bool dryRun, Func<Task<string?>> readAudience)
+  {
+    bool planned = dryRun && appId == PendingAppId;
+    string? audience = created || planned ? WorkAudience : await readAudience().ConfigureAwait(false);
+    if (string.IsNullOrWhiteSpace(audience)) return null;
+
+    terminal.WriteLine($"Registration {appId} {(planned ? "new registration target" : "supported account types")}: {audience}");
+    return audience;
+  }
+
   internal static string DefaultAppDisplayName(string? tenantDomain)
   {
     if (string.IsNullOrWhiteSpace(tenantDomain))

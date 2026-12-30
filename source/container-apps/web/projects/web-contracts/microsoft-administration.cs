@@ -40,5 +40,5 @@ public static class MicrosoftAdministration
   public sealed record GuideData(string Token, string? Status, string Client, string ClientSource,
     string Authority, string AuthoritySource, string Home, string? Mode, string Tenants,
     string Message, string? Instruction, [property: JsonPropertyName("action")] GuideAction GuideAction, bool RequiresReconciliation, Plan? Plan, EntraAcceptedTenant? HomeEntraAcceptedTenant = null,
-    EntraAcceptedTenant[]? AcceptedOrganizations = null, bool WorkAccounts = false);
+    EntraAcceptedTenant[]? AcceptedOrganizations = null, bool WorkAccounts = false, EntraAcceptedTenant? SignInHomeEntraAcceptedTenant = null);
 }

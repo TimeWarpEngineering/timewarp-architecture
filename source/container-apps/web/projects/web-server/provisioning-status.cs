@@ -24,10 +24,11 @@ internal static class ProvisioningStatus
     EntraAuthenticationOptions entraAuthenticationOptions = configuration.GetSection(EntraAuthenticationOptions.SectionKey).Get<EntraAuthenticationOptions>() ?? new();
     string authority = entraAuthenticationOptions.TenantId is "common" or "organizations" or "consumers" ? entraAuthenticationOptions.TenantId : Identifier(entraAuthenticationOptions.TenantId);
     string home = status is null ? entraAuthenticationOptions.HomeTenantId?.ToString() ?? "Unknown" : Identifier(configuration["EntraProvisioning:Home"]);
+    Guid? signInHome = entraAuthenticationOptions.IsWired ? entraAuthenticationOptions.HomeTenantId : null;
     bool restricted = siteSettings?.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted;
     string tenants = siteSettings is null ? "Unavailable" : !restricted ? "Any tenant" :
       string.Join(", ", siteSettings.EntraAcceptedTenants.Select(entraAcceptedTenant => entraAcceptedTenant.TenantId.ToString())
-        .Prepend(entraAuthenticationOptions.HomeTenantId?.ToString()).OfType<string>().Distinct().DefaultIfEmpty("None"));
+        .Prepend(signInHome?.ToString()).OfType<string>().Distinct().DefaultIfEmpty("None"));
     EntraAcceptedTenant? homeEntraAcceptedTenant = Guid.TryParse(home, out Guid homeId)
       ? EntraOrganization.Describe(homeId, siteSettings, entraAuthenticationOptions) : null;
     bool workAccounts = entraAuthenticationOptions.UseOrganizations(siteSettings) || authority is "organizations" or "common";
@@ -66,7 +67,7 @@ internal static class ProvisioningStatus
       status == "Issuing password" && plan?.CanApply != true,
       plan is null ? null : new(plan.Action, plan.Client, plan.Audience, plan.Callback, plan.Operation,
         plan.CreatePrincipal, plan.AddPassword, plan.Revision, plan.CanApply),
-      homeEntraAcceptedTenant, restricted ? siteSettings?.EntraAcceptedTenants.Where(entraAcceptedTenant => entraAcceptedTenant.TenantId != homeId).ToArray() : null,
-      workAccounts));
+      homeEntraAcceptedTenant, restricted ? siteSettings?.EntraAcceptedTenants.Where(entraAcceptedTenant => entraAcceptedTenant.TenantId != signInHome).ToArray() : null,
+      workAccounts, signInHome is { } tenantId ? EntraOrganization.Describe(tenantId, siteSettings, entraAuthenticationOptions) : null));
   }
 }

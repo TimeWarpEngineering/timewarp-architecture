@@ -69,7 +69,7 @@
   display: none;
 }
 
-.authentication-tenants__item > span {
+.authentication-tenants__item ::deep > span {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -79,12 +79,6 @@
 .authentication-tenants__source {
   flex: 0 1 auto;
   font-size: var(--twe-text-helper);
-}
-
-.authentication-tenants__item small {
-  display: block;
-  font-size: var(--twe-text-helper);
-  overflow-wrap: anywhere;
 }
 
 .authentication-row {

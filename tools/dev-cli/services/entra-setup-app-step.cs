@@ -13,22 +13,19 @@ internal static class EntraSetupAppStep
 {
   internal static async Task<bool> ReviewAudienceAsync(EntraCli entraCli, ITerminal terminal, string appId, bool created = false)
   {
-    string audience = EntraAppLookup.WorkAudience;
-    if (!created && !entraCli.IsDryRun)
+    string? audience = await EntraAppLookup.ReportAudienceAsync(terminal, appId, created, entraCli.IsDryRun, async () =>
     {
-      CommandOutput readCommandOutput = await entraCli.CaptureAzAsync(["ad", "app", "show", "--id", appId,
+      CommandOutput readCommandOutput = await entraCli.CaptureAzReadOnlyAsync(["ad", "app", "show", "--id", appId,
         "--query", "signInAudience", "-o", "tsv"]).ConfigureAwait(false);
-      if (!readCommandOutput.Success || string.IsNullOrWhiteSpace(readCommandOutput.Stdout))
-      {
-        terminal.WriteErrorLine("Cannot verify supported account types. Check the registration in Microsoft Entra.");
-        Environment.ExitCode = 1;
-        return false;
-      }
-
-      audience = readCommandOutput.Stdout.Trim();
+      return readCommandOutput.Success ? readCommandOutput.Stdout.Trim() : null;
+    }).ConfigureAwait(false);
+    if (audience is null)
+    {
+      terminal.WriteErrorLine("Cannot verify supported account types. Check the registration in Microsoft Entra.");
+      Environment.ExitCode = 1;
+      return false;
     }
 
-    terminal.WriteLine($"Registration {appId} {(entraCli.IsDryRun ? "new registration target" : "supported account types")}: {audience}");
     if (audience != "AzureADMyOrg") return true;
 
     terminal.WriteLine($"Change {appId} from AzureADMyOrg to {EntraAppLookup.WorkAudience} to allow work accounts from other organizations. The app still checks its accepted list.");
@@ -161,7 +158,7 @@ internal static class EntraSetupAppStep
 
     if (entraSetupContext.EntraCli.IsDryRun)
     {
-      entraSetupContext.AppId = "<appId>";
+      entraSetupContext.AppId = EntraAppLookup.PendingAppId;
       entraSetupContext.Terminal.WriteLine("dry-run: would create the app registration.");
       await entraSetupContext.EntraCli.CaptureAzAsync(createArguments).ConfigureAwait(false);
       return true;
