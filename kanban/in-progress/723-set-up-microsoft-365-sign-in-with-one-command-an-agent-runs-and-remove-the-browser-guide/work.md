@@ -128,7 +128,3 @@ Smoke the app with a local administrator passkey. Expect two cards on /admin/mic
 - [/admin/microsoft-365 · configured sign-in and agent instructions](evidence/admin-microsoft-365.png)
 - [/Admin/Setup · non-dismissable confirmation checklist row](evidence/admin-setup.png)
 - [/Settings · warning beside Link Microsoft 365](evidence/settings.png)
-
-## Blocked
-
-2026-12-30: parked at the evidence gate: 7 of 7 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/MicrosoftSetupPage.razor (evidence/microsoft-setup-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/SetupPage.razor (evidence/setup-page.png), missing source/container-apps/web/projects/web-spa/features/application/pages/SettingsPage.razor (evidence/settings-page.png), missing tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs (evidence/page-registry-tests.png)
