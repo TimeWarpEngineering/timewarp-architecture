@@ -19,7 +19,14 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 ## Session
 
+- Round 1 review, Codex general, effort 3, with read-only persistence tracing by trace. The host records the session identifiers.
+
 - Implementer: Grok rfc oracle (2026-12-30)
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-30T17:26:37Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
@@ -39,6 +46,10 @@ Define how Architecture generates domain operations and EF mappings from the UML
 ## Results
 
 Q1–Q7 are resolved on this task. End 1 is the owner. «ApplicationRoot» is a logical singleton with no seed row. Same-type ownership is refused (domain wanted trees; the adversary rejected the lock). Associations keep the matrix name NoAction: a required foreign key emits `DeleteBehavior.NoAction`, an optional one emits `ClientNoAction`, and aggregation stays `Restrict`. One relationship list feeds both emitters and the internal ownership document. Opt-in stands, and the first strict edge cliffs every class in that file. The teaching Tenant, Order, Customer, and Line model generates the domain properties, the EF delete clauses, and the ownership document. PostgreSQL checks show `ON DELETE RESTRICT` against an omitted clause, loaded deletes throwing inside `Remove`, and `ExecuteDelete` raising `PostgresException` 23503. Financial was read and not edited. Deferrals are the checklist additions above.
+
+### Review disposition
+
+Round 1 (general, effort 3) requests a fix pass. Five bugs remain open, M1–M5. The goal restatement matches the original task. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
 
 ### How to validate
 
