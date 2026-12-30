@@ -202,9 +202,10 @@ Expect — Card titles align with the first field or paragraph. Loading still us
 
 #### Review disposition
 
-Not final after round 2 (effort 2, axis general). M1 to M6 are fixed. M7 (suggestion) and M8 (nit) are open for a fix pass. See `review/round-2/`.
+Clean after three rounds (effort 2, axis general). All eight findings are fixed: 3 bugs (M1, M2, M4), 3 suggestions (M3, M6, M7) and 2 nits (M5, M8). None are open or `wontfix`. See `review/review-framework.md` and `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8
+- Round 3: Done
