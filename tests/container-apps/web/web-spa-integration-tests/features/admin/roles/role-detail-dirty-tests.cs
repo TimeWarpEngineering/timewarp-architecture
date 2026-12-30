@@ -1,5 +1,5 @@
 #region Purpose
-// RoleDetailPage reports permission and agent-scope dirty bits, then clears them on dispose.
+// RoleDetailPage hides editors for a missing role and reports permission and agent-scope dirty bits, then clears them on dispose.
 #endregion
 
 #region Design
@@ -28,6 +28,16 @@ internal class RoleDetailPage_Dirty_Should_
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RoleDetailPage_Dirty_Should_>();
+
+  public static async Task MissingRole_Should_ShowOnlyTheNotFoundCard()
+  {
+    await using PageSession pageSession = await PageSession.Open(new ScriptedWebServer { MissingRole = true });
+    string markup = await pageSession.Markup();
+
+    markup.ShouldContain("Role not found.");
+    markup.ShouldNotContain(">Permissions</h2>");
+    markup.ShouldNotContain(">Agent scopes</h2>");
+  }
 
   public static async Task Edit_Undo_Save_And_Dispose_Should_FlipEachKey()
   {
@@ -249,6 +259,8 @@ internal class RoleDetailPage_Dirty_Should_
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
+    public bool MissingRole { get; init; }
+
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
       IApiRequest apiRequest,
@@ -256,6 +268,12 @@ internal class RoleDetailPage_Dirty_Should_
     ) where TResponse : class
     {
       cancellationToken.ThrowIfCancellationRequested();
+      if (MissingRole && apiRequest is GetRole.Query)
+      {
+        return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(
+          new SharedProblemDetails { Status = 404, Title = "Role not found" });
+      }
+
       object response = apiRequest switch
       {
         GetRole.Query => new GetRole.Response(

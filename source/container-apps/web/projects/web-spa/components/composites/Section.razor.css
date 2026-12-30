@@ -7,6 +7,10 @@
   margin-bottom: var(--twe-space-2);
 }
 
+.twe-section ::deep .twe-card__body > .twe-form-section:first-child > .twe-form-section__body:first-child {
+  margin-top: 0;
+}
+
 .twe-section__description,
 .twe-section__tip {
   margin: 0 0 var(--twe-space-3);

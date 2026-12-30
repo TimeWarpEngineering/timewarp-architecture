@@ -344,9 +344,9 @@
         }
       }
     </Section>
-    <Section Title="Permissions" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
-      @if (Role is not null)
-      {
+    @if (Role is not null || IsAnyActive(typeof(RoleState.GetRoleActionSet.Action)))
+    {
+      <Section Title="Permissions" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
         <FormSection>
           <PermissionTree
             Groups="RoleMembershipTrees.Permissions"
@@ -369,11 +369,8 @@
             </FluentButton>
           </FormActions>
         }
-      }
-    </Section>
-    <Section Title="Agent scopes" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
-      @if (Role is not null)
-      {
+      </Section>
+      <Section Title="Agent scopes" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
         <FormSection>
           <p class="ds-subtitle">
             Scopes an agent may request when this role is assigned. Human permissions above
@@ -409,7 +406,7 @@
             </FluentButton>
           </FormActions>
         }
-      }
-    </Section>
+      </Section>
+    }
   </div>
 </TimeWarpPage>
