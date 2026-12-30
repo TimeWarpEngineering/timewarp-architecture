@@ -65,6 +65,9 @@ Paths are under `source/container-apps/web/projects/web-spa/features/`.
 ## Session
 
 2026-12-30 · Task 720 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T02:59:28Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T03:00:16Z
+- Evidence gate: parked at the evidence gate: 1 of 15 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/design-system/samples/FormsSample.razor (evidence/forms-sample.png)
 
 ### Page inventory and later build check
 
@@ -114,3 +117,7 @@ Playwright CLI used a virtual passkey and an ephemeral PostgreSQL database. I ad
 - `./bin/dev check-version` passed for 2.0.0-beta.51.
 - `./bin/dev template-smoke` passed the default generated app, its build, standalone tests and Jaribu projects.
 - `ganda repo audit --fix` passed with 50 checks passed and zero failures. Warnings remained for build-settings, gitignore-scope, workflow-settings and written-paths (42 unmatched paths).
+
+## Blocked
+
+2026-12-30: parked at the evidence gate: 1 of 15 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/design-system/samples/FormsSample.razor (evidence/forms-sample.png)
