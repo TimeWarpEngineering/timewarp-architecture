@@ -2,6 +2,7 @@
 
 2026-12-30 · Task 715 implementation.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:26:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6ee730e5-d06a-44cf-8cec-543ecf6c541e, max-turns 200, artifacts verdict.json — 2026-12-30T10:30:29Z
 
 ## Goal (implementer restatement)
 
@@ -72,6 +73,10 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 - An app built from this template takes this change right after it merges, with accounts that already exist. Existing accounts must get their names without a manual step.
 - Evidence: a `covers` clause may name only UI files this task changed. One other name voids it.
 ```
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 
 ## Notes
 
