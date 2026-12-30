@@ -80,6 +80,7 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10, M11
+- Round 3: Done
 ## Notes
 
 - Fix pass 3 covers M10 and M11. Document the registered or generated owner name in both feedback contracts and remove the obsolete SearchAsync stub from UnavailableProfiles.
@@ -98,6 +99,12 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 Accounts now get a stable, editable display name from their principal id when no chosen or registered name is available. Administrators can find and sort unopened and merged accounts by name. The profile records where its name came from so merges and Microsoft 365 sync preserve personal choices. Legacy “Member” values cannot be distinguished from the old default and are treated as unchosen. An explicit “Member” saved after upgrade is preserved.
 
 [Profile](evidence/profile-page.png) · [Principals](evidence/principals-page.png) · [Principal detail](evidence/principal-detail-page.png) · [Feedback owner](evidence/feedback-owner-link.png) · [Evidence notes](evidence/readme.md)
+
+### Review disposition
+
+- Disposition: clean after 3 rounds, effort 2, roster general.
+- Final counts: 3 bugs, 5 suggestions and 3 nits fixed. None open, none wontfix.
+- Records: `review/review-framework.md` and `review/round-3/merged.md`.
 
 ### How to validate
 
