@@ -272,10 +272,11 @@ Compile coverage for co-located runfiles comes from:
    `global.json` is the sole signal `dev test` keys off to pick the MTP invocation; the csproj's
    `TestingPlatformDotnetTestSupport` property alone is NOT detected, and an aggregator missing
    the file silently falls to the unsupported VSTest path and fails at `dev test` time.
-3. **`dev template-smoke`** tiers 1–3 for the two exemplars (guard text, standalone run, aggregator
-   MTP: zero failures and at least one discovered test). It smokes `SmokeDefault` only;
-   `--matrix` adds each flag-off variant and `--app-tests` runs every generated test project
-   (CI runs both nightly; see `references/co-located-jaribu-runfiles.md`).
+3. **`dev template-smoke`** runs all three tiers on `SmokeDefault` (guard text, standalone run,
+   aggregator MTP with zero failures and at least one discovered test) and builds the
+   `SmokeNoPostgres` solution (why: task 722, a missing import escaped to release).
+   Nightly CI uses `--matrix` to run all tiers on every variant and `--app-tests` to run each
+   generated app's test projects. See the [variant list](references/co-located-jaribu-runfiles.md).
 
 A broken or misnamed co-located test that is never run standalone and is not yet under an
 aggregator's glob can still sit undetected by `dev build` alone — prefer `dev test` (or

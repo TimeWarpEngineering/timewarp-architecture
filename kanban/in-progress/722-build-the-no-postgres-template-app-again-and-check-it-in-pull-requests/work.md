@@ -30,6 +30,8 @@ Implementation under ganda task work 722. The claim tree matches origin/master a
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T15:40:11Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6abb6987-01f9-49b0-8e2d-1f9640364e4e, max-turns 80, artifacts verdict.json — 2026-12-30T15:42:50Z
 
+- Fix pass 2 addressed M1 by correcting the shipped feature placement guide and linking the variant list. M2 timing and the sequential build decision are below.
+
 ### Regression proof
 
 - Before changing the web server, the original `time ./bin/dev template-smoke` on the master tree (dee71d192) passed in 12m07s with SmokeDefault alone.
@@ -37,7 +39,21 @@ Implementation under ganda task work 722. The claim tree matches origin/master a
 
 ### Timing and runtime checks
 
-The local PR command took 12m07s before and 11m49s after. These are elapsed times for the smoke step on this workstation. The first run also populated caches, so the difference does not establish a speedup. The two builds stay sequential. They share the existing pack, install and NuGet package folder. SmokeDefault keeps the generated CLI and Jaribu checks. SmokeNoPostgres stops after the Release solution build on PRs and pushes. Explicit variant, matrix and app-test runs retain their full checks.
+The original local runs took 12m07s before and 11m49s after. The first populated caches, so their difference cannot isolate the added cost.
+
+For the CI baseline, `gh run view <id> --json jobs` gave these successful PR job durations before the change, in seconds.
+
+| Run | template-smoke | ci (integration) |
+| --- | ---: | ---: |
+| [52735242757](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52735242757) | 658 | 665 |
+| [52713316509](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52713316509) | 543 | 669 |
+| [52673147684](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52673147684) | 621 | 649 |
+| [52586343821](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52586343821) | 609 | 429 |
+| Median | 615 | 657 |
+
+For M2, a warm local run of `./bin/dev template-smoke` took 1,026.019 seconds. I timestamped each output line with Python's `time.monotonic()` from process launch. The last SmokeDefault aggregator finished and `Generate SmokeNoPostgres` began at 892.538 seconds. `SmokeNoPostgres OK` appeared at 1,025.985 seconds. Generation, checks, restore and build therefore added 133.447 seconds (2m13s), including 89.83 seconds of compilation. The rest of the command took 892.572 seconds (14m53s). Both apps shared the pack, install and package folder.
+
+Keep the builds sequential. Adding the measured local cost to the median smoke job gives about 748 seconds, 91 seconds longer than median integration. That gap is below the task's threshold of several minutes. This extrapolation assumes the runner adds the same time as the workstation. Check the PR's two job durations once CI runs to confirm the gap.
 
 The configured authentication browser test visited /admin/directory-sync twice and saw “No runs yet” from the real read endpoint. Only the subsequent preview response was mocked. The generated DirectoryStore reads DirectoryMemory.Snapshots. The unconfigured site-map host correctly omits this destination. Its old expectation included every registered route regardless of availability.
 
@@ -56,6 +72,13 @@ Move the directory-sync application import outside the Postgres guard so the ser
 - `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed all 17 skills and both eval files with the pinned vally 0.19.0. The default Node installation lacked vally.
 - `./bin/dev check-version` found beta.51 already published. After the audit updated source/Directory.Build.props, beta.52 passed for all 12 packages. No release was cut.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The four warnings were build-settings, gitignore-scope, workflow-settings and written-paths.
+
+### Fix pass 2 validation
+
+- `./bin/dev build` passed with zero errors and warnings. No test file changed or was named in the findings.
+- Smoke with `./bin/dev template-smoke` and timestamp the output lines. Expect all three SmokeDefault tiers and a clean SmokeNoPostgres build. Passed in 17m06s with 15 standalone and 740 aggregator tests passing and both solutions at zero warnings and errors.
+- `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed for the shipped guide and the rest of the skill and eval files.
+- `ganda repo audit --fix` passed with 49 checks passing, zero failures and five warnings reported. It made no changes.
 
 ## Review
 
