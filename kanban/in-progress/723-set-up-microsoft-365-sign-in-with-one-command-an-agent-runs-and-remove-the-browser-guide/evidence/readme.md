@@ -3,10 +3,10 @@
 - evidence/admin-microsoft-365-dark.png route /admin/microsoft-365 principal local passkey administrator look at configured sign-in and agent instructions in dark mode
 - evidence/admin-microsoft-365-first-dark.png route /admin/microsoft-365 principal local passkey administrator look at first setup and agent instructions in dark mode
 - evidence/admin-microsoft-365-first.png route /admin/microsoft-365 principal local passkey administrator look at first setup and agent instructions
-- evidence/admin-microsoft-365-missing-dark.png route /admin/microsoft-365 principal local passkey administrator look at missing public origin and agent instructions in dark mode
-- evidence/admin-microsoft-365-missing.png route /admin/microsoft-365 principal local passkey administrator look at missing public origin and agent instructions
+- evidence/admin-microsoft-365-missing-dark.png route /admin/microsoft-365 principal local passkey administrator look at missing client secret with automatic localhost callbacks in dark mode
+- evidence/admin-microsoft-365-missing.png route /admin/microsoft-365 principal local passkey administrator look at missing client secret with automatic localhost callbacks
 - evidence/admin-microsoft-365.png route /admin/microsoft-365 principal local passkey administrator look at configured sign-in and agent instructions covers MicrosoftSetupPage, page-registry-tests
 - evidence/admin-setup.png route /Admin/Setup principal local passkey administrator look at non-dismissable confirmation checklist row covers SetupPage
 - evidence/settings.png route /Settings principal local passkey administrator look at warning beside Link Microsoft 365 covers SettingsPage
-- evidence/admin-microsoft-365-mobile.png route /admin/microsoft-365 principal local passkey administrator look at the copy button and wrapped instructions at 390 pixels
+- evidence/admin-microsoft-365-mobile.png route /admin/microsoft-365 principal local passkey administrator look at wrapped instructions at 390 pixels
 - evidence/admin-directory-sync.png route /admin/directory-sync principal local passkey administrator look at the setup link under the simulated Graph permission error covers DirectorySyncPage
