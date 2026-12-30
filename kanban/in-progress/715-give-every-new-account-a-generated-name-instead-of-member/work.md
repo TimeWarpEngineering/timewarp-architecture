@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:26:07Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6ee730e5-d06a-44cf-8cec-543ecf6c541e, max-turns 200, artifacts verdict.json — 2026-12-30T10:30:29Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T10:44:23Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T10:53:22Z
 
 ## Goal (implementer restatement)
 
@@ -78,8 +79,10 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10, M11
 ## Notes
+
+- Fix pass 3 covers M10 and M11. Document the registered or generated owner name in both feedback contracts and remove the obsolete SearchAsync stub from UnavailableProfiles.
 
 - Fix pass 2 addressed M1 through M9. Required principal stores now supply registered names on first read, avatar upload and merge. The backfill follows directory snapshot ids through successive merges. The preview labels only chosen names as personal.
 - Admin and feedback queries share fallback names, including for survivors. Removed the obsolete search API and its CA1862 suppression. Updated the profile hint and admin documentation, and removed the empty-profile messages.
@@ -134,3 +137,13 @@ Accounts now get a stable, editable display name from their principal id when no
   - `source/container-apps/web/features/admin/principals/list-principals/list-principals-tests.cs` passed.
   - `source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with zero failures. Four warnings concerned build settings, gitignore scope, workflow settings and written paths.
+
+#### Round 2 fixes
+
+- Smoke — Run the feedback owner and directory sync selections together.
+- Expect — Authorized readers see a registered or generated name for an owner without a profile. Directory sync still handles unavailable profile storage.
+- `./bin/dev build` passed with zero errors and warnings.
+- `./bin/dev test <files below> --no-build` passed both selections serially.
+  - `source/container-apps/web/features/feedback/feedback-owner-name-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs` passed through the project filter. It has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings covering build settings, gitignore scope, workflow settings and written paths.
