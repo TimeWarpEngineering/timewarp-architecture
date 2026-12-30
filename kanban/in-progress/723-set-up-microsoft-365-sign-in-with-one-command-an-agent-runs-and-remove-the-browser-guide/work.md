@@ -111,6 +111,11 @@ Keep the command and removal.
 
 5. Evidence gate: all 7 changed UI files are uncovered, because no line in `evidence/readme.md` has a `covers` clause. Add them, for example `covers MicrosoftSetupPage` on an `/admin/microsoft-365` line, `covers AuthenticationPage`, `covers SetupPage`, `covers SettingsPage`, `covers page-registry-tests`. A clause may name only UI files this branch changed; one other name voids the clause. Take the page screenshots again after items 1 to 4, light and dark, plus one at 390 pixels wide, and check them yourself.
 
+### Review round 2 goal (M10)
+
+Require Policy(siteSettings, authenticationWiring).Offered in NeedsConfirmation in place of Microsoft365Wired.
+Add a checklist test with entraSignInEnabled: false and acceptance Any that asserts microsoft-365-configured-not-offered is present and confirm-work-accounts is absent.
+
 ## Review round 1 fixes
 
 - M1 and M4. Use automatic callbacks on direct localhost, accept Development HTTPS loopback addresses and ask for an audience only on first deployed setup.
@@ -125,7 +130,7 @@ Read-only inventory of the one accessible Azure subscription found one Web.Serve
 
 ## Results
 
-Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations, lists credential expiry dates and supports renewal without removing the live key. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
+Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations, lists credential expiry dates and supports renewal without removing the live key. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when Microsoft 365 sign-in is offered and other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
 
 ### How to validate
 
@@ -163,6 +168,14 @@ Smoke the installed CLI with local `--yes`, local `--audience any` and deployed 
 - `./bin/dev template-smoke` passed. SmokeDefault and its CLI built, all three standalone examples passed, and the generated suites passed 711 web, 14 API and 19 common tests.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings for build settings, gitignore scope, workflow settings and written paths.
 - Playwright CLI against the Release Development Web.Server with a virtual passkey and synthetic settings. Refreshed and inspected all twelve screenshots. The permission fixture sets PermissionMissing. The checklist warns about home-only access without claiming all organizations can sign in. The configured clipboard matched 745 displayed characters. At 390 pixels the document width remained 390. No live tenant operations.
+
+### Round 2 validation (M10)
+
+Smoke the checklist with an unconfirmed registration, a home tenant and Any organization selected. Disable Microsoft 365 sign-in. Expect the configured-but-off row and neither the home-only warning nor the any-organization claim. With sign-in enabled, expect the home-only warning until confirmation.
+
+- `./bin/dev build` passed with zero errors and warnings.
+- `./bin/dev test source/container-apps/web/features/settings/assistant-setup-row-tests.cs` passed, including the disabled and enabled cases.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings for build settings, gitignore scope, workflow settings and written paths.
 
 ### Browser evidence
 

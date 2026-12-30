@@ -90,7 +90,7 @@ public static class AuthenticationSetupChecklist
   public const string AssistantSettingsAnchor = "setup-assistant-enabled";
 
   private static bool NeedsConfirmation(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
-    authenticationWiring.Microsoft365Wired
+    Policy(siteSettings, authenticationWiring).Offered
       && authenticationWiring.TenantRegistration is { } client
       && !string.Equals(client, siteSettings.ConfirmedWorkAccountClient, StringComparison.OrdinalIgnoreCase)
       && EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId);

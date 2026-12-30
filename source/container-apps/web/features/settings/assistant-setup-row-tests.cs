@@ -125,6 +125,20 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
+    public static Task DisabledSignInShouldHideWorkAccountConfirmation()
+    {
+      var siteSettings = SiteSettings.Create(
+        entraSignInEnabled: false,
+        entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any);
+      AuthenticationWiring authenticationWiring = new(true, Guid.NewGuid()) { TenantRegistration = "client" };
+      string[] ids = AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring)
+        .Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ToArray();
+      ids.ShouldContain("microsoft-365-configured-not-offered");
+      ids.ShouldNotContain("confirm-work-accounts");
+      ids.ShouldNotContain("any-microsoft-365-tenant");
+      return Task.CompletedTask;
+    }
+
     public static Task MicrosoftInstructionsFollowTheRunningHost()
     {
       var home = Guid.NewGuid();
