@@ -1,0 +1,134 @@
+## Session
+
+Implementation under ganda task work 723.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T15:16:34Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T15:17:30Z
+- Evidence gate: parked at the evidence gate: 7 of 7 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/MicrosoftSetupPage.razor (evidence/microsoft-setup-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/SetupPage.razor (evidence/setup-page.png), missing source/container-apps/web/projects/web-spa/features/application/pages/SettingsPage.razor (evidence/settings-page.png), missing tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs (evidence/page-registry-tests.png)
+
+## Goal (implementer restatement)
+
+Set up Microsoft 365 sign-in with one command an agent runs, and remove the browser guide
+
+### Description
+
+Setting up Microsoft 365 sign-in for a deployed app should be: an administrator copies one text
+from `/admin/microsoft-365`, gives it to their agent, reads the planned changes and says yes.
+
+Today the page explains the work instead of doing it. The browser guide from 666 and 667 can only
+start after somebody has made and configured a second registration by hand. The command
+(`dev entra setup`) handles local development only: it always adds localhost callbacks, writes the
+settings to the Web.Server user secrets, and never touches the AppHost parameters a deploy reads.
+
+On 2026-12-30 the sign-in of a deployed app was set up with a few `az` calls and one deploy:
+
+1. Create a registration for that site, with `{origin}/signin-oidc` as its only callback.
+2. Create its service principal.
+3. Add a client secret and pipe it into the AppHost user secrets. Nothing prints it.
+4. Store the client id, tenant id and public origin as AppHost parameters.
+5. `dev deploy`.
+
+Steven, about the page: "We want this to be all agent instructions... Can we make this easier
+somehow in the timewarp-architecture template?" He approved this replacement and the removal of
+the browser guide.
+
+### Propagation
+
+required
+
+### Requirements
+
+### One command for a deployed site
+
+- `dev entra setup` gets a deployed mode, for example `--target aca-neon --public-origin https://…`. Pick the option names that fit `dev deploy`. Local setup stays the default and keeps working.
+- It works on its own registration, named for the app and separate from the development one, with only that site's callback. It never adds localhost callbacks to it and never changes the Web.Server user secrets.
+- It finds or creates the registration and its service principal, adds a secret only when one is needed, and stores `entra-client-id`, `entra-tenant-id`, `entra-public-origin` and `entra-client-secret` where `dev deploy` reads them.
+- The secret is never printed, logged, or put on a command line. Pass it through standard input, also to `dotnet user-secrets`. Name the credential and print its end date.
+- New registrations accept the home organization only or any organization, as the operator chooses. The plan says which. An existing registration's audience changes only with approval.
+- Running it again changes nothing. With a new `--public-origin` it adds the new callback, keeps the old one, and updates the stored origin, so a move to another address is the same command.
+- Optional: add the directory sync permission (`User.Read.All`, application). Consent is a grant over the whole organization, so a person gives it: print the exact consent link and stop there.
+
+### Safe for an agent to run
+
+- Without `--yes` it reads, prints the complete plan (tenant, registration, callback, audience, permission, credential, stored settings) and changes nothing. With `--yes` it applies that plan. It never waits for typed input when its input is not a terminal.
+- It refuses, with the command that fixes it, when `az` is missing or signed in to another tenant, when the account may not create registrations, and when several registrations match.
+- Interrupted halfway, a second run continues. It never leaves a second registration or a pile of unused credentials.
+- A check command, for example `dev entra status --target aca-neon`, compares the registration, the stored settings and the running site, and names each difference. It needs no write permission.
+
+### The page
+
+- `/admin/microsoft-365` shows the current settings, as now, in one card: sign-in address, home organization, accepted organizations, and whether sign-in works or what is missing.
+- A second card has one button, **Copy instructions for your agent**, and shows the text it copies. Reuse the copy action of the Agent links page.
+- The server writes the text for this instance: its public origin, whether it is a first setup, a change of address or a repair, the exact commands in order, which command shows the plan, that the agent shows the plan and waits for a yes before `--yes`, the deploy, and the check at the end. It holds no secret. It says what only a person can do: `az login`, and the consent link.
+- The origin comes from trusted configuration, never from the request's host header. When it is not configured, the text tells the agent to ask for it.
+- After setup, tell the administrator what comes next: link their own Microsoft account in Settings, and that new people still cannot create an account unless they allow it.
+- When another organization is accepted but the confirmation on Authentication is still off, say so here, on the Setup checklist and on the link screen, with a link to that checkbox. Today a person gets a bare Microsoft error (AADSTS50020).
+
+### Remove
+
+- The browser guide and what only it uses: the discover, plan, apply and cancel steps, the provisioning client and its settings, the journal and the managed configuration that overrides deployment settings, their endpoints, contracts, tests and guides. `/admin/entra-provisioning` may go too.
+- Before removing the override, check that no running app depends on it. An app started with a leftover journal ignores it, starts normally and logs one line saying the file can be deleted. Never delete it for the operator. `EntraProvisioning:*` settings that remain get the same line.
+- Move 669, 673 and 677 to done with a short note that this task removed the guide they served, or to wherever this board keeps tasks that are no longer needed. Reduce 675 to what is still true after this change, or close it the same way.
+- `skills/tw-deploy/references/entra-provisioning.md` becomes the short reference for the command. Remove `documentation/developer/guides/entra-provisioning.md` if nothing in it is left.
+
+### Checklist
+
+- Deployed mode, plan without `--yes`, apply, rerun, change of address, and check command
+- Tests for each refusal, for an interrupted run, and that no output or argument holds the secret
+- The page with status and copied instructions; the text tested for first setup, change of address and repair
+- Missing confirmation shown on the three pages
+- Browser guide removed, with its settings, endpoints, tests and documents
+- A leftover journal does not stop or change an app
+- Follow-up tasks 669, 673, 675 and 677 settled
+- Screenshots of the page: not configured, working, and something missing, light and dark
+
+### Out of scope
+
+- Live changes to any Microsoft tenant. Use the existing deterministic Graph and `az` fixtures.
+- Release-workflow deploys. Their repository variables stay documented in `release-deploy.md`.
+- Cutting a release.
+
+## Deployment check before removal
+
+Read-only inventory of the one accessible Azure subscription found one Web.Server deployment. Both active revisions (0% and 100% traffic) expose all four Authentication__Entra settings, no EntraProvisioning keys and no journal volume. No deployed Web.Server container was running locally. Independent installations outside this inventory cannot be inspected here. No tenant changes were made.
+
+## Results
+
+Administrators can copy instance-specific Microsoft 365 instructions from Admin → Microsoft 365 sign-in. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
+
+### How to validate
+
+Smoke with the deterministic Azure CLI fixture and AppHost store. Expect no mutations without approval, one registration and one named credential after recovery, no password in output or arguments, and a read-only status check that reports differing revision fields. The optional directory permission requires separate administrator consent. No live tenant writes or releases were performed.
+
+Smoke the app with a local administrator passkey. Expect two cards on /admin/microsoft-365. Copy the displayed prompt and verify plan, approval, apply, deploy and status order. Set Authentication to any organization without confirmation. Expect a warning on the setup checklist, the Microsoft 365 page and the account link screen. Follow the link to the checkbox. The origin comes from SiteMetadata:BaseUrl or Authentication:Entra:PublicOrigin. If neither is configured, expect a request for the HTTPS origin.
+
+- `./bin/dev build` passed with zero errors and zero warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/deployed-entra-tests.cs source/container-apps/web/features/settings/assistant-setup-row-tests.cs tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` passed all six selections together. Project files without a standalone guard ran through the CLI class filter.
+  - `tests/tools/dev-cli-tests/deployed-entra-tests.cs` passed.
+  - `source/container-apps/web/features/settings/assistant-setup-row-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed.
+  - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` passed.
+- `./bin/dev check-version` passed with 2.0.0-beta.52 after beta.51 was already published.
+- `./bin/dev lint-skills` passed 17 skills and both eval specifications with the pinned Vally 0.19.0 on PATH.
+- `./bin/dev run` could not bind the occupied Aspire dashboard port 22124. Playwright CLI used the Release Web.Server at https://localhost:51723 in Development with local service discovery, a virtual passkey and synthetic configuration. Each startup with obsolete settings and an invalid entra.state logged one warning, left its contents unchanged and used deployment wiring.
+- The installed CLI printed a complete plan with closed stdin against fixture executables. Deployment status compares the active revision settings and secret reference. It does not read a deployed secret value or attempt a live Microsoft login.
+- `./bin/dev template-smoke` passed after updating the checklist count and non-dismissable row expectations and using one sentence for the new warning.
+- `ganda repo audit --fix` passed 50 checks with zero failures. Warnings covered MSBuild settings, gitignore scope, workflow settings and unmatched written paths.
+
+### Browser evidence
+
+- [/Admin/Authentication · work account confirmation checkbox](evidence/admin-authentication.png)
+- [/admin/microsoft-365 · unconfirmed external organizations and agent instructions](evidence/admin-microsoft-365-confirmation.png)
+- [/admin/microsoft-365 · configured sign-in and agent instructions · dark](evidence/admin-microsoft-365-dark.png)
+- [/admin/microsoft-365 · first setup and agent instructions · dark](evidence/admin-microsoft-365-first-dark.png)
+- [/admin/microsoft-365 · first setup and agent instructions](evidence/admin-microsoft-365-first.png)
+- [/admin/microsoft-365 · missing public origin and agent instructions · dark](evidence/admin-microsoft-365-missing-dark.png)
+- [/admin/microsoft-365 · missing public origin and agent instructions](evidence/admin-microsoft-365-missing.png)
+- [/admin/microsoft-365 · configured sign-in and agent instructions](evidence/admin-microsoft-365.png)
+- [/Admin/Setup · non-dismissable confirmation checklist row](evidence/admin-setup.png)
+- [/Settings · warning beside Link Microsoft 365](evidence/settings.png)
+
+## Blocked
+
+2026-12-30: parked at the evidence gate: 7 of 7 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/MicrosoftSetupPage.razor (evidence/microsoft-setup-page.png), missing source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/SetupPage.razor (evidence/setup-page.png), missing source/container-apps/web/projects/web-spa/features/application/pages/SettingsPage.razor (evidence/settings-page.png), missing tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs (evidence/page-registry-tests.png)

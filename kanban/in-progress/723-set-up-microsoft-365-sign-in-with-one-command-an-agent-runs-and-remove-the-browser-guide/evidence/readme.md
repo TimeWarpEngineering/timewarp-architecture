@@ -1,0 +1,10 @@
+- evidence/admin-authentication.png route /Admin/Authentication principal local passkey administrator look at work account confirmation checkbox
+- evidence/admin-microsoft-365-confirmation.png route /admin/microsoft-365 principal local passkey administrator look at unconfirmed external organizations and agent instructions
+- evidence/admin-microsoft-365-dark.png route /admin/microsoft-365 principal local passkey administrator look at configured sign-in and agent instructions in dark mode
+- evidence/admin-microsoft-365-first-dark.png route /admin/microsoft-365 principal local passkey administrator look at first setup and agent instructions in dark mode
+- evidence/admin-microsoft-365-first.png route /admin/microsoft-365 principal local passkey administrator look at first setup and agent instructions
+- evidence/admin-microsoft-365-missing-dark.png route /admin/microsoft-365 principal local passkey administrator look at missing public origin and agent instructions in dark mode
+- evidence/admin-microsoft-365-missing.png route /admin/microsoft-365 principal local passkey administrator look at missing public origin and agent instructions
+- evidence/admin-microsoft-365.png route /admin/microsoft-365 principal local passkey administrator look at configured sign-in and agent instructions
+- evidence/admin-setup.png route /Admin/Setup principal local passkey administrator look at non-dismissable confirmation checklist row
+- evidence/settings.png route /Settings principal local passkey administrator look at warning beside Link Microsoft 365
