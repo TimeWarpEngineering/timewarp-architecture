@@ -31,6 +31,7 @@ Implementation under ganda task work 722. The claim tree matches origin/master a
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6abb6987-01f9-49b0-8e2d-1f9640364e4e, max-turns 80, artifacts verdict.json — 2026-12-30T15:42:50Z
 
 - Fix pass 2 addressed M1 by correcting the shipped feature placement guide and linking the variant list. M2 timing and the sequential build decision are below.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T16:05:21Z
 
 ### Regression proof
 
