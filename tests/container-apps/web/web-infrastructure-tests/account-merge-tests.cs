@@ -471,7 +471,7 @@ internal class AccountMergeTests
       DateTimeOffset now = DateTimeOffset.UtcNow;
       await efProfileAvatarStore.SaveAsync(new(sourceProfileId, "image/png", "source", [1], now));
       if (populated) await efProfileAvatarStore.SaveAsync(new(targetProfileId, "image/png", "target", [2], now));
-      await new ProfileMergeStep(efProfileStore, efProfileAvatarStore).ApplyAsync(
+      await new ProfileMergeStep(efProfileStore, efProfileAvatarStore, new EfPrincipalStore(postgresDbContext)).ApplyAsync(
         new MergeRequest("profile", sourcePrincipalId, targetPrincipalId, CredentialId.New(), now), default);
       Profile mergedProfile = (await efProfileStore.FindAsync(targetProfileId))!;
       mergedProfile.DisplayName.ShouldBe(populated ? "Grace" : "Ada");

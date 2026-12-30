@@ -285,9 +285,8 @@
 
           <FormSection>
             <FormGrid>
-              <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
+              <FormField Label="Display name" Hint="You can give this name to support to help them find your account. Change it here or clear it to restore your generated name." Field="@nameof(IProfileDetails.DisplayName)">
                 <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
-                <small>You can give this name to support to help them find your account. Change it here or clear it to restore your generated name.</small>
                 <ValidationMessage For="@(() => Details.DisplayName)" />
               </FormField>
               <FormField Label="Email (optional)" Field="@nameof(IProfileDetails.Email)">

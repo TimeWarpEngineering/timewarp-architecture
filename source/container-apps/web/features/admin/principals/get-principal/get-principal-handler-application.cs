@@ -64,10 +64,11 @@ public sealed partial class GetPrincipal
       bool canReadProfiles = await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false);
       AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
         PrincipalStore, ProfileDirectory, canReadProfiles,
-        principal.MergedIntoPrincipalId is null ? [] : [principalId], [principalId], cancellationToken).ConfigureAwait(false);
+        principal.MergedIntoPrincipalId is null ? [] : [principalId], [principalId], cancellationToken,
+        new Dictionary<PrincipalId, Principal> { [principalId] = principal }).ConfigureAwait(false);
       if (canReadProfiles)
       {
-        ProfileDirectoryEntry profileDirectoryEntry = adminAccountLookup.Profiles.GetValueOrDefault(principalId) ?? ProfileDirectory.DefaultFor(principal);
+        ProfileDirectoryEntry profileDirectoryEntry = adminAccountLookup.Profiles[principalId];
         principalProfileDto = new PrincipalProfileDto(
           profileDirectoryEntry.DisplayName,
           profileDirectoryEntry.Email,

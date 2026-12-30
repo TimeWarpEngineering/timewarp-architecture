@@ -42,14 +42,14 @@ public sealed class GetProfile
     private readonly IProfileAvatarStore ProfileAvatarStore;
     private readonly CallerPermissionCheck CallerPermissionCheck;
 
-    private readonly IPrincipalStore? PrincipalStore;
+    private readonly IPrincipalStore PrincipalStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IProfileStore profileStore,
       IProfileAvatarStore profileAvatarStore,
       CallerPermissionCheck callerPermissionCheck,
-      IPrincipalStore? principalStore = null)
+      IPrincipalStore principalStore)
     {
       PrincipalStore = principalStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -81,7 +81,7 @@ public sealed class GetProfile
 
       if (profile is null)
       {
-        string? registeredName = PrincipalStore is null ? null :
+        string? registeredName =
           (await PrincipalStore.GetPrincipalAsync(PrincipalId.From(profileId.Value), cancellationToken).ConfigureAwait(false))?.DisplayName;
         profile = ProfilePreferenceDefaults.Create(profileId, registeredName);
 

@@ -1,1 +1,4 @@
 - evidence/profile-page.png route /Profile principal first passkey administrator look at the generated display name and the support and reset guidance covers ProfilePage
+- evidence/principals-page.png route /Admin/Principals principal first passkey administrator look at the display name beside the principal id covers PrincipalsPage
+- evidence/principal-detail-page.png route /Admin/Principals/01a2c68a-1a1d-76cd-bcab-8a6515be41d4 principal first passkey administrator look at the profile section and generated name covers PrincipalDetailPage
+- evidence/feedback-owner-link.png route /Admin/Feedback principal first passkey administrator look at the owner name linking to the same account covers FeedbackOwnerLink

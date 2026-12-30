@@ -12,8 +12,8 @@
 // state. Loading binds the grid to the fetch action, so the Section has no LoadingActionType
 // (a spinner swap would destroy the grid and its sort state). GridItems is a new IQueryable per
 // render on purpose, as on the feedback list, so the grid re-reads rows after a fetch.
-// Display name and Email columns always render ("—" when the server sends null: no permission,
-// an agent, or no profile) but are Sortable, and the search box shown, only for callers with
+// Display name and Email columns always render ("—" when the server sends null: no permission
+// or no email) but are Sortable, and the search box shown, only for callers with
 // admin.profiles.read (CheckAuthorization at init + AuthorizeView): the server answers 403 to
 // profile searches or sorts without it.
 // Role editing moved to the detail page (PrincipalDetailPage). Per-row checkbox grids do not fit a

@@ -33,7 +33,8 @@ public sealed class AdminAccountLookup
     bool canReadProfiles,
     IEnumerable<PrincipalId> recordedPrincipalIds,
     IEnumerable<PrincipalId> profilePrincipalIds,
-    CancellationToken cancellationToken)
+    CancellationToken cancellationToken,
+    IReadOnlyDictionary<PrincipalId, Principal>? knownPrincipals = null)
   {
     PrincipalId[] recorded = [.. recordedPrincipalIds.Distinct()];
     Dictionary<PrincipalId, PrincipalId> successors = [];
@@ -48,9 +49,18 @@ public sealed class AdminAccountLookup
     }
 
     PrincipalId[] requested = canReadProfiles ? [.. profilePrincipalIds.Union(successors.Values)] : [];
-    IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = requested.Length == 0
-      ? new Dictionary<PrincipalId, ProfileDirectoryEntry>()
-      : await profileDirectory.FindManyAsync(requested, cancellationToken).ConfigureAwait(false);
+    if (requested.Length == 0) return new AdminAccountLookup(successors, new Dictionary<PrincipalId, ProfileDirectoryEntry>());
+
+    Dictionary<PrincipalId, ProfileDirectoryEntry> profiles = new(
+      await profileDirectory.FindManyAsync(requested, cancellationToken).ConfigureAwait(false));
+    foreach (PrincipalId principalId in requested)
+    {
+      if (profiles.ContainsKey(principalId)) continue;
+      Principal? principal = knownPrincipals?.GetValueOrDefault(principalId)
+        ?? await principalStore.GetPrincipalAsync(principalId, cancellationToken).ConfigureAwait(false);
+      if (principal is not null) profiles.Add(principalId, profileDirectory.DefaultFor(principal));
+    }
+
     return new AdminAccountLookup(successors, profiles);
   }
 }

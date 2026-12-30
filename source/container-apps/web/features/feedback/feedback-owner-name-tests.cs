@@ -12,7 +12,7 @@
 
 #region Purpose
 // Jaribu runfile for task 336: the owner display name on list rows and the admin view (set only
-// with admin.profiles.read, null for a missing profile, one directory batch per page).
+// with admin.profiles.read, defaults for unopened accounts, one directory batch per page).
 // Task 521 (FeedbackFilingContext_Given_): a filing stores the server's version (never the
 // client's) and the submitted page path; a filing without a path still succeeds; the validator
 // refuses a path with a query, a fragment, an absolute or protocol-relative URL, whitespace, or
@@ -71,7 +71,10 @@ namespace TimeWarp.Architecture.Features.Feedback
       TriageWorld triageWorld = new();
       PrincipalId adaPrincipalId = PrincipalId.New();
       PrincipalId gracePrincipalId = PrincipalId.New();
-      PrincipalId noProfilePrincipalId = PrincipalId.New();
+      Principal noProfilePrincipal = Principal.Create(PrincipalKind.Human);
+      noProfilePrincipal.SetDisplayName("Mira Lane");
+      await triageWorld.InMemoryPrincipalStore.AddPrincipalAsync(noProfilePrincipal);
+      PrincipalId noProfilePrincipalId = noProfilePrincipal.Id;
       await triageWorld.AddProfileAsync(adaPrincipalId, "Ada Lovelace");
       await triageWorld.AddProfileAsync(gracePrincipalId, "Grace Hopper");
       await triageWorld.AddAsync(adaPrincipalId, day: 1);
@@ -82,7 +85,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       AdminListContract.Response response = await triageWorld.ListAsync(new AdminListContract.Query());
 
       response.Items.Select(item => item.OwnerDisplayName)
-        .ShouldBe([null, "Grace Hopper", "Ada Lovelace", "Ada Lovelace"]);
+        .ShouldBe(["Mira Lane", "Grace Hopper", "Ada Lovelace", "Ada Lovelace"]);
       triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1, "one batch per page, never one call per row");
       triageWorld.TriageCountingDirectory.Batches[0].Order().ShouldBe(new[] { adaPrincipalId, gracePrincipalId, noProfilePrincipalId }.Order(), "distinct owners only");
     }
@@ -127,12 +130,13 @@ namespace TimeWarp.Architecture.Features.Feedback
         await triageWorld.PostgresFeedbackTestStore.AddAsync(feedbackItem);
         await triageWorld.InMemoryPrincipalStore.MergePrincipalAsync(firstPrincipalId, middlePrincipalId);
         await triageWorld.InMemoryPrincipalStore.MergePrincipalAsync(middlePrincipalId, finalPrincipalId);
-        await triageWorld.AddProfileAsync(finalPrincipalId, "Grace");
+        Principal finalPrincipal = (await triageWorld.InMemoryPrincipalStore.GetPrincipalAsync(finalPrincipalId)).ShouldNotBeNull();
+        string generatedName = triageWorld.TriageCountingDirectory.DefaultFor(finalPrincipal).DisplayName;
 
         IReadOnlyList<FeedbackActivityEntry> activity = (await triageWorld.AdminGet().Handle(
           new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id }, CancellationToken.None)).AsT0.ItemFeedbackAdminView.Activity;
         activity[0].AuthorPrincipalId.ShouldBe(firstPrincipalId);
-        activity[0].AuthorSurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipalId, grant ? "Grace" : null));
+        activity[0].AuthorSurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipalId, grant ? generatedName : null));
         activity[1].AuthorSurvivingAccount.ShouldBeNull();
         triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(grant ? 1 : 0);
         FilerGetContract.Response filerResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
@@ -146,7 +150,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       TriageWorld triageWorld = new();
       await triageWorld.AddProfileAsync(triageWorld.FilerPrincipalId, "Ada Lovelace");
       FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
-      FeedbackItem orphanFeedbackItem = await triageWorld.AddAsync(PrincipalId.New(), day: 2);
+      Principal unopenedPrincipal = Principal.Create(PrincipalKind.Human);
+      await triageWorld.InMemoryPrincipalStore.AddPrincipalAsync(unopenedPrincipal);
+      FeedbackItem unopenedFeedbackItem = await triageWorld.AddAsync(unopenedPrincipal.Id, day: 2);
 
       AdminGetContract.Response namedResponse = (await triageWorld.AdminGet()
           .Handle(new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id }, CancellationToken.None)).AsT0;
@@ -154,8 +160,8 @@ namespace TimeWarp.Architecture.Features.Feedback
       triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1);
 
       AdminGetContract.Response missingResponse = (await triageWorld.AdminGet()
-          .Handle(new AdminGetContract.Query { FeedbackItemId = orphanFeedbackItem.Id }, CancellationToken.None)).AsT0;
-      missingResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull("no profile row");
+          .Handle(new AdminGetContract.Query { FeedbackItemId = unopenedFeedbackItem.Id }, CancellationToken.None)).AsT0;
+      missingResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe(triageWorld.TriageCountingDirectory.DefaultFor(unopenedPrincipal).DisplayName);
 
       (await triageWorld.NoteAsync(feedbackItem.Id, "Checked")).ItemFeedbackAdminView.OwnerDisplayName.ShouldBe("Ada Lovelace");
 

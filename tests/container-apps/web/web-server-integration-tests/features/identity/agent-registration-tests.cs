@@ -57,6 +57,8 @@ internal class Returns_
 
     result.IsT0.ShouldBeTrue("Registration should succeed.");
     result.AsT0.PrincipalId.IsEmpty.ShouldBeFalse();
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    (await principalStore.GetPrincipalAsync(result.AsT0.PrincipalId)).ShouldNotBeNull().DisplayName.ShouldBe("Build bot");
     result.AsT0.KeyId.ShouldBe(Base64Url.EncodeToString(integrationSoftwareAgentKey.KeyId));
   }
 
@@ -174,6 +176,7 @@ internal class Returns_
 
     return new CompleteAgentKeyRegistration.Command
     {
+      Nickname = "Build bot",
       PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(challenge),
       Signature = Base64Url.EncodeToString(signature)

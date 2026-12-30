@@ -28,7 +28,7 @@ public static class ProfilePreferenceDefaults
   private static readonly string[] Colors =
     ["Amber", "Blue", "Coral", "Gold", "Green", "Indigo", "Jade", "Lemon", "Lilac", "Mint", "Olive", "Orange", "Purple", "Red", "Silver", "Violet"];
   private static readonly string[] Animals =
-    ["Badger", "Dolphin", "Eagle", "Falcon", "Fox", "Gecko", "Heron", "Koala", "Otter", "Owl", "Panda", "Penguin", "Rabbit", "Robin", "Tiger", "Turtle"];
+    ["Badger", "Dolphin", "Eagle", "Falcon", "Zebra", "Gecko", "Heron", "Koala", "Otter", "Owl", "Panda", "Penguin", "Rabbit", "Toucan", "Tiger", "Turtle"];
 
   public static string Generate(PrincipalId principalId)
   {

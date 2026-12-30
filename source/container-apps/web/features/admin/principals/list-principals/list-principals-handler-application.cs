@@ -64,21 +64,14 @@ public sealed partial class ListPrincipals
       AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
         PrincipalStore, ProfileDirectory, canReadProfiles,
         principals.Where(static principal => principal.MergedIntoPrincipalId is not null).Select(static principal => principal.Id),
-        principals.Select(static principal => principal.Id), cancellationToken).ConfigureAwait(false);
-      Dictionary<PrincipalId, ProfileDirectoryEntry> profiles = new(adminAccountLookup.Profiles);
-      if (canReadProfiles)
+        principals.Select(static principal => principal.Id), cancellationToken,
+        principals.ToDictionary(static principal => principal.Id)).ConfigureAwait(false);
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = adminAccountLookup.Profiles;
+      if (search is not null)
       {
-        foreach (Principal principal in principals)
-        {
-          if (!profiles.ContainsKey(principal.Id)) profiles.Add(principal.Id, ProfileDirectory.DefaultFor(principal));
-        }
-
-        if (search is not null)
-        {
-          principals = [.. principals.Where(principal =>
-            profiles[principal.Id].DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-            profiles[principal.Id].Email?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)];
-        }
+        principals = [.. principals.Where(principal =>
+          profiles[principal.Id].DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+          profiles[principal.Id].Email?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)];
       }
 
       principals = Sort(principals, profiles, query.SortByPrincipalListSortColumn, query.SortDescending);
@@ -112,7 +105,7 @@ public sealed partial class ListPrincipals
 
     private static IReadOnlyList<Principal> Sort(
       IReadOnlyList<Principal> principals,
-      Dictionary<PrincipalId, ProfileDirectoryEntry> profiles,
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles,
       PrincipalListSortColumn sortByPrincipalListSortColumn,
       bool descending)
     {

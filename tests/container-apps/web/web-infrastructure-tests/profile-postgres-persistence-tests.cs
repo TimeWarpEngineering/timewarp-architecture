@@ -42,12 +42,53 @@ internal class Round_Trip
     legacyProfile.Notifications.ShouldBeTrue();
     (await efProfileStore.FindAsync(ProfileId.From(registeredPrincipal.Id.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Mira Lane");
     (await efProfileStore.FindAsync(ProfileId.From(agentPrincipal.Id.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Build bot");
-    (await efProfileStore.SearchAsync(ProfilePreferenceDefaults.Generate(missingPrincipal.Id))).ShouldContain(profile => profile.Id.Value == missingPrincipal.Id.Value);
+    (await efProfileStore.FindAsync(ProfileId.From(missingPrincipal.Id.Value))).ShouldNotBeNull()
+      .DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(missingPrincipal.Id));
 
     legacyProfile.Rename("Member");
     await efProfileStore.UpdateAsync(legacyProfile);
     await efProfileNameBackfill.ApplyAsync(default);
     (await efProfileStore.FindAsync(legacyProfile.Id)).ShouldNotBeNull().DisplayName.ShouldBe("Member");
+  }
+
+  public static async Task Backfill_Should_FollowDirectoryNamesAcrossMergesAndPreservePersonalNames()
+  {
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfPrincipalStore efPrincipalStore = new(postgresDbContext);
+    Principal retiredPrincipal = Principal.Create(PrincipalKind.Human);
+    retiredPrincipal.SetDisplayName("Mira Lane");
+    Principal middlePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal survivorPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal chosenPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal syncedPrincipal = Principal.Create(PrincipalKind.Human);
+    foreach (Principal principal in new[] { retiredPrincipal, middlePrincipal, survivorPrincipal, chosenPrincipal, syncedPrincipal })
+      await efPrincipalStore.AddPrincipalAsync(principal);
+    await efPrincipalStore.MergePrincipalAsync(retiredPrincipal.Id, middlePrincipal.Id);
+    await efPrincipalStore.MergePrincipalAsync(middlePrincipal.Id, survivorPrincipal.Id);
+    string snapshot = System.Text.Json.JsonSerializer.Serialize(new
+    {
+      Profiles = new[] { retiredPrincipal, chosenPrincipal, syncedPrincipal }.ToDictionary(
+        _ => Guid.NewGuid(), principal => new { PrincipalId = principal.Id, DisplayName = "Mira Lane" })
+    });
+    await postgresDbContext.RunDirectoryAsync(Guid.NewGuid().ToString(), _ => Task.FromResult<string?>(snapshot), default);
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"""
+      INSERT INTO profiles.profiles ("Id", "DisplayName", "ProfileNameSource", "Language", "Region", "Theme", "Notifications", "Version")
+      VALUES ({survivorPrincipal.Id.Value}, 'Mira Lane', 0, 'en-US', 'US', 'dark', false, 0),
+             ({syncedPrincipal.Id.Value}, 'Mira Lane', 0, 'en-US', 'US', 'dark', false, 0),
+             ({chosenPrincipal.Id.Value}, 'Personal', 0, 'en-US', 'US', 'dark', false, 0)
+      """);
+
+    await new EfProfileNameBackfill(postgresDbContext).ApplyAsync(default);
+    EfProfileStore efProfileStore = new(postgresDbContext);
+    async Task<Profile> ReadAsync(Principal principal) =>
+      (await efProfileStore.FindAsync(ProfileId.From(principal.Id.Value))).ShouldNotBeNull();
+    (await ReadAsync(survivorPrincipal)).ProfileNameSource.ShouldBe(ProfileNameSource.Registered);
+    (await ReadAsync(syncedPrincipal)).ProfileNameSource.ShouldBe(ProfileNameSource.Registered);
+    (await ReadAsync(chosenPrincipal)).ProfileNameSource.ShouldBe(ProfileNameSource.Chosen);
+    (await ReadAsync(chosenPrincipal)).DisplayName.ShouldBe("Personal");
+    (await ReadAsync(retiredPrincipal)).DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(retiredPrincipal.Id));
   }
 
   public static async Task Migrate_creates_profile_table_and_round_trips()
@@ -136,29 +177,6 @@ internal class Round_Trip
 
     found.Select(profile => profile.Id).OrderBy(profileId => profileId.Value).ShouldBe(new[] { adaProfile.Id, graceProfile.Id }.OrderBy(profileId => profileId.Value));
     (await efProfileStore.FindManyAsync([])).ShouldBeEmpty();
-  }
-
-  public static async Task Store_Search_matches_name_or_email_ignoring_case_and_treats_wildcards_literally()
-  {
-    string token = Guid.NewGuid().ToString("N");
-    await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
-    await writePostgresDbContext.Database.MigrateAsync();
-    Profile byNameProfile = Profile.Create($"Searchable {token} Name", "en-US", "US", "dark");
-    Profile byEmailProfile = Profile.Create("Plain Person", "en-US", "US", "dark");
-    byEmailProfile.SetEmail($"Mail.{token}@Example.com");
-    Profile otherProfile = Profile.Create("Somebody Else", "en-US", "US", "dark");
-    otherProfile.SetEmail("else@example.com");
-    writePostgresDbContext.ProfilesDbSet.AddRange(byNameProfile, byEmailProfile, otherProfile);
-    await writePostgresDbContext.SaveChangesAsync();
-
-    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    EfProfileStore efProfileStore = new(readPostgresDbContext);
-
-    (await efProfileStore.SearchAsync(token.ToUpperInvariant())).Select(profile => profile.Id).OrderBy(profileId => profileId.Value)
-      .ShouldBe(new[] { byNameProfile.Id, byEmailProfile.Id }.OrderBy(profileId => profileId.Value));
-    (await efProfileStore.SearchAsync($"mail.{token}@")).Select(profile => profile.Id).ShouldBe([byEmailProfile.Id]);
-    (await efProfileStore.SearchAsync("%")).ShouldBeEmpty("a percent sign is a literal, not a LIKE wildcard");
-    await Should.ThrowAsync<ArgumentException>(() => efProfileStore.SearchAsync("  "));
   }
 
   public static async Task AvatarStore_round_trips_and_profile_delete_cascades()

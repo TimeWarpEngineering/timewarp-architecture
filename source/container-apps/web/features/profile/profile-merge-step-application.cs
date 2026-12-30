@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarStore profileAvatarStore, IPrincipalStore? principalStore = null) : IAccountMergeStep
+public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarStore profileAvatarStore, IPrincipalStore principalStore) : IAccountMergeStep
 {
   public async Task ApplyAsync(MergeRequest mergeRequest, CancellationToken cancellationToken)
   {
@@ -18,7 +18,7 @@ public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarS
     bool create = targetProfile is null;
     if (targetProfile is null)
     {
-      string? registeredName = principalStore is null ? null :
+      string? registeredName =
         (await principalStore.GetPrincipalAsync(targetPrincipalId, cancellationToken).ConfigureAwait(false))?.DisplayName;
       targetProfile = ProfilePreferenceDefaults.Create(targetProfileId, registeredName);
       if (sourceProfile is not null)
@@ -32,7 +32,6 @@ public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarS
 
     if (sourceProfile is null)
     {
-      if (principalStore is null) return;
       string? sourceName = (await principalStore.GetPrincipalAsync(sourcePrincipalId, cancellationToken).ConfigureAwait(false))?.DisplayName;
       if (sourceName is null) return;
       sourceProfile = ProfilePreferenceDefaults.Create(sourceProfileId, sourceName);

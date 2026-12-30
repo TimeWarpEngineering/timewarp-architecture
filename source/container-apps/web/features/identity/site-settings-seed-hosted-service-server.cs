@@ -1,8 +1,9 @@
 #region Purpose
-// Boot-time creation of the default site-settings row once web-migrations has applied.
+// Seed site settings and backfill profile names after web-migrations completes.
 #endregion
 
 #region Design
+// The profile backfill also waits for the schema gate so legacy accounts have names at startup.
 // IHostedLifecycleService.StartingAsync runs before Kestrel StartAsync, so the empty-store seed
 // completes before the server accepts requests. Creates a scope because EfSiteSettingsStore is
 // scoped under postgres. Seeder is application-layer; this type is the server adapter. Since task

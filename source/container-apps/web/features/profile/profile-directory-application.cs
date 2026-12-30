@@ -41,13 +41,6 @@ public sealed class ProfileDirectory : IProfileDirectory
     return profiles.ToDictionary(static profile => PrincipalId.From(profile.Id.Value), ToEntry);
   }
 
-  public async Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(term);
-    IReadOnlyList<Profile> profiles = await ProfileStore.SearchAsync(term.Trim(), cancellationToken).ConfigureAwait(false);
-    return [.. profiles.Select(static profile => PrincipalId.From(profile.Id.Value))];
-  }
-
   private static ProfileDirectoryEntry ToEntry(Profile profile) =>
     new(
       PrincipalId.From(profile.Id.Value),

@@ -22,13 +22,13 @@ public sealed class UploadProfileAvatar
     private readonly IProfileStore ProfileStore;
     private readonly IProfileAvatarStore ProfileAvatarStore;
 
-    private readonly IPrincipalStore? PrincipalStore;
+    private readonly IPrincipalStore PrincipalStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IProfileStore profileStore,
       IProfileAvatarStore profileAvatarStore,
-      IPrincipalStore? principalStore = null)
+      IPrincipalStore principalStore)
     {
       PrincipalStore = principalStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -78,7 +78,7 @@ public sealed class UploadProfileAvatar
         return;
       }
 
-      string? registeredName = PrincipalStore is null ? null :
+      string? registeredName =
         (await PrincipalStore.GetPrincipalAsync(PrincipalId.From(profileId.Value), cancellationToken).ConfigureAwait(false))?.DisplayName;
       profile = ProfilePreferenceDefaults.Create(profileId, registeredName);
 
