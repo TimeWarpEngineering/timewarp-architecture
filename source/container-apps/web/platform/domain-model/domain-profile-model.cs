@@ -86,6 +86,19 @@
 //
 // NavigationRead:
 // How an owned navigation is read: straight from the backing list, or by a hand-written body.
+//
+// ApplicationRoot:
+// The logical application singleton owns this aggregate. There is no owner foreign key and no
+// seed row. The type must be an «AggregateRoot», and it must not also be the part of an ownership
+// edge. Task 724.
+//
+// Delete:
+// On an association, not on an end. The value may only repeat the matrix: Restrict on an
+// aggregation or a required plain association, NoAction on a plain association, Cascade on a
+// value-object composition (the emitter still does not call OnDelete; the cascade is EF's
+// ownership convention). ClientNoAction is not a tag. The emitter chooses it for an optional
+// association whose matrix name is NoAction, because NoAction nulls a tracked optional foreign key.
+//
 // TimeWarp.Identity:
 // This file is the only source. The library's CompileDomainProfile target compiles a copy under
 // TimeWarp.Identity.DomainModel, and web-infrastructure sees the library's internals, so the same
@@ -121,6 +134,9 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   public sealed record AggregateRoot(string? Table = null, string? Schema = null, bool UseHolderNamespace = false) : Entity(Table, Schema, UseHolderNamespace);
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record ApplicationRoot : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   public enum DeleteBehavior
@@ -129,6 +145,9 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     Restrict,
     NoAction,
   }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Association)]
+  public sealed record Delete(DeleteBehavior DeleteBehavior) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record RowForeignKey(string Principal, DeleteBehavior DeleteBehavior, bool UsePrincipalMapping = false) : global::TimeWarp.Ramani.Classes.Stereotype;

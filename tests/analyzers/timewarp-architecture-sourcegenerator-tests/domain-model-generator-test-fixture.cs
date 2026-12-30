@@ -70,6 +70,15 @@ internal static class DomainModelGeneratorTestFixture
 
     [TimeWarp.Architecture.TypedId]
     public readonly partial record struct GadgetId;
+
+    [TimeWarp.Architecture.TypedId]
+    public readonly partial record struct TenantId;
+
+    [TimeWarp.Architecture.TypedId]
+    public readonly partial record struct OrderId;
+
+    [TimeWarp.Architecture.TypedId]
+    public readonly partial record struct CustomerId;
     """;
 
   private static readonly Lazy<MetadataReference[]> ModelReferencesLazy = new(CreateModelReferencesLazy);

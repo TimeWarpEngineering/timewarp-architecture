@@ -29,6 +29,7 @@ TWE018 | Page | Error | Two [Page] classes declare the same [Nav] Order within o
 TWE019 | Page | Error | One [Page] class declares the same [Nav] group more than once
 TWE020 | Page | Error | [Nav] group or Order argument is invalid (group must be an enum member annotated with [NavGroupIn], Order must be a compile-time int constant)
 TWE021 | DomainModel | Error | DomainModelSourceGenerator: a class model that applies the TimeWarpDomain profile uses a shape the domain and EF mapping generators do not emit (records on, Pre/Post/guarded operations, generalization, a non-composition association, a missing or untyped «Id», a multi-valued attribute, and the other first-cut rules)
+TWE022 | DomainModel | Error | DomainModelSourceGenerator: a strict TimeWarpDomain model breaks the ownership matrix (missing or ambiguous owner, cycle, same-type ownership, entity composition, navigable cross-aggregate end, or a delete tag the matrix does not allow)
 SG001 | SourceGenerator | Warning | Shared source-generator log (resilience backstop)
 SG002 | SourceGenerator | Warning | EnableApiEndpointGeneration true but FastEndpoints / BaseFastEndpoint missing
 SG010 | SourceGenerator | Warning | TypedId BCL surface generation failed (resilience backstop, names the type)

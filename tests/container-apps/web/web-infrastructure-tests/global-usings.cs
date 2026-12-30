@@ -22,6 +22,7 @@ global using System.Collections.Concurrent;
 global using System.Data.Common;
 global using System.Reflection;
 global using TimeWarp.Architecture.Abstractions;
+global using TimeWarp.Architecture.Attributes;
 global using TimeWarp.Architecture.Authorization;
 global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;

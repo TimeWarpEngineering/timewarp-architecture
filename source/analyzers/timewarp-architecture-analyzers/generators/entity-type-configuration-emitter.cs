@@ -161,6 +161,11 @@ internal static class EntityTypeConfigurationEmitter
       }
     }
 
+    if (domainClass.DomainClassKind == DomainClassKind.AggregateRoot)
+    {
+      EmitForeignKeys(stringBuilder, domainModel, domainClass, root);
+    }
+
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
     {
       DomainClass partDomainClass = domainModel.ClassesEquatableArray.First(candidateDomainClass => candidateDomainClass.Name == domainOwnedCollection.Part);
@@ -319,6 +324,37 @@ internal static class EntityTypeConfigurationEmitter
     }
 
     return stringBuilder.ToString();
+  }
+
+  private static void EmitForeignKeys(StringBuilder stringBuilder, DomainModel domainModel, DomainClass domainClass, string root)
+  {
+    foreach (DomainRelationship domainRelationship in domainModel.RelationshipsEquatableArray)
+    {
+      if (domainRelationship.Dependent != domainClass.Name || domainRelationship.PartIsValueObject || domainRelationship.EfDeleteBehavior.Length == 0)
+      {
+        continue;
+      }
+
+      DomainClass principalDomainClass = domainModel.ClassesEquatableArray.First(candidateDomainClass => candidateDomainClass.Name == domainRelationship.Principal);
+      string principalType = "global::" + domainModel.TypeNamespace(principalDomainClass) + "." + principalDomainClass.Name;
+      stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append('.').Append(domainRelationship.ForeignKeyName).Append(')');
+      if (domainRelationship.ForeignKeyRequired)
+      {
+        stringBuilder.Append("\n      .HasConversion(id => id.Value, value => ").Append(domainRelationship.ForeignKeyTypeName).Append(".From(value))");
+      }
+      else
+      {
+        stringBuilder.Append("\n      .HasConversion(id => id.HasValue ? id.Value.Value : (global::System.Guid?)null, value => value.HasValue ? ")
+          .Append(domainRelationship.ForeignKeyTypeName).Append(".From(value.Value) : (").Append(domainRelationship.ForeignKeyTypeName).Append("?)null)");
+      }
+
+      stringBuilder.Append(";\n");
+      stringBuilder.Append("    builder.HasOne<").Append(principalType).Append(">()\n")
+        .Append("      .WithMany()\n")
+        .Append("      .HasForeignKey(").Append(root).Append(" => ").Append(root).Append('.').Append(domainRelationship.ForeignKeyName).Append(")\n")
+        .Append(domainRelationship.ForeignKeyRequired ? "      .IsRequired()\n" : "      .IsRequired(false)\n")
+        .Append("      .OnDelete(").Append(EntityFrameworkCore).Append(".DeleteBehavior.").Append(domainRelationship.EfDeleteBehavior).Append(");\n");
+    }
   }
 
   private static string Literal(string value) => SymbolDisplay.FormatLiteral(value, quote: true);

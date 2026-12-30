@@ -50,8 +50,14 @@
 // One model with its generated namespaces: the holder's namespace plus an optional ".Domain" for the aggregate,
 // value objects and enums, and plus ".Infrastructure" for the EF configuration. Rows use the holder namespace for both.
 //
+// DomainRelationship:
+// One resolved composition, aggregation or plain association. MatrixBehavior is the matrix name.
+// EfDeleteBehavior is the EF enum the mapping emitter writes, or empty when a value-object
+// composition cascades by the EF ownership convention (Origin Convention). Dependent is the type
+// that holds the foreign key. Task 724.
+//
 // DomainModelDiagnostic:
-// One TWE021 message and where to report it.
+// One TWE021 or TWE022 message and where to report it. DiagnosticId selects the descriptor.
 //
 // DomainModelReadResult:
 // Every usable model of a compilation, and the diagnostics for the models that are not usable.
@@ -117,10 +123,49 @@ internal sealed record DomainRowForeignKey(string Principal, string OnDelete, bo
 
 internal sealed record DomainCheckConstraint(string Name, string Sql);
 
+internal enum DomainRelationshipKind
+{
+  Composition,
+
+  Aggregation,
+
+  Association,
+}
+
+internal enum DomainPolicyOrigin
+{
+  Default,
+
+  Explicit,
+
+  Convention,
+
+  Legacy,
+}
+
+internal sealed record DomainRelationship
+(
+  DomainRelationshipKind DomainRelationshipKind,
+  string Whole,
+  string WholeRole,
+  string Part,
+  string PartRole,
+  string Dependent,
+  string Principal,
+  string ForeignKeyName,
+  string ForeignKeyTypeName,
+  bool ForeignKeyRequired,
+  string MatrixBehavior,
+  string EfDeleteBehavior,
+  DomainPolicyOrigin DomainPolicyOrigin,
+  bool PartIsValueObject
+);
+
 internal sealed record DomainClass
 (
   string Name,
   DomainClassKind DomainClassKind,
+  bool IsApplicationRoot,
   bool PrivateConstructor,
   bool UseHolderNamespace,
   bool StoreOwnedVersion,
@@ -142,7 +187,9 @@ internal sealed record DomainModel
   string HolderNamespace,
   EquatableArray<DomainClass> ClassesEquatableArray,
   EquatableArray<DomainEnum> EnumsEquatableArray,
-  EquatableArray<DomainOwnedCollection> OwnedCollectionsEquatableArray
+  EquatableArray<DomainOwnedCollection> OwnedCollectionsEquatableArray,
+  EquatableArray<DomainRelationship> RelationshipsEquatableArray,
+  bool Strict
 )
 {
   public string DomainNamespace => ClassesEquatableArray.Any(static domainClass => domainClass.UseHolderNamespace)
@@ -158,7 +205,7 @@ internal sealed record DomainModel
       : HolderNamespace + ".Infrastructure";
 }
 
-internal sealed record DomainModelDiagnostic(string Message, string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
+internal sealed record DomainModelDiagnostic(string DiagnosticId, string Message, string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
 {
   public Location ToLocation() => Location.Create(FilePath, TextSpan, LinePositionSpan);
 }

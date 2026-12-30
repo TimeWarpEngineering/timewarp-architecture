@@ -34,8 +34,10 @@
 // per group on one page (TWE019), and a valid [NavGroupIn]-annotated enum member plus constant int Order (TWE020).
 // TWE021 is the domain model contract (task 585): a class model that applies the TimeWarp domain profile
 // but uses a shape the domain and EF mapping generators do not emit (DomainModelReader lists the rules).
-// Fail-closed per model: nothing is generated from it, and the message names the rule it breaks.
-// Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015/016/017/018/019/020/021, TWE005/006) are Errors so a broken
+// TWE022 is the strict ownership contract (task 724): a model that opts in has an ownership graph the
+// matrix rejects, or a delete tag the matrix does not allow. Fail-closed per model: nothing is generated
+// from it, and the message names the rule it breaks. A strict model reports TWE022 even when TWE021 also fires.
+// Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015/016/017/018/019/020/021/022, TWE005/006) are Errors so a broken
 // endpoint/page/id fails the build; SG* are Warnings (resilience / missing deps / log).
 #endregion
 
@@ -159,6 +161,15 @@ internal static class DiagnosticDescriptors
     DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: "Fail-closed: a class model that applies the TimeWarpDomain profile is generated whole or not at all.");
+
+  public static readonly DiagnosticDescriptor DomainModelOwnershipDiagnosticDescriptor = new(
+    id: "TWE022",
+    title: "Domain model ownership graph is not valid",
+    messageFormat: "{0}",
+    category: "DomainModel",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: a strict TimeWarpDomain model is generated whole or not at all. The message names the ownership rule.");
 
   public static readonly DiagnosticDescriptor TypedIdInvalidShapeDiagnosticDescriptor = new(
     id: "TWE006",

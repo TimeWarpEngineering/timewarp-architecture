@@ -27,8 +27,13 @@
 // value-object lists on non-root entities, exactly one «Id» named Id of a [TypedId] type on
 // each entity, rows with explicit keys and no «Id», value objects with single-valued stored attributes only, and compositions from an
 // entity to a value-object part with a navigable whole end, a non-navigable part end and a
-// many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
+// many-valued whole role. Anything else on that path is TWE021 with the rule it breaks, so the author learns
 // what the generators cannot express rather than getting partial output.
+// Strict ownership (task 724) applies when the model has «ApplicationRoot», a «Delete» tag, an
+// aggregation, a plain association, or a composition whose part is not a «ValueObject». OwnershipGraph
+// then resolves one owner per class and reports TWE022. A model that stays on value-object compositions
+// keeps the first cut, including TWE021, and an empty relationship list so its goldens stay put.
+// Both lists are reported together: a strict model that also breaks a first-cut rule still gets TWE022.
 // Defaults: «Owned» Table is the part class name and Field is the role plus "List" (task 580 sketch).
 // Two models in one compilation are both read: ClassModelResolver keys chains by containing type,
 // so two holder types never collide. The same class name in the same generated namespace from two
@@ -126,8 +131,9 @@ internal static class DomainModelReader
       }
 
       List<string> errors = [];
+      List<string> ownershipErrors = [];
       resolvedTypesByLocation.TryGetValue(classModelModel.LocationInfo, out EquatableArray<DomainResolvedType> resolvedTypesEquatableArray);
-      DomainModel? domainModel = Map(classModelModel, classModelProfile.TypeName, resolvedTypesEquatableArray, errors);
+      DomainModel? domainModel = Map(classModelModel, classModelProfile.TypeName, resolvedTypesEquatableArray, errors, ownershipErrors);
       if (domainModel is not null)
       {
         foreach (string typeName in GeneratedTypeNames(domainModel))
@@ -139,11 +145,16 @@ internal static class DomainModelReader
         }
       }
 
-      if (errors.Count > 0 || domainModel is null)
+      if (errors.Count > 0 || ownershipErrors.Count > 0 || domainModel is null)
       {
         foreach (string error in errors)
         {
-          diagnostics.Add(Diagnostic(classModelModel, error));
+          diagnostics.Add(Diagnostic(classModelModel, "TWE021", error));
+        }
+
+        foreach (string ownershipError in ownershipErrors)
+        {
+          diagnostics.Add(Diagnostic(classModelModel, "TWE022", ownershipError));
         }
 
         continue;
@@ -160,7 +171,8 @@ internal static class DomainModelReader
     ClassModelModel classModelModel,
     string profileTypeName,
     EquatableArray<DomainResolvedType> resolvedTypesEquatableArray,
-    List<string> errors
+    List<string> errors,
+    List<string> ownershipErrors
   )
   {
     if (classModelModel.ClassModelRecordEmission != ClassModelRecordEmission.Off)
@@ -227,12 +239,38 @@ internal static class DomainModelReader
       errors.Add("generalization '" + classModelGeneralization.Specific + "' → '" + classModelGeneralization.General + "' is not generated in the first cut");
     }
 
-    List<DomainOwnedCollection> ownedCollections = [];
-    foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
+    bool strict = domainClasses.Exists(static domainClass => domainClass.IsApplicationRoot);
+    if (!strict)
     {
-      if (MapComposition(classModelAssociation, profileTypeName, kindByClass, errors) is DomainOwnedCollection domainOwnedCollection)
+      foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
       {
-        ownedCollections.Add(domainOwnedCollection);
+        bool valueComposition = classModelAssociation.ClassModelAssociationKind == ClassModelAssociationKind.Composite
+          && kindByClass.TryGetValue(classModelAssociation.Type2, out DomainClassKind partDomainClassKind)
+          && partDomainClassKind == DomainClassKind.ValueObject;
+        bool tagged = DomainClassReader.Ours(classModelAssociation.StereotypesEquatableArray, profileTypeName)
+          .Any(static classModelStereotype => classModelStereotype.Name == "Delete");
+        if (!valueComposition || tagged)
+        {
+          strict = true;
+          break;
+        }
+      }
+    }
+
+    List<DomainOwnedCollection> ownedCollections = [];
+    List<DomainRelationship> relationships = [];
+    if (strict)
+    {
+      OwnershipGraph.Map(classModelModel.AssociationsEquatableArray, profileTypeName, domainClasses, kindByClass, ownedCollections, relationships, ownershipErrors);
+    }
+    else
+    {
+      foreach (ClassModelAssociation classModelAssociation in classModelModel.AssociationsEquatableArray)
+      {
+        if (MapComposition(classModelAssociation, profileTypeName, kindByClass, errors) is DomainOwnedCollection domainOwnedCollection)
+        {
+          ownedCollections.Add(domainOwnedCollection);
+        }
       }
     }
 
@@ -250,7 +288,9 @@ internal static class DomainModelReader
       classModelModel.Namespace,
       new EquatableArray<DomainClass>(domainClasses),
       new EquatableArray<DomainEnum>(domainEnums),
-      new EquatableArray<DomainOwnedCollection>(ownedCollections)
+      new EquatableArray<DomainOwnedCollection>(ownedCollections),
+      new EquatableArray<DomainRelationship>(relationships),
+      strict
     );
   }
 
@@ -259,7 +299,7 @@ internal static class DomainModelReader
       ? [idType]
       : domainClass.AttributesEquatableArray.Where(static domainAttribute => domainAttribute.Key).Select(static domainAttribute => domainAttribute.TypeName);
 
-  private static DomainOwnedCollection? MapComposition
+  internal static DomainOwnedCollection? MapComposition
   (
     ClassModelAssociation classModelAssociation,
     string profileTypeName,
@@ -292,7 +332,8 @@ internal static class DomainModelReader
       errors.Add(label + " has whole role multiplicity '" + classModelAssociation.FirstClassModelMultiplicity.Text + "'; only many-valued owned collections are generated in the first cut");
     }
 
-    if (DomainClassReader.Ours(classModelAssociation.StereotypesEquatableArray, profileTypeName).Any() || DomainClassReader.Ours(classModelAssociation.Stereotypes2EquatableArray, profileTypeName).Any())
+    if (DomainClassReader.Ours(classModelAssociation.StereotypesEquatableArray, profileTypeName).Any(static classModelStereotype => classModelStereotype.Name != "Delete")
+      || DomainClassReader.Ours(classModelAssociation.Stereotypes2EquatableArray, profileTypeName).Any())
     {
       errors.Add(label + " carries a domain stereotype off the whole end; «Owned» goes on the whole end only");
     }
@@ -375,9 +416,30 @@ internal static class DomainModelReader
     return upper == "*" || (int.TryParse(upper, NumberStyles.None, CultureInfo.InvariantCulture, out int upperBound) && upperBound > 1);
   }
 
-  private static DomainModelDiagnostic Diagnostic(ClassModelModel classModelModel, string error) =>
+  internal static bool IsExactlyOne(string multiplicity)
+  {
+    int separatorIndex = multiplicity.IndexOf("..", StringComparison.Ordinal);
+    if (separatorIndex < 0)
+    {
+      return multiplicity == "1";
+    }
+
+    string lower = multiplicity[..separatorIndex];
+    string upper = multiplicity[(separatorIndex + 2)..];
+    return lower == "1" && upper == "1";
+  }
+
+  internal static bool IsRequired(string multiplicity)
+  {
+    int separatorIndex = multiplicity.IndexOf("..", StringComparison.Ordinal);
+    string lower = separatorIndex < 0 ? multiplicity : multiplicity[..separatorIndex];
+    return lower != "0" && lower != "*";
+  }
+
+  private static DomainModelDiagnostic Diagnostic(ClassModelModel classModelModel, string diagnosticId, string error) =>
     new
     (
+      diagnosticId,
       "Class model '" + classModelModel.Name + "': " + error + ".",
       classModelModel.LocationInfo.FilePath,
       classModelModel.LocationInfo.TextSpan,

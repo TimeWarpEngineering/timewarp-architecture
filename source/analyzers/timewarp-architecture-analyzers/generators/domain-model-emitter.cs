@@ -76,7 +76,86 @@ internal static class DomainModelEmitter
     {
       sourceProductionContext.AddSource(domainModel.DomainNamespace + "." + domainEnum.Name + ".g.cs", SourceText.From(EmitEnum(domainModel, domainEnum), Encoding.UTF8));
     }
+
+    if (domainModel.Strict)
+    {
+      sourceProductionContext.AddSource
+      (
+        domainModel.DomainNamespace + "." + OwnershipTypeName(domainModel.ModelName) + ".g.cs",
+        SourceText.From(EmitOwnership(domainModel), Encoding.UTF8)
+      );
+    }
   }
+
+  private static List<DomainRelationship> ForeignKeys(DomainModel domainModel, DomainClass domainClass) =>
+  [
+    .. domainModel.RelationshipsEquatableArray.Where(domainRelationship =>
+      domainRelationship.Dependent == domainClass.Name && !domainRelationship.PartIsValueObject),
+  ];
+
+  private static string ForeignKeyType(DomainRelationship domainRelationship) =>
+    domainRelationship.ForeignKeyRequired ? domainRelationship.ForeignKeyTypeName : domainRelationship.ForeignKeyTypeName + "?";
+
+  private static string OwnershipTypeName(string modelName) =>
+    modelName.Length == 0 ? "ModelOwnership" : char.ToUpperInvariant(modelName[0]) + modelName[1..] + "Ownership";
+
+  private static string EmitOwnership(DomainModel domainModel)
+  {
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(Header(domainModel, "ownership"));
+    stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
+    stringBuilder.Append("internal static class ").Append(OwnershipTypeName(domainModel.ModelName)).Append("\n{\n");
+    foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
+    {
+      DomainRelationship? ownershipDomainRelationship = null;
+      foreach (DomainRelationship domainRelationship in domainModel.RelationshipsEquatableArray)
+      {
+        if (domainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association && domainRelationship.Part == domainClass.Name)
+        {
+          ownershipDomainRelationship = domainRelationship;
+          break;
+        }
+      }
+
+      string classification = domainClass.IsApplicationRoot
+        ? "ApplicationRoot"
+        : ownershipDomainRelationship is null
+          ? "Unreachable"
+          : ownershipDomainRelationship.DomainRelationshipKind.ToString();
+      string owner = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.Whole;
+      string policy = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.MatrixBehavior;
+      string efBehavior = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.EfDeleteBehavior;
+      string origin = domainClass.IsApplicationRoot
+        ? DomainPolicyOrigin.Explicit.ToString()
+        : ownershipDomainRelationship is null
+          ? DomainPolicyOrigin.Legacy.ToString()
+          : ownershipDomainRelationship.DomainPolicyOrigin.ToString();
+      stringBuilder.Append("  public const string ").Append(domainClass.Name).Append("Classification = ").Append(Literal(classification)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(domainClass.Name).Append("Owner = ").Append(Literal(owner)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(domainClass.Name).Append("Policy = ").Append(Literal(policy)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(domainClass.Name).Append("Ef = ").Append(Literal(efBehavior)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(domainClass.Name).Append("Origin = ").Append(Literal(origin)).Append(";\n");
+    }
+
+    foreach (DomainRelationship domainRelationship in domainModel.RelationshipsEquatableArray)
+    {
+      if (domainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association)
+      {
+        continue;
+      }
+
+      string prefix = domainRelationship.Dependent + domainRelationship.Principal;
+      stringBuilder.Append("  public const string ").Append(prefix).Append("ForeignKey = ").Append(Literal(domainRelationship.ForeignKeyName)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(prefix).Append("Policy = ").Append(Literal(domainRelationship.MatrixBehavior)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(prefix).Append("Ef = ").Append(Literal(domainRelationship.EfDeleteBehavior)).Append(";\n");
+      stringBuilder.Append("  public const string ").Append(prefix).Append("Origin = ").Append(Literal(domainRelationship.DomainPolicyOrigin.ToString())).Append(";\n");
+    }
+
+    stringBuilder.Append("}\n");
+    return stringBuilder.ToString();
+  }
+
+  private static string Literal(string value) => SyntaxFactory.Literal(value).ToFullString();
 
   public static string? MaxLengthConstant(DomainClass domainClass, DomainAttribute domainAttribute)
   {
@@ -108,6 +187,7 @@ internal static class DomainModelEmitter
     List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(domainOwnedCollection => domainOwnedCollection.Owner == domainClass.Name)];
     List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static domainAttribute => !domainAttribute.IsDerived)];
     List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static domainAttribute => !domainAttribute.OmitFromConstructor)];
+    List<DomainRelationship> foreignKeys = ForeignKeys(domainModel, domainClass);
     StringBuilder stringBuilder = new();
     stringBuilder.Append(Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name));
     stringBuilder.Append("namespace ").Append(domainModel.TypeNamespace(domainClass)).Append(";\n\n");
@@ -154,6 +234,11 @@ internal static class DomainModelEmitter
       parameters.Add(identity + " id");
     }
 
+    foreach (DomainRelationship domainRelationship in foreignKeys)
+    {
+      parameters.Add(ForeignKeyType(domainRelationship) + " " + Identifier(domainRelationship.ForeignKeyName));
+    }
+
     parameters.AddRange(constructorAttributes.Select(static domainAttribute => PropertyType(domainAttribute) + " " + Identifier(domainAttribute.Name)));
     if (domainClass.StoreOwnedVersion)
     {
@@ -168,6 +253,11 @@ internal static class DomainModelEmitter
     }
 
     stringBuilder.Append("\n  {\n");
+    foreach (DomainRelationship domainRelationship in foreignKeys)
+    {
+      stringBuilder.Append("    ").Append(domainRelationship.ForeignKeyName).Append(" = ").Append(Identifier(domainRelationship.ForeignKeyName)).Append(";\n");
+    }
+
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
       string target = domainAttribute.CopyOnGetField is string field ? "this." + field : domainAttribute.Name;
@@ -175,6 +265,13 @@ internal static class DomainModelEmitter
     }
 
     stringBuilder.Append("  }\n");
+    foreach (DomainRelationship domainRelationship in foreignKeys)
+    {
+      stringBuilder.Append('\n');
+      stringBuilder.Append("  public ").Append(ForeignKeyType(domainRelationship)).Append(' ').Append(domainRelationship.ForeignKeyName)
+        .Append(" { get; private set; }\n");
+    }
+
     foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
     {
       stringBuilder.Append('\n');

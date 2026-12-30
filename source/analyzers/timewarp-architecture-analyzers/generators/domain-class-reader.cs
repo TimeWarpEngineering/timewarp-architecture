@@ -172,10 +172,13 @@ internal static partial class DomainClassReader
       }
     }
 
+    bool isApplicationRoot = Ours(classModelClass.StereotypesEquatableArray, profileTypeName)
+      .Any(static classModelStereotype => classModelStereotype.Name == "ApplicationRoot");
     return new DomainClass
     (
       className,
       domainClassKind,
+      isApplicationRoot,
       BoolTag(classClassModelStereotype, "PrivateConstructor"),
       BoolTag(classClassModelStereotype, "UseHolderNamespace"),
       BoolTag(classClassModelStereotype, "StoreOwnedVersion"),

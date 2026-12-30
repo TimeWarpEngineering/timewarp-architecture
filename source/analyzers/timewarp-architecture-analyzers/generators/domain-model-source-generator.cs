@@ -8,7 +8,7 @@
 // web-domain. A -model.cs file also compiles into web-infrastructure (sharedLayers, task 584); the
 // property is off there, so the domain types exist once, in web-domain, and web-infrastructure sees
 // them through its reference. EntityTypeConfigurationSourceGenerator reads the same models there.
-// Only this generator reports TWE021, so a model error is reported once, in the layer that builds
+// Only this generator reports TWE021 and TWE022, so a model error is reported once, in the layer that builds
 // first. The EF generator skips an unusable model without a word.
 // Pipeline: DomainModelReader.Extract per Build() chain (Ramani's locator plus the attribute type
 // binding), Collect, DomainModelReader.Read, then emit per model. Ramani's own generator emits
@@ -51,9 +51,12 @@ public sealed class DomainModelSourceGenerator : IIncrementalGenerator
 
         foreach (DomainModelDiagnostic domainModelDiagnostic in pair.Left.DiagnosticsEquatableArray)
         {
+          DiagnosticDescriptor diagnosticDescriptor = domainModelDiagnostic.DiagnosticId == "TWE022"
+            ? DiagnosticDescriptors.DomainModelOwnershipDiagnosticDescriptor
+            : DiagnosticDescriptors.DomainModelUnsupportedDiagnosticDescriptor;
           sourceProductionContext.ReportDiagnostic
           (
-            Diagnostic.Create(DiagnosticDescriptors.DomainModelUnsupportedDiagnosticDescriptor, domainModelDiagnostic.ToLocation(), domainModelDiagnostic.Message)
+            Diagnostic.Create(diagnosticDescriptor, domainModelDiagnostic.ToLocation(), domainModelDiagnostic.Message)
           );
         }
 
