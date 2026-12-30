@@ -117,7 +117,3 @@ Playwright CLI used a virtual passkey and an ephemeral PostgreSQL database. I ad
 - `./bin/dev check-version` passed for 2.0.0-beta.51.
 - `./bin/dev template-smoke` passed the default generated app, its build, standalone tests and Jaribu projects.
 - `ganda repo audit --fix` passed with 50 checks passed and zero failures. Warnings remained for build-settings, gitignore-scope, workflow-settings and written-paths (42 unmatched paths).
-
-## Blocked
-
-2026-12-30: parked at the evidence gate: 1 of 15 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/design-system/samples/FormsSample.razor (evidence/forms-sample.png)
