@@ -79,6 +79,16 @@ public sealed class UpdateSiteSettings
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
+      if (command.ConfirmWorkAccountClient is { } client)
+      {
+        if (client.Length > 0 && !string.Equals(client, EntraAuthenticationOptions.ClientId, StringComparison.OrdinalIgnoreCase))
+        {
+          return SiteSettingsProblems.ConcurrencyConflict();
+        }
+
+        siteSettings.ConfirmWorkAccountRegistration(client.Length == 0 ? null : client);
+      }
+
       siteSettings.ReplacePolicy(
         command.EntraSignInEnabled,
         command.EntraAllowBootstrap,
@@ -103,11 +113,12 @@ public sealed class UpdateSiteSettings
       }
 
       SiteSettings? storedSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return ToResponse(storedSiteSettings ?? siteSettings, authenticationWiring);
+      return ToResponse(storedSiteSettings ?? siteSettings, authenticationWiring,
+        EntraAuthenticationOptions.RegistrationConfirmed(storedSiteSettings ?? siteSettings));
     }
   }
 
-  internal static Response ToResponse(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
+  internal static Response ToResponse(SiteSettings siteSettings, AuthenticationWiring authenticationWiring, bool confirmed = false) =>
     new(
       entraSignInEnabled: siteSettings.EntraSignInEnabled,
       entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
@@ -118,5 +129,5 @@ public sealed class UpdateSiteSettings
       entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
       aiByokMode: siteSettings.AiByokMode,
       passkeyAudience: siteSettings.PasskeyAudience,
-      setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring));
+      setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring)) { RegistrationConfirmed = confirmed };
 }

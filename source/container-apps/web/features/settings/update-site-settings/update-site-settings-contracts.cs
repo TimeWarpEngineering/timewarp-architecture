@@ -3,6 +3,9 @@
 #endregion
 
 #region Design
+// ConfirmWorkAccountClient preserves confirmation when omitted or null and clears it when empty.
+// Only the current client ID confirms multi-organization support. Reject stale IDs with 409
+// so a replacement registration cannot inherit approval for a different application.
 // SettingsWrite — granted to the bootstrap Administrator role, not self-service. Version is the
 // concurrency token from GetSiteSettings; mismatch is 409. CopyBeyondDetails copies it from
 // GetSiteSettings.Response or this Response. Validator composes
@@ -44,6 +47,9 @@ public static partial class UpdateSiteSettings
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
+    [Description("Null keeps confirmation. An empty string clears it. Send the current RegistrationClient only after verifying that Microsoft accepts work accounts from any organization. Any other ID returns a conflict.")]
+    public string? ConfirmWorkAccountClient { get; set; }
+
     static partial void CopyBeyondDetails(Command command, ISiteSettingsDetails sourceSiteSettingsDetails)
     {
       switch (sourceSiteSettingsDetails)
@@ -72,6 +78,8 @@ public static partial class UpdateSiteSettings
     public bool EntraSignInEnabled { get; set; }
     public bool EntraAllowBootstrap { get; set; }
     public PasskeyPromptMode PasskeyPromptMode { get; set; }
+    [Description("True when an administrator confirmed that the current Microsoft registration accepts work accounts from any organization.")]
+    public bool RegistrationConfirmed { get; init; }
     public string AssistantName { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];

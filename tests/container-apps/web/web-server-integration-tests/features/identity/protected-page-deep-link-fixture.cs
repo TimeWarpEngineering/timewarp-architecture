@@ -87,7 +87,7 @@ internal static class ProtectedPageDeepLinkFixture
     await principalRoleStore.SetRoleIdsAsync(principalId, roleIds);
   }
 
-  public static async Task AddEntraAccountAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, string accountHint)
+  public static async Task<Guid> AddEntraAccountAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, string accountHint)
   {
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
@@ -100,6 +100,7 @@ internal static class ProtectedPageDeepLinkFixture
         EntraIssuerMaterial.FromTenantId(tenantId),
         label: "Microsoft 365",
         accountHint: accountHint));
+    return tenantId;
   }
 
   public static async Task AddAgentKeyAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, string label)

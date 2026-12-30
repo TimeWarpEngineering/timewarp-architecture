@@ -27,6 +27,11 @@ internal class Callback_Given_
   private const string AuthorizationEndpoint = "https://stub.example.test/oauth2/v2.0/authorize";
   private const string TokenEndpoint = "https://stub.example.test/oauth2/v2.0/token";
 
+  [ExternalId("Microsoft Entra mints the tenant id.")]
+  private static readonly Guid PartnerTenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+  private const string WorkAuthorize = "https://stub.example.test/organizations/authorize";
+  private const string WorkToken = "https://stub.example.test/organizations/token";
+  private static RSA? PartnerRsa;
   private static RSA? Rsa;
   private static RsaSecurityKey? SigningRsaSecurityKey;
   private static WebApplication? WebApplication;
@@ -99,6 +104,23 @@ internal class Callback_Given_
       }
     );
 
+    PartnerRsa = RSA.Create(2048);
+    RsaSecurityKey partnerRsaSecurityKey = new(PartnerRsa) { KeyId = "partner" };
+    string partnerIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(PartnerTenantId));
+    webApplicationBuilder.Services.Configure<OpenIdConnectOptions>("entra-organizations", openIdConnectOptions =>
+    {
+      openIdConnectOptions.Authority.ShouldBe("https://login.microsoftonline.com/organizations/v2.0");
+      openIdConnectOptions.BackchannelHttpHandler = new StubOidcTokenHandler(partnerRsaSecurityKey,
+        ClientId, partnerIssuer, PartnerTenantId, ObjectId) { Endpoint = WorkToken };
+      openIdConnectOptions.Configuration = new OpenIdConnectConfiguration
+      {
+        AuthorizationEndpoint = WorkAuthorize,
+        TokenEndpoint = WorkToken,
+        Issuer = partnerIssuer
+      };
+      openIdConnectOptions.Configuration.SigningKeys.Add(partnerRsaSecurityKey);
+    });
+
     webApplicationBuilder.Services.AddAuthorization();
     webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
@@ -146,6 +168,7 @@ internal class Callback_Given_
       WebApplication = null;
     }
 
+    PartnerRsa?.Dispose();
     Rsa?.Dispose();
     Rsa = null;
     SigningRsaSecurityKey = null;
@@ -231,6 +254,44 @@ internal class Callback_Given_
     CookieHeaderFrom(signedInHttpResponseMessage).ShouldContain(IdentitySessionDefaults.CookieName);
   }
 
+  public static async Task Saved_Policy_Selects_The_Next_Exchange_And_Rechecks_The_Current_List()
+  {
+    ISiteSettingsStore siteSettingsStore = WebApplication!.Services.GetRequiredService<ISiteSettingsStore>();
+    async Task SaveAsync(bool partner, bool confirmed, bool any = false)
+    {
+      SiteSettings siteSettings = (await siteSettingsStore.GetAsync()).ShouldNotBeNull();
+      siteSettings.ReplaceEntraTenantAcceptance(any ? EntraTenantAcceptanceMode.Any : EntraTenantAcceptanceMode.Restricted,
+        partner ? [EntraAcceptedTenant.IdOnly(PartnerTenantId)] : []);
+      siteSettings.ConfirmWorkAccountRegistration(confirmed ? ClientId : null);
+      await siteSettingsStore.UpdateAsync(siteSettings);
+    }
+
+    async Task<HttpRequestMessage> StartAsync(string endpoint)
+    {
+      using HttpResponseMessage redirectHttpResponseMessage = await HttpClient!.GetAsync("/api/identity/entra/challenge?mode=bootstrap");
+      Uri locationUri = redirectHttpResponseMessage.Headers.Location.ShouldNotBeNull();
+      locationUri.GetLeftPart(UriPartial.Path).ShouldBe(endpoint);
+      Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(locationUri.Query);
+      HttpRequestMessage callbackHttpRequestMessage = new(HttpMethod.Get,
+        $"/signin-oidc?code={Uri.EscapeDataString(query["nonce"].ToString())}&state={Uri.EscapeDataString(query["state"].ToString())}");
+      callbackHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", CookieHeaderFrom(redirectHttpResponseMessage));
+      return callbackHttpRequestMessage;
+    }
+
+    await SaveAsync(true, false);
+    using HttpRequestMessage homeHttpRequestMessage = await StartAsync(AuthorizationEndpoint);
+    await SaveAsync(true, true);
+    (await HttpClient!.SendAsync(homeHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    using HttpRequestMessage partnerHttpRequestMessage = await StartAsync(WorkAuthorize);
+    (await HttpClient.SendAsync(partnerHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    await SaveAsync(false, true, true);
+    using HttpRequestMessage anyHttpRequestMessage = await StartAsync(WorkAuthorize);
+    await SaveAsync(false, true);
+    (await HttpClient.SendAsync(anyHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    using HttpRequestMessage restoredHttpRequestMessage = await StartAsync(AuthorizationEndpoint);
+    await SaveAsync(false, false);
+  }
+
   private static string CookieHeaderFrom(HttpResponseMessage httpResponseMessage)
   {
     httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
@@ -242,6 +303,7 @@ internal class Callback_Given_
 
   internal sealed class StubOidcTokenHandler : HttpMessageHandler
   {
+    internal string Endpoint { get; init; } = TokenEndpoint;
     internal string Scope { get; set; } = "openid profile";
     internal string? TenantOverride { get; set; }
     private readonly RsaSecurityKey SigningKeyValueRsaSecurityKey;
@@ -275,7 +337,7 @@ internal class Callback_Given_
     )
     {
       if (request.RequestUri is null
-        || !string.Equals(request.RequestUri.AbsoluteUri, TokenEndpoint, StringComparison.Ordinal)
+        || !string.Equals(request.RequestUri.AbsoluteUri, Endpoint, StringComparison.Ordinal)
         || request.Method != HttpMethod.Post
         || request.Content is null)
       {

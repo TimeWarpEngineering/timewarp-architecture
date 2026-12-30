@@ -7,7 +7,7 @@
 // placeholders — do not fail boot. When ClientId is set, require Instance, TenantId, and
 // CallbackPath so AddOpenIdConnect is not registered with a blank authority. ClientSecret is not
 // required here (user secrets / Key Vault). organizations / common / a tenant GUID are all valid
-// TenantId strings: they select the OIDC authority, and a GUID is also the home tenant.
+// TenantId strings: they select the initial OIDC authority, and a GUID is also the home tenant.
 // Removed keys fail boot with a message that names the key and what replaces it, so a deployment
 // whose configuration still carries one stops at startup instead of being silently ignored:
 // Authentication:Entra:TrustedTenants, Authentication:Entra:AllowBootstrap,

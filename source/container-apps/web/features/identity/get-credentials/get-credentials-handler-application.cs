@@ -98,7 +98,11 @@ public sealed partial class GetCredentials
           credential.AccountHint,
           canRevoke: canRevoke && !credential.IsRevoked,
           canRename: !credential.IsRevoked,
-          tenantLabel: TenantLabel(credential, siteSettings)))
+          tenantLabel: TenantLabel(credential, siteSettings))
+        {
+          EntraAcceptedTenant = credential.CredentialType == CredentialType.EntraAccount && EntraAccountHandle.TryDecode(credential.Handle, out Guid tenantId, out _)
+            ? EntraOrganization.Describe(tenantId, siteSettings, EntraAuthenticationOptions.Value) : null
+        })
         .Where(credentialSummary => CredentialSummary.Matches(credentialSummary, query.Search))
         .ToList();
 

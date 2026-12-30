@@ -76,6 +76,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     AssistantScopeMode? assistantScopeMode = null,
     string? scopeInstructions = null,
     bool? assistantEnabled = null,
+    bool? registrationConfirmed = null,
     List<FooterLink>? footerLinks = null
   )
   {
@@ -109,6 +110,10 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       currentResponse.DefaultScopeInstructions,
       assistantEnabled ?? currentResponse.AssistantEnabled,
       footerLinks ?? currentResponse.FooterLinks
-    );
+    )
+    {
+      RegistrationClient = currentResponse.RegistrationClient,
+      RegistrationConfirmed = registrationConfirmed ?? currentResponse.RegistrationConfirmed
+    };
   }
 }

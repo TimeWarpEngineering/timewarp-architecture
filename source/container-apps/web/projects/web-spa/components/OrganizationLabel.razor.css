@@ -1,0 +1,10 @@
+span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+small {
+  display: inline-block;
+  max-width: 100%;
+  font-size: var(--twe-text-helper);
+}

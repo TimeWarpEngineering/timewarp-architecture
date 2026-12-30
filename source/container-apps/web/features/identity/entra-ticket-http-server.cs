@@ -133,6 +133,7 @@ public static class EntraTicketHttp
       return;
     }
 
+    await entraTicketProcessor.FillDomainAsync(entraIdTokenClaims, cancellationToken);
     if (!linking)
     {
       await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);

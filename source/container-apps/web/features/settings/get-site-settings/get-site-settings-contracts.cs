@@ -66,6 +66,10 @@ public static partial class GetSiteSettings
     public long Version { get; }
     [Description("Configured Entra tenant id, when set.")]
     public string? ConfigurationTenantId { get; }
+    [Description("Public Microsoft application ID to use when confirming support for work accounts from any organization.")]
+    public string? RegistrationClient { get; init; }
+    [Description("True when an administrator confirmed that the current Microsoft registration accepts work accounts from any organization.")]
+    public bool RegistrationConfirmed { get; set; }
     [Description("Display name of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDisplayName { get; }
     [Description("Primary domain of the configured Entra tenant, when known.")]

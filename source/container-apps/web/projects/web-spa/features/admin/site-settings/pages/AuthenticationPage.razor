@@ -31,6 +31,8 @@
     set
     {
       Entry = value;
+      AwaitingDomain = null;
+      ConfirmationDomain = "";
       Pending = null;
       TenantsMessage = null;
     }
@@ -43,14 +45,20 @@
   private AuthenticationPolicy Rules => Command.EvaluatePolicy(
     PolicySource?.Microsoft365Wired == true, PolicySource?.ConfigurationHomeTenantId is not null);
 
-  private static RenderFragment Organization(EntraAcceptedTenant tenant) => @<span>
-    @if (!string.IsNullOrWhiteSpace(tenant.DisplayName))
-    {
-      <strong>@tenant.DisplayName</strong><br />
-    }
-    @(tenant.Domain ?? "Domain unknown")
-    <small>@tenant.TenantId.ToString("D")</small>
-  </span>;
+  private string ConfirmationDomain { get; set; } = "";
+  private EntraAcceptedTenant? AwaitingDomain;
+  private bool Confirmed
+  {
+    get => Command.ConfirmWorkAccountClient is { } client ? client.Length > 0 : PolicySource?.RegistrationConfirmed == true;
+    set => Command.ConfirmWorkAccountClient = value == PolicySource?.RegistrationConfirmed ? null
+      : value ? PolicySource?.RegistrationClient : "";
+  }
+
+  private bool WantsWorkAccounts => EntraTenantIds.NeedsWorkAccounts(
+    Command.EntraTenantAcceptanceMode, Command.EntraAcceptedTenants, PolicySource?.ConfigurationHomeTenantId);
+  private bool GuidAuthority => Guid.TryParse(PolicySource?.ConfigurationTenantId, out _);
+  private bool WorkAccounts => PolicySource is { } saved && (!GuidAuthority || (saved.RegistrationConfirmed
+    && EntraTenantIds.NeedsWorkAccounts(saved.EntraTenantAcceptanceMode, saved.EntraAcceptedTenants, saved.ConfigurationHomeTenantId)));
 
   private string AddLabel = "Add organization";
 
@@ -228,7 +236,8 @@
     && source.Version == stored.Version;
 
   private bool PolicyDiffers(GetSiteSettings.Response source) =>
-    Command.EntraSignInEnabled != source.EntraSignInEnabled
+    Command.ConfirmWorkAccountClient is not null
+    || Command.EntraSignInEnabled != source.EntraSignInEnabled
     || Command.EntraAllowBootstrap != source.EntraAllowBootstrap
     || Command.PasskeyPromptMode != source.PasskeyPromptMode
     || Command.EntraTenantAcceptanceMode != source.EntraTenantAcceptanceMode
@@ -252,14 +261,32 @@
       return;
     }
 
+    if (AwaitingDomain is { } expected)
+    {
+      if (found.TenantId != expected.TenantId || found.Domain is null)
+      {
+        TenantsMessage = "That domain does not match this organization ID. Check the domain and try again.";
+        return;
+      }
+
+      found = found with { DisplayName = found.DisplayName ?? expected.DisplayName };
+      AwaitingDomain = null;
+    }
+
     bool isHome = HomeTenant?.TenantId == found.TenantId;
     EntraAcceptedTenant? existing = isHome ? HomeTenant
       : Command.EntraAcceptedTenants.FirstOrDefault(item => item.TenantId == found.TenantId);
+    if (found.Domain is null && existing?.Domain is null)
+    {
+      AwaitingDomain = found;
+      return;
+    }
+
     AddLabel = "Add organization";
     if (existing is not null)
     {
       TenantsMessage = isHome ? "Your home organization is already listed."
-        : $"{existing.Domain ?? existing.TenantId.ToString("D")} is already listed.";
+        : $"{existing.DisplayName ?? existing.Domain ?? "This organization"} is already listed.";
       bool addDomain = existing.Domain is null && found.Domain is not null;
       bool addName = string.IsNullOrWhiteSpace(existing.DisplayName) && !string.IsNullOrWhiteSpace(found.DisplayName);
       if (!addDomain && !addName)
@@ -274,11 +301,26 @@
     Pending = found;
   }
 
-  private async Task LookUpAsync() => await NoSubSiteSettingsState.ResolveEntraTenant(DomainDraft);
+  private async Task LookUpAsync()
+  {
+    AwaitingDomain = null;
+    await NoSubSiteSettingsState.ResolveEntraTenant(DomainDraft);
+  }
+
+  private async Task ConfirmDomainAsync()
+  {
+    if (!EntraTenantIds.TryNormalizeDomain(ConfirmationDomain, out string? domain) || domain is null)
+    {
+      TenantsMessage = "Enter the organization’s domain.";
+      return;
+    }
+
+    await NoSubSiteSettingsState.ResolveEntraTenant(domain);
+  }
 
   private void AddTenant()
   {
-    if (Pending is not { } found)
+    if (Pending is not { Domain: not null } found)
     {
       return;
     }
@@ -353,6 +395,17 @@
                            data-tenant-mode="@Command.EntraTenantAcceptanceMode">
                 <div class="twe-stack">
                   <EntraProvisioningLink />
+                  <p data-qa="SignInAddress">Sign-in address ·
+                    @if (WorkAccounts)
+                    {
+                      @(PolicySource.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any
+                        ? "Any work account" : "Any work account; this app accepts only the organizations listed")
+                    }
+                    else
+                    {
+                      <text>Only @(HomeTenant?.DisplayName ?? HomeTenant?.Domain ?? "the home organization")</text>
+                    }
+                  </p>
                   @if (SignInState.DirectorySyncAvailable)
                   {
                     <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
@@ -398,10 +451,22 @@
                         {
                           <span role="status" data-qa="AcceptedTenantsError">@TenantsMessage</span>
                         }
+                        @if (AwaitingDomain is { } expected)
+                        {
+                          <div class="twe-stack" data-qa="OrganizationPreview">
+                            <OrganizationLabel Tenant="@expected" />
+                            <p>Microsoft Graph did not return a domain. Automatic lookup needs CrossTenantInformation.ReadBasic.All.
+                              Enter a domain so we can verify it belongs to this ID.</p>
+                            <div class="authentication-tenants__entry">
+                              <FluentTextInput @bind-Value="ConfirmationDomain" AriaLabel="Domain to verify" Placeholder="example.org" Disabled="@IsBusy" />
+                              <FluentButton Type=ButtonType.Button OnClick=ConfirmDomainAsync Disabled="@IsBusy">Verify domain</FluentButton>
+                            </div>
+                          </div>
+                        }
                         @if (Pending is { } found)
                         {
                           <div class="authentication-tenants__item" data-qa="OrganizationPreview">
-                            @Organization(found)
+                            <OrganizationLabel Tenant="@found" />
                             <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
                                           OnClick=AddTenant data-qa="AcceptedTenantAdd">@AddLabel</FluentButton>
                           </div>
@@ -410,14 +475,14 @@
                           @if (HomeTenant is { } home)
                           {
                             <li class="authentication-tenants__item" data-qa="HomeTenant" data-tenant-id="@home.TenantId.ToString("D")">
-                              @Organization(home)
+                              <OrganizationLabel Tenant="@home" />
                               <em class="authentication-tenants__source">Home organization</em>
                             </li>
                           }
                           @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants.Where(tenant => tenant.TenantId != HomeTenant?.TenantId))
                           {
                             <li class="authentication-tenants__item" data-qa="AcceptedTenant">
-                              @Organization(tenant)
+                              <OrganizationLabel Tenant="@tenant" />
                               <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy
                                             OnClick="@(() => RemoveTenant(tenant.TenantId))" data-qa="AcceptedTenantRemove">Remove</FluentButton>
                             </li>
@@ -430,6 +495,26 @@
                   else if (Command.EntraAcceptedTenants.Count > 0)
                   {
                     <p class="authentication-row">Your organization list is kept for later.</p>
+                  }
+                  @if (GuidAuthority && (WantsWorkAccounts || Confirmed || PolicySource.RegistrationConfirmed)
+                    && Guid.TryParse(PolicySource.RegistrationClient, out Guid client))
+                  {
+                    <div class="authentication-row twe-stack">
+                      <p>@(Confirmed ? "You confirmed support for work accounts from any organization on" : "Before accepting another organization, open")
+                        <RouteLink Route="@($"https://portal.azure.com/{PolicySource.ConfigurationHomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Authentication/appId/{client:D}")" target="_blank" rel="noreferrer">this Microsoft registration</RouteLink>.
+                        @if (!Confirmed)
+                        {
+                          <text>Under Authentication, set Supported account types to Accounts in any organizational directory and save.
+                          A single-organization registration blocks even home accounts at the wider address.</text>
+                        }
+                      </p>
+                      <CheckboxField @bind-Value="Confirmed" Field="@nameof(Command.ConfirmWorkAccountClient)"
+                        Label="I verified that this registration accepts work accounts from any organization" Disabled="@IsBusy" />
+                      @if (!Confirmed)
+                      {
+                        <p role="status">Only home accounts can sign in until you confirm and save.</p>
+                      }
+                    </div>
                   }
                   @if (Rules.NoOrganization)
                   {

@@ -39,7 +39,9 @@
 // administrator has marked intended. The identity type stores the ids only. The settings
 // feature decides which ids are in effect and drops an id whose condition is false, so a
 // later return of that condition shows the item again.
-// Do not fold PublicOrigin / client id / secret / authority tenant into this type.
+// Confirmation is the administrator's assertion about one registration. A replacement
+// client cannot inherit it. Null on migration keeps single-organization registrations safe.
+// This is independent of the provisioning baseline and never grants tenant access.
 // AssistantScopeMode and ScopeInstructions (task 620) keep Ask on the host or site key to this app.
 // AssistantScopeMode's zero value is InstructionsOnly, so a migrated row stays scoped. ScopeInstructions
 // is stored trimmed and empty means the app's default, so the default text can
@@ -118,7 +120,11 @@ public sealed partial class SiteSettings
       ScopeInstructions,
       AssistantEnabled,
       FooterLinks.ToArray(),
-      version);
+      version) { ConfirmedWorkAccountClient = ConfirmedWorkAccountClient };
+
+  public string? ConfirmedWorkAccountClient { get; private set; }
+
+  public void ConfirmWorkAccountRegistration(string? client) => ConfirmedWorkAccountClient = client;
 
   public void ReplacePolicy(
     bool entraSignInEnabled,

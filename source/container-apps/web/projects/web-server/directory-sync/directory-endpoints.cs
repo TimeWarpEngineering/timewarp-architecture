@@ -108,7 +108,10 @@ internal sealed partial class DirectoryEndpoints(IHttpContextAccessor httpContex
 
     string consent = $"https://portal.azure.com/{entraAuthenticationOptions.HomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{Uri.EscapeDataString(entraAuthenticationOptions.ClientId)}";
     return new MicrosoftAdministration.DirectoryData(antiforgery.GetAndStoreTokens(httpContext).RequestToken!,
-      new Uri(consent), view.Notice, view.Revision, view.Rows?.Select(Project).ToArray(), history.ToArray());
+      new Uri(consent), view.Notice, view.Revision, view.Rows?.Select(Project).ToArray(), history.ToArray(),
+      entraAuthenticationOptions.HomeTenantId is { } home
+        ? EntraOrganization.Describe(home, await serviceProvider.GetRequiredService<ISiteSettingsStore>().GetAsync(cancellationToken), entraAuthenticationOptions)
+        : null);
   }
 
   [LoggerMessage(Level = LogLevel.Warning, Message = "Directory history administrator lookup failed with {FailureType}")]

@@ -43,6 +43,12 @@ internal static class EntraSetupRunner
       return;
     }
 
+    if (!await EntraSetupAppStep.ReviewAudienceAsync(entraCli, terminal, entraSetupContext.AppId, entraSetupContext.CreatedApp).ConfigureAwait(false)
+      || !await EntraSetupAppStep.OfferOrganizationLookupAsync(entraSetupContext).ConfigureAwait(false))
+    {
+      return;
+    }
+
     if (!await EntraSetupAppStep.MergeRedirectUrisAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
@@ -110,7 +116,6 @@ internal static class EntraSetupRunner
     );
 
     entraSetupContext.Terminal.WriteLine("");
-    entraSetupContext.Terminal.WriteLine(EntraAppLookup.SignInAudienceSummary(entraSetupContext.TenantDomain));
     entraSetupContext.Terminal.WriteLine(EntraAppLookup.MultiTenantAcceptanceNote());
     if (EntraAppLookup.PublicOriginMissingFromRedirectUris(entraSetupContext.EntraSetupOptions.PublicOrigin, entraSetupContext.DesiredRedirectUris))
     {

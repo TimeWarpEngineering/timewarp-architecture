@@ -123,6 +123,7 @@ public sealed partial class CompleteEntraBootstrapExisting
         return attached.AsT1;
       }
 
+      await EntraTicketProcessor.FillDomainAsync(parkedEntraClaims.EntraIdTokenClaims, cancellationToken);
       await BrowserSessionService.IssueAsync(principal.Id, principal.DisplayName, cancellationToken);
       return new Response(principal.Id, parkedEntraClaims.Destination);
     }

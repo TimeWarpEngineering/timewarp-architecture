@@ -127,6 +127,26 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.Domain.ShouldBe("contoso.com");
     }
 
+    public static async Task Sign_In_Fills_Only_A_Domain_That_Resolves_To_The_Signed_Tenant()
+    {
+      foreach (bool matches in new[] { false, true })
+      {
+        Guid issuer = matches ? TenantId : Guid.NewGuid();
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        using var scriptedHandler = new ScriptedHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+          Content = new StringContent($$"""{"issuer":"https://login.microsoftonline.com/{{issuer:D}}/v2.0"}""")
+        });
+        var entraTenantResolver = new EntraTenantResolver(new ScriptedFactory(scriptedHandler), memoryCache, NullLogger<EntraTenantResolver>.Instance);
+        var inMemorySiteSettingsStore = new InMemorySiteSettingsStore();
+        await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TenantId)]));
+        await Identity.Application.EntraOrganization.FillDomainAsync(
+          new(TenantId, Guid.NewGuid(), $"https://login.microsoftonline.com/{TenantId:D}/v2.0", null, "a@partner.example"),
+          inMemorySiteSettingsStore, entraTenantResolver, CancellationToken.None);
+        (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().EntraAcceptedTenants.Single().Domain.ShouldBe(matches ? "partner.example" : null);
+      }
+    }
+
     public static async Task Id_Should_Use_Optional_Graph_Metadata_Or_Keep_The_Id()
     {
       foreach (bool granted in new[] { true, false })

@@ -67,7 +67,7 @@ public static class CredentialRowPresenter
     string.Join(" \u00b7 ", DistinctFromTitle(credentialSummary, fallbackLabel,
     [
       credentialSummary.AccountHint,
-      credentialSummary.TenantLabel,
+      credentialSummary.EntraAcceptedTenant is null ? credentialSummary.TenantLabel : null,
       credentialSummary.CredentialType == CredentialType.EntraAccount ? null : Provider(credentialSummary, fallbackLabel),
       AttachmentWord(credentialSummary.RegisteredWith),
       ClientText(credentialSummary.RegisteredWith)

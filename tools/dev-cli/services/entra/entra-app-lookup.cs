@@ -11,6 +11,19 @@ namespace DevCli.Services;
 
 internal static class EntraAppLookup
 {
+  internal const string PendingAppId = "<appId>";
+
+  internal static async Task<string?> ReportAudienceAsync(
+    ITerminal terminal, string appId, bool created, bool dryRun, Func<Task<string?>> readAudience)
+  {
+    bool planned = dryRun && appId == PendingAppId;
+    string? audience = created || planned ? WorkAudience : await readAudience().ConfigureAwait(false);
+    if (string.IsNullOrWhiteSpace(audience)) return null;
+
+    terminal.WriteLine($"Registration {appId} {(planned ? "new registration target" : "supported account types")}: {audience}");
+    return audience;
+  }
+
   internal static string DefaultAppDisplayName(string? tenantDomain)
   {
     if (string.IsNullOrWhiteSpace(tenantDomain))
@@ -96,20 +109,11 @@ internal static class EntraAppLookup
     return true;
   }
 
-  internal static string SignInAudienceSummary(string? tenantDomain)
-  {
-    if (!string.IsNullOrWhiteSpace(tenantDomain))
-    {
-      return $"Sign in with an @{tenantDomain.Trim()} account (single-tenant app). Other tenants' accounts must be invited as guests first.";
-    }
+  internal const string WorkAudience = "AzureADMultipleOrgs";
 
-    return "Sign in with an account from this tenant (single-tenant app). Other tenants' accounts must be invited as guests first.";
-  }
+  internal static bool Approved(string? answer) =>
+    string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase);
 
   internal static string MultiTenantAcceptanceNote() =>
-    "Tenant acceptance is set on /Admin/Authentication (a restricted list, or any tenant), not by Authentication:Entra:TenantId. "
-    + "This app is AzureADMyOrg, so only the home tenant can finish sign-in. "
-    + "To accept other tenants, set supported account types to AzureADMultipleOrgs (work and school) or AzureADandPersonalMicrosoftAccount (also personal Microsoft accounts) and set Authentication:Entra:TenantId to organizations or common. "
-    + "Personal accounts use tenant 9188040d-6c67-4c5b-b112-36a304b66dad and reach the app only when the authority is common or consumers. "
-    + "Any tenant means any account that can finish OpenID Connect against this app can sign up or link, subject to the bootstrap and link toggles. There is no tenant blocklist.";
+    "For other organizations, confirm AzureADMultipleOrgs on /Admin/Authentication and save the accepted organizations there. Keep TenantId set to the home GUID.";
 }

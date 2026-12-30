@@ -276,6 +276,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       }
 
       Terminal.WriteLine($"App registration: {shownAppId} ({displayName})");
+      await EntraSetupAppStep.ReviewAudienceAsync(EntraCli, Terminal, shownAppId).ConfigureAwait(false);
       if (redirectUris.Count == 0)
       {
         Terminal.WriteLine("Redirect URIs: (none)");
