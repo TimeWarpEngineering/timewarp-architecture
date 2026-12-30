@@ -28,6 +28,7 @@ Build the no-Postgres template app again and check it in pull requests
 
 Implementation under ganda task work 722. The claim tree matches origin/master at dee71d192.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T15:40:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6abb6987-01f9-49b0-8e2d-1f9640364e4e, max-turns 80, artifacts verdict.json — 2026-12-30T15:42:50Z
 
 ### Regression proof
 
@@ -55,3 +56,7 @@ Move the directory-sync application import outside the Postgres guard so the ser
 - `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed all 17 skills and both eval files with the pinned vally 0.19.0. The default Node installation lacked vally.
 - `./bin/dev check-version` found beta.51 already published. After the audit updated source/Directory.Build.props, beta.52 passed for all 12 packages. No release was cut.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The four warnings were build-settings, gitignore-scope, workflow-settings and written-paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
