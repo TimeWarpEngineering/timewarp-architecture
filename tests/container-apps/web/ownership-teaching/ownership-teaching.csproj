@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Teaching and self-association models. Not a product slice and not a test project.
+         The generators run here so the infrastructure tests apply the emitted mapping.
+         This assembly is not a friend of timewarp-identity, so the generated typed-id attribute
+         does not collide with that library's copy. DomainProfile is compiled from its one home
+         because a friend grant would expose web-domain's internal typed-id attribute too. -->
+    <EnableDomainModelGeneration>true</EnableDomainModelGeneration>
+    <EnableEntityTypeConfigurationGeneration>true</EnableEntityTypeConfigurationGeneration>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EnableDomainModelGeneration" />
+    <CompilerVisibleProperty Include="EnableEntityTypeConfigurationGeneration" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\source\foundation\foundation-domain\foundation-domain.csproj" Condition="'$(UseFoundationPackages)' != 'true'" />
+    <PackageReference Include="TimeWarp.Foundation.Domain" Condition="'$(UseFoundationPackages)' == 'true'" />
+    <ProjectReference Include="..\..\..\..\source\analyzers\timewarp-architecture-analyzers\timewarp-architecture-analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <PackageReference Include="$(TwArchitectureGeneratorsPackageId)" PrivateAssets="all"
+                      Condition="'$(UseAnalyzerPackages)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\source\container-apps\web\platform\domain-model\domain-profile-model.cs"
+             Link="domain-profile-model.cs" />
+  </ItemGroup>
+
+  <!-- [TypedId] is unqualified. A fully qualified name would be rewritten with the template
+       source name, while the generator still emits the attribute in the platform root namespace. -->
+  <ItemGroup>
+    <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="TimeWarp.Architecture" Condition="'$(UseAnalyzerPackages)' != 'true'" />
+  </ItemGroup>
+</Project>

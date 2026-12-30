@@ -72,6 +72,7 @@
     <Project Path="tests/container-apps/web/web-domain-tests/web-domain-tests.csproj" />
     <Project Path="tests/container-apps/web/web-contracts-tests/web-contracts-tests.csproj" />
     <!--#if (postgres) -->
+    <Project Path="tests/container-apps/web/ownership-teaching/ownership-teaching.csproj" />
     <Project Path="tests/container-apps/web/web-infrastructure-tests/web-infrastructure-tests.csproj" />
     <!--#endif -->
 

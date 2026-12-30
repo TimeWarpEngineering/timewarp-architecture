@@ -249,7 +249,9 @@ generated output checked in under `goldens/domain-model/roles/`.
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
   DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor, CopyOnGetField), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
-  `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+  `NonNavigable()`. «ApplicationRoot» on an aggregate the logical application singleton owns.
+  «Delete» on an association, only to repeat the matrix. Profile types:
+  `web/platform/domain-model/domain-profile-model.cs`.
 - **«Row» (Table, Schema).** Mark each required key attribute with `Column(Key: true)`.
   Declaration order determines composite key order. A single string or typed-id key gets
   `ValueGeneratedNever()`. By default the class and EF configuration share the holder namespace.
@@ -330,7 +332,20 @@ generated output checked in under `goldens/domain-model/roles/`.
     shows the enum conversion, key, or constructor accessibility.
   - A generator task that adds a tag moves that facet from not expressible to supported, and
     its tests assert the generated mapping or constructor. Refused shapes it does not add stay
-    TWE021.
+    TWE021. A model that opts into strict ownership reports those graph failures as TWE022,
+    and TWE022 is still reported when a first-cut TWE021 also fires.
+
+## Ownership and deletion
+
+The settled matrix is one effective owner for every persistent class except the logical
+application singleton. Paths are acyclic and reach that singleton. Cardinality is not ownership.
+Composition of a value object cascades by convention. Aggregation is `Restrict`. A plain
+association is not ownership: required emits `NoAction`, optional emits `ClientNoAction`.
+A typed id with no line is not a foreign key. Strict ownership failures are TWE022.
+
+The generated shape, the PostgreSQL outcomes, the owner-trigger install, Financial, and the deferrals are in
+[references/ownership-and-deletion.md](references/ownership-and-deletion.md).
+why: task 724. The trigger install is review round 2 M6.
 
 ## Persistence golden path (Postgres + EF)
 

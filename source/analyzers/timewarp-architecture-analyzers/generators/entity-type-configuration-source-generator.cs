@@ -11,7 +11,7 @@
 // The model file compiles into web-infrastructure too (sharedLayers, task 584), so this generator
 // reads the chain from its own compilation with the same reader as DomainModelSourceGenerator; the
 // domain types it maps come from web-domain through the project reference. It reports nothing:
-// TWE021 belongs to the domain generator, and a model it refuses is skipped here.
+// TWE021 and TWE022 belong to the domain generator, and a model it refuses is skipped here.
 // Initialize: CA1031: a generator must not take the build down; an unexpected failure is SG001.
 #endregion
 
