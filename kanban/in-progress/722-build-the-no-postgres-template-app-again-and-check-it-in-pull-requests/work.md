@@ -81,6 +81,11 @@ Move the directory-sync application import outside the Postgres guard so the ser
 - `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed for the shipped guide and the rest of the skill and eval files.
 - `ganda repo audit --fix` passed with 49 checks passing, zero failures and five warnings reported. It made no changes.
 
+### Review disposition
+
+Two rounds at effort 1 with the general reviewer (reviewer-claude). Disposition is clean. Both suggestions, M1 (stale smoke coverage in the feature placement guide) and M2 (unusable timing record), are fixed. Nothing is open or wontfix. The rounds are under `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
