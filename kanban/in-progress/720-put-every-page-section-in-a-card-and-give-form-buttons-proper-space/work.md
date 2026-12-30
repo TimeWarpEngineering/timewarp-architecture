@@ -62,12 +62,28 @@ Paths are under `source/container-apps/web/projects/web-spa/features/`.
 - Screenshots of every changed page, light and dark, and at 390 pixels wide, looked at for button spacing and cards inside cards
 - Notes for a later build check in `work.md`
 
+### Resume note
+
+The work is good and the button spacing is right. Resume from the pushed branch; do not start over.
+Fix the evidence line that parked the walk, and four small things seen in the screenshots.
+
+1. Evidence gate: the readme line of `designsystem-forms.png` ends with `covers FormsSample, DesignSystemPage, DesignSystemParts`. The gate ignores the whole clause when it names a file that is not one of the changed UI files. End the line with `covers FormsSample` only. Check the other covers clauses for the same mistake.
+2. `/Admin/AI`, "Answer scope": the description sits lower under the title than in the other cards of the page. Make the distance the same.
+3. `/Profile`: the first card is titled "Profile", then shows "Profile picture", then "Profile" again. The picture has its own buttons and is not part of the form that Save saves, so by the card rule it is a section of its own. Give it its own card, titled "Profile picture", and let the form's card start with its "Profile" part, without the repeated title. Keep the `data-qa` attributes and the loading state.
+4. Forms sample on `/DesignSystem/forms`: the introduction touches the "Profile" heading under it; add the normal space between them. Its text still names `--twe-space-12` for the gap between form parts, but the component now uses `--twe-space-6` on each side of the divider. Say what the component does.
+5. New role, Role detail and the form on `/Feedback` changed their look through the shared component but have no screenshot. Add one light desktop screenshot of each.
+
+Take new screenshots of the pages changed by 2, 3 and 4, look at them, run the tests of those
+pages again, and commit.
+
 ## Session
 
 2026-12-30 · Task 720 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T02:59:28Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T03:00:16Z
 - Evidence gate: parked at the evidence gate: 1 of 15 changed UI files are not covered yet: missing source/container-apps/web/projects/web-spa/features/design-system/samples/FormsSample.razor (evidence/forms-sample.png)
+
+- Resumed on 2026-12-30 from the pushed branch. Corrected the FormsSample coverage clause and checked all other names against the changed UI files.
 
 ### Page inventory and later build check
 
@@ -77,7 +93,7 @@ A future Razor check could follow child fragments through EditForm, FormPrefillS
 
 ## Results
 
-AI, Authentication, Footer links, Profile and Setup now use shared cards. FormSection draws a divider only before another form part or its actions, with 24px on each side. Each Answer scope editor keeps its own save row. Todo Item uses the single card already provided by FormContainer. The Blazor skill, component guidance and two-part Forms sample show the same rule.
+AI, Authentication, Footer links, Profile and Setup now use shared cards. FormSection draws a divider only before another form part or its actions, with 24px on each side. Each Answer scope editor keeps its own save row. Todo Item uses the single card already provided by FormContainer. Profile picture has its own loading card. Answer scope uses the same title spacing as the other AI cards. The Blazor skill, component guidance and two-part Forms sample show the same rule.
 
 ### How to validate
 
@@ -86,6 +102,8 @@ Smoke — Run `Postgres__UseDataVolume=false DcpPublisher__RandomizePorts=true .
 Expect — Each section has one card. A divider separates adjacent parts and precedes the buttons with 24px of space on each side. A final group without actions has no trailing divider. The buttons stay inside their card when wrapping. Todo Item retains one 24px gap without a divider.
 
 Playwright CLI used a virtual passkey and an ephemeral PostgreSQL database. I added Developer to that local account in the test database. I inspected all 28 captures and checked card nesting and action bounds in the DOM. No nested shared card or overflowing action row appeared. New Role, Administrator Role detail and Feedback each measured 24px below a 1px divider at both widths. Todo Item measured 24px with no border.
+
+On resume, check that Profile picture and Profile have separate cards and that only one heading names each. I inspected the 12 refreshed light, dark, desktop and 390px captures and three new light desktop captures below. Playwright measured 8px between every AI title and description, 24px from the Forms introduction to Profile and 24px after each action divider. No nested cards or right-edge overflows appeared. The temporary Chromium session accepted the local development certificate.
 
 #### Evidence
 
@@ -96,6 +114,9 @@ Playwright CLI used a virtual passkey and an ephemeral PostgreSQL database. I ad
 - `/Profile` [light](evidence/profile.png), [dark](evidence/profile-dark.png), [light 390px](evidence/profile-390.png), [dark 390px](evidence/profile-dark-390.png)
 - `/DesignSystem/forms` [light](evidence/designsystem-forms.png), [dark](evidence/designsystem-forms-dark.png), [light 390px](evidence/designsystem-forms-390.png), [dark 390px](evidence/designsystem-forms-dark-390.png)
 - `/todoitems/11111111-1111-1111-1111-111111111111` [light](evidence/todoitems-11111111-1111-1111-1111-111111111111.png), [dark](evidence/todoitems-11111111-1111-1111-1111-111111111111-dark.png), [light 390px](evidence/todoitems-11111111-1111-1111-1111-111111111111-390.png), [dark 390px](evidence/todoitems-11111111-1111-1111-1111-111111111111-dark-390.png)
+- `/Admin/Roles/New` [light desktop](evidence/admin-roles-new.png)
+- `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc` [light desktop](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc.png)
+- `/Feedback` [light desktop](evidence/feedback.png)
 
 [Evidence notes](evidence/readme.md)
 
@@ -117,3 +138,15 @@ Playwright CLI used a virtual passkey and an ephemeral PostgreSQL database. I ad
 - `./bin/dev check-version` passed for 2.0.0-beta.51.
 - `./bin/dev template-smoke` passed the default generated app, its build, standalone tests and Jaribu projects.
 - `ganda repo audit --fix` passed with 50 checks passed and zero failures. Warnings remained for build-settings, gitignore-scope, workflow-settings and written-paths (42 unmatched paths).
+
+
+#### Resume gates
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test` selected the following five project files in one call. All four groups passed. The AI partials share one class. None has the standalone runfile guard.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/ai-page-answer-scope-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/ai-page-assistant-draft-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/assistant-settings-placement-render-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` passed.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths with 45 unmatched paths).

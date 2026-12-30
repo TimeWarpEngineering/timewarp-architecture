@@ -9,9 +9,10 @@
   <p class="ds-subtitle">
     Forms use FormSection / FormField / FormGrid / FormActions from components/forms.
     Controls are full width by default (a field takes the whole row unless FormField.Span
-    pairs short fields). Spacing tokens: --twe-space-2 (8px label→control), --twe-space-6
-    (24px field row gap — Fluent 24px; Tailwind gap-y-8 is 32px, we pick 24), --twe-space-12
-    (48px between form parts), --twe-space-3 (12px action gap). No page-local margins.
+    pairs short fields).
+    Labels sit 8px above controls (--twe-space-2). FormSection uses --twe-space-6 (24px)
+    between field rows and on each side of the divider between parts or before the buttons.
+    FormActions spaces buttons 12px apart (--twe-space-3).
     An agent-filled field shows the Info badge labeled Agent.
   </p>
   <FormSection Title="Profile" Description="Identity shown on the account.">

@@ -709,7 +709,7 @@
     }
     else
     {
-      <Card Title="Answer scope"
+      <Card
             data-qa="AnswerScopeSettings"
             data-scope-version="@ScopeModeCommand.Version"
             data-scope-mode="@ScopeModeCommand.AssistantScopeMode">
@@ -717,7 +717,7 @@
           <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeModeActionSet.Action" Model="ScopeModeCommand" Noun="answer scope">
             <EditForm Model="ScopeModeCommand" OnValidSubmit="SaveScopeModeAsync" FormName="AssistantScopeModeForm" novalidate>
               <FluentValidator Validator="@ScopeModeValidator" />
-              <FormSection Description="@AnswerScopeDescription">
+              <FormSection Title="Answer scope" Description="@AnswerScopeDescription">
                 <FormGrid>
                   <FormField Label="Scope" Field="@nameof(IAssistantScopeModeDetails.AssistantScopeMode)">
                     <FluentSelect TOption="AssistantScopeMode" TValue="AssistantScopeMode"
