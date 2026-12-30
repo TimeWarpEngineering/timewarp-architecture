@@ -315,7 +315,7 @@ Observability__SigNoz__Url=https://observability.example dev run
 
 ## Secrets and parameters
 
-For EntraProvisioning, RegistrationHomeTenantId, delegated approval and password recovery, see [Entra provisioning](references/entra-provisioning.md).
+For Microsoft 365 setup, address changes and directory sync, see [Microsoft 365 sign-in](references/entra-provisioning.md).
 
 Every value that differs per deployment is an `AddParameter`, never a literal in code; a
 non-secret default every machine shares (the app's identity) is committed in the AppHost

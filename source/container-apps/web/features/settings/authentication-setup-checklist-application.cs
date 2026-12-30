@@ -92,6 +92,16 @@ public static class AuthenticationSetupChecklist
   private static readonly Entry[] Catalog =
   [
     new(
+      "confirm-work-accounts",
+      "Only home accounts can sign in until you verify that the Microsoft registration accepts other organizations, confirm and save.",
+      AuthenticationPagePath,
+      "confirm-work-accounts",
+      Dismissable: false,
+      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired
+        && authenticationWiring.TenantRegistration is { } client
+        && !string.Equals(client, siteSettings.ConfirmedWorkAccountClient, StringComparison.OrdinalIgnoreCase)
+        && EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId)),
+    new(
       PasskeyHostNotAllowedId,
       "This site was reached at a host that is not set up for passkeys, so nobody can sign in with a passkey there.",
       AuthenticationPagePath,

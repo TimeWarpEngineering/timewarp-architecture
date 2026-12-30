@@ -94,15 +94,15 @@ required
 
 ## Checklist
 
-- [ ] Deployed mode, plan without `--yes`, apply, rerun, change of address, and check command
-- [ ] Tests for each refusal, for an interrupted run, and that no output or argument holds the secret
-- [ ] The page with status and copied instructions; the text tested for first setup, change of
+- [x] Deployed mode, plan without `--yes`, apply, rerun, change of address, and check command
+- [x] Tests for each refusal, for an interrupted run, and that no output or argument holds the secret
+- [x] The page with status and copied instructions; the text tested for first setup, change of
       address and repair
-- [ ] Missing confirmation shown on the three pages
-- [ ] Browser guide removed, with its settings, endpoints, tests and documents
-- [ ] A leftover journal does not stop or change an app
-- [ ] Follow-up tasks 669, 673, 675 and 677 settled
-- [ ] Screenshots of the page: not configured, working, and something missing, light and dark
+- [x] Missing confirmation shown on the three pages
+- [x] Browser guide removed, with its settings, endpoints, tests and documents
+- [x] A leftover journal does not stop or change an app
+- [x] Follow-up tasks 669, 673, 675 and 677 settled
+- [x] Screenshots of the page: not configured, working, and something missing, light and dark
 
 ## Out of scope
 

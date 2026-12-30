@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Features.Admin.SiteSettings;
 
-[Page("/admin/microsoft-365", "/admin/entra-provisioning", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Manage Microsoft 365 sign-in.")]
+[Page("/admin/microsoft-365", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Manage Microsoft 365 sign-in.")]
 [Nav(NavGroup.Admin, Order = 8)]
 [Authorize(Policy = PermissionIds.SettingsWrite)]
 partial class MicrosoftSetupPage;

@@ -89,7 +89,7 @@ internal class AuthenticationPage_Given_Wasm
       FullPage = true,
     });
 
-    await OpenGuideAsync(page);
+    await OpenMicrosoftAsync(page);
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Setup");
     await offeredByDefaultLocator.Locator("a").ClickAsync();
     await page.WaitForURLAsync("**/Admin/Authentication#setup-offer-microsoft-365", new PageWaitForURLOptions { Timeout = 30_000 });
@@ -106,7 +106,7 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=SetupChecklist]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-setup-item]")).ToHaveCountAsync(0);
     await page.EvaluateAsync("() => window.sameDocument = true");
-    await OpenGuideAsync(page);
+    await OpenMicrosoftAsync(page);
     await AssertShellAsync(page);
     await page.Locator(".twe-nav-column a[href='/admin/directory-sync']").ClickAsync();
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("No runs yet");
@@ -126,7 +126,7 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(page.Locator(".twe-page__body article em")).ToHaveCountAsync(0);
     await page.UnrouteAsync("**/api/admin/directory-sync/preview");
     await page.Locator(".twe-nav-column a[href='/admin/microsoft-365']").ClickAsync();
-    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Copy instructions for your agent");
     await AssertShellAsync(page);
     await page.Locator(".twe-nav-column a[href='/Admin/Authentication']").ClickAsync();
     await page.Locator("[data-qa=OpenDirectorySync]").ClickAsync();
@@ -154,16 +154,16 @@ internal class AuthenticationPage_Given_Wasm
     (await page.EvaluateAsync<bool>("() => window.sameDocument === true")).ShouldBeTrue();
   }
 
-  private static async Task OpenGuideAsync(IPage page)
+  private static async Task OpenMicrosoftAsync(IPage page)
   {
     await page.Locator("[data-qa=OpenEntraGuide]").ClickAsync();
-    await page.WaitForURLAsync("**/admin/entra-provisioning?guide=start");
-    await Assertions.Expect(page.Locator(".twe-nav-column a[href='/admin/entra-provisioning?guide=start']")).ToHaveAttributeAsync("aria-current", "page");
-    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Provisioning client missing or disabled");
+    await page.WaitForURLAsync("**/admin/microsoft-365");
+    await Assertions.Expect(page.Locator(".twe-nav-column a[href='/admin/microsoft-365']")).ToHaveAttributeAsync("aria-current", "page");
+    await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync("Copy instructions for your agent");
     await Assertions.Expect(page.Locator(".twe-page__body")).ToContainTextAsync(HomeTenantId);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-entra-provisioning.png"),
+      Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-microsoft-365.png"),
       FullPage = true,
     });
   }

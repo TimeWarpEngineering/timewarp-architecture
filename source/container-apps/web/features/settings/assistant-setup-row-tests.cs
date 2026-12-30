@@ -47,6 +47,36 @@ namespace TimeWarp.Architecture.Features.Settings
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AssistantSetupRowGiven>();
 
+    public static async Task MicrosoftInstructionsShouldUseOnlyTrustedOriginsAndRequireApproval()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await StoreWith(SiteSettings.Create());
+      EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientSecret = "private-test-value" };
+      using Microsoft.Extensions.Configuration.ConfigurationManager configurationManager = new();
+      async Task<string> Instructions()
+      {
+        OneOf<GetSiteSettings.Response, SharedProblemDetails> result =
+          await new TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler(
+            inMemorySiteSettingsStore, Options.Create(entraAuthenticationOptions), new PasskeyHostSightings(),
+            FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget, configurationManager)
+            .Handle(new GetSiteSettings.Query(), default);
+        string prompt = result.AsT0.MicrosoftInstructions;
+        prompt.ShouldNotContain("private-test-value");
+        prompt.ShouldContain("Wait for my explicit yes");
+        prompt.ShouldContain("dev deploy --target aca-neon --yes");
+        prompt.ShouldContain("dev entra status --target aca-neon");
+        return prompt;
+      }
+
+      (await Instructions()).ShouldContain("First setup");
+      (await Instructions()).ShouldContain("Ask me for the public HTTPS origin");
+      entraAuthenticationOptions.ClientId = Guid.NewGuid().ToString();
+      entraAuthenticationOptions.PublicOrigin = "https://old.example";
+      (await Instructions()).ShouldContain("Repair");
+      configurationManager["SiteMetadata:BaseUrl"] = "https://new.example";
+      (await Instructions()).ShouldContain("Change of address");
+      (await Instructions()).ShouldContain("--public-origin https://new.example");
+    }
+
     public static async Task NoChatTargetShowsADismissableRowThatLinksToAdminAi()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await StoreWith(SiteSettings.Create(passkeyAudience: PasskeyAudience.ExistingAccounts));

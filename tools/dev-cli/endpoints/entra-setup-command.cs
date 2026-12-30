@@ -35,6 +35,18 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
   [Option("dry-run", Description = "Print az and user-secrets invocations without running them")]
   public bool DryRun { get; set; }
 
+  [Option("target", Description = "ACA deployment target (aca-neon)")]
+  public string? Target { get; set; }
+
+  [Option("audience", Description = "home or any organization")]
+  public string? Audience { get; set; }
+
+  [Option("sync", Description = "Request directory sync permission")]
+  public bool Sync { get; set; }
+
+  [Option("yes", Description = "Apply the deployed plan")]
+  public bool Yes { get; set; }
+
   internal sealed class Handler : IRequestHandler<EntraSetupCommand, Unit>
   {
     private readonly ITerminal Terminal;
@@ -47,6 +59,12 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
     public async ValueTask<Unit> Handle(EntraSetupCommand command, CancellationToken ct)
     {
       if (!AppFeatures.Require(Terminal, "dev entra setup", AppFeatures.WebAppFeature)) return Unit.Value;
+      if (command.Target is not null)
+      {
+        await DeployedEntraRunner.RunAsync(Terminal, command.Target, command.Tenant,
+          command.PublicOrigin, command.Name, command.Audience, command.Sync, command.Yes && !command.DryRun, false, ct).ConfigureAwait(false);
+        return Unit.Value;
+      }
 
       EntraSetupOptions entraSetupOptions = new(
         command.Name,

@@ -9,7 +9,7 @@
   know the catalog and does not switch on the id. Each sentence is a SetupChecklistPoint built
   from the item's PagePath and Anchor, so a row can point at any admin page. "This is intended"
   renders only when the item is Dismissable and dispatches MarkAuthenticationSetupIntended; a row
-  that is not dismissable stays until its condition clears. The Microsoft 365 guide link always
+  that is not dismissable stays until its condition clears. The Microsoft 365 link always
   appears above the checklist, even before the first fetch. The checklist stays hidden until
   settings arrive. An empty checklist shows "Nothing is waiting." with no row buttons. The page
   does not repeat the settings editors, does not redirect, and is not a wizard. The fetch matches AuthenticationPage:
@@ -50,7 +50,7 @@
 
 <TimeWarpPage Title="Setup">
   <div class="twe-stack">
-    <Card><EntraProvisioningLink /></Card>
+    <Card><RouteLink Route="/admin/microsoft-365" data-qa="OpenEntraGuide">Set up or upgrade Microsoft 365 sign-in</RouteLink></Card>
     @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
     {
       <Card data-qa="SetupChecklist" aria-label="Setup checklist">
