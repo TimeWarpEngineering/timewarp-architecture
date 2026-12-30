@@ -111,7 +111,7 @@ internal sealed partial class DirectoryEndpoints(IHttpContextAccessor httpContex
       new Uri(consent), view.Notice, view.Revision, view.Rows?.Select(Project).ToArray(), history.ToArray(),
       entraAuthenticationOptions.HomeTenantId is { } home
         ? EntraOrganization.Describe(home, await serviceProvider.GetRequiredService<ISiteSettingsStore>().GetAsync(cancellationToken), entraAuthenticationOptions)
-        : null);
+        : null, view.PermissionMissing);
   }
 
   [LoggerMessage(Level = LogLevel.Warning, Message = "Directory history administrator lookup failed with {FailureType}")]

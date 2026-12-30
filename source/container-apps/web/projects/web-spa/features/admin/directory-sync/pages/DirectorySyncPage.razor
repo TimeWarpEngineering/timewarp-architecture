@@ -50,6 +50,9 @@
           @if (data.Notice is not null)
           {
             <p role="status">@data.Notice</p>
+          }
+          @if (data.PermissionMissing)
+          {
             <RouteLink Route="/admin/microsoft-365">Set up Microsoft 365 sign-in and directory sync permissions</RouteLink>
           }
         </div>

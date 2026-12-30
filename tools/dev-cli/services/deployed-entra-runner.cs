@@ -1,5 +1,5 @@
 #region Purpose
-// Keep captured CLI commandOutput private, including on failed credential or user-secrets commands.
+// Report Azure errors while keeping credential reset and user-secrets output private.
 #endregion
 
 namespace DevCli.Services;
@@ -7,7 +7,7 @@ namespace DevCli.Services;
 internal static class DeployedEntraRunner
 {
   internal static async Task RunAsync(ITerminal terminal, string target, string? tenant, string? origin,
-    string? name, string? audience, bool sync, bool apply, bool status, CancellationToken cancellationToken)
+    string? name, string? audience, bool sync, bool apply, bool status, CancellationToken cancellationToken, bool newSecret = false)
   {
     if (!EntraCli.TryFindRepoRoot(terminal, out string root))
     {
@@ -22,7 +22,7 @@ internal static class DeployedEntraRunner
       if (!commandOutput.Success)
       {
         throw new InvalidOperationException(executable == "az"
-          ? $"Azure CLI failed during {arguments[0]}. Run az login with an authorized account and retry."
+          ? DeployedEntra.AzureError(arguments, commandOutput.Stderr)
           : "Check AppHost access with dotnet user-secrets list --project " + AspireRun.AppHostProject);
       }
 
@@ -32,7 +32,7 @@ internal static class DeployedEntraRunner
     try
     {
       DeployedEntra deployedEntra = new(CaptureAsync, line => terminal.WriteLine(line));
-      await deployedEntra.ExecuteAsync(target, tenant, origin, name, audience, sync, apply, status, EntraCli.AzIsOnPath()).ConfigureAwait(false);
+      await deployedEntra.ExecuteAsync(target, tenant, origin, name, audience, sync, apply, status, EntraCli.AzIsOnPath(), newSecret).ConfigureAwait(false);
     }
     catch (InvalidOperationException invalidOperationException)
     {

@@ -69,13 +69,60 @@ namespace TimeWarp.Architecture.Features.Settings
       }
 
       (await Instructions()).ShouldContain("First setup");
+      (await Instructions()).ShouldContain("Ask me whether to accept");
       (await Instructions()).ShouldContain("Ask me for the public HTTPS origin");
       entraAuthenticationOptions.ClientId = Guid.NewGuid().ToString();
       entraAuthenticationOptions.PublicOrigin = "https://old.example";
       (await Instructions()).ShouldContain("Repair");
+      (await Instructions()).ShouldNotContain("--audience");
       configurationManager["SiteMetadata:BaseUrl"] = "https://new.example";
       (await Instructions()).ShouldContain("Change of address");
+      (await Instructions()).ShouldNotContain("--audience");
       (await Instructions()).ShouldContain("--public-origin https://new.example");
+    }
+
+    private sealed class DevelopmentHostEnvironment : Microsoft.Extensions.Hosting.IHostEnvironment
+    {
+      public string EnvironmentName { get; set; } = "Development";
+      public string ApplicationName { get; set; } = "tests";
+      public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+      public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    public static async Task DevelopmentUsesAutomaticCallbacksOrTheConfiguredAddress()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await StoreWith(SiteSettings.Create());
+      foreach (string origin in new[] { "", "https://localhost:63610", "https://named.example" })
+      {
+        EntraAuthenticationOptions entraAuthenticationOptions = new()
+        {
+          ClientId = Guid.NewGuid().ToString(), TenantId = Guid.NewGuid().ToString(), ClientSecret = "fixture", PublicOrigin = origin
+        };
+        OneOf<GetSiteSettings.Response, SharedProblemDetails> result =
+          await new TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler(
+            inMemorySiteSettingsStore, Options.Create(entraAuthenticationOptions), new PasskeyHostSightings(),
+            FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget, hostEnvironment: new DevelopmentHostEnvironment())
+            .Handle(new GetSiteSettings.Query(), default);
+        result.AsT0.MicrosoftStatus.ShouldBe("Configured for sign-in");
+        result.AsT0.SignInOrigin.ShouldBe(origin.Length == 0 ? "Localhost (automatic)" : origin);
+        string[] commands = result.AsT0.MicrosoftInstructions.Split('\n').Where(line => line.StartsWith("dev entra setup", StringComparison.Ordinal)).ToArray();
+        commands.Length.ShouldBe(2);
+        foreach (string command in commands)
+        {
+          if (origin.Length == 0) command.ShouldNotContain("--public-origin");
+          else command.ShouldContain("--public-origin " + origin);
+        }
+      }
+    }
+
+    public static Task UnconfirmedRegistrationShouldNeverAdvertiseAnyOrganization()
+    {
+      var siteSettings = SiteSettings.Create(entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any);
+      AuthenticationWiring authenticationWiring = new(true, Guid.NewGuid()) { TenantRegistration = "client" };
+      string[] ids = AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ToArray();
+      ids.ShouldContain("confirm-work-accounts");
+      ids.ShouldNotContain("any-microsoft-365-tenant");
+      return Task.CompletedTask;
     }
 
     public static Task MicrosoftInstructionsFollowTheRunningHost()
@@ -83,7 +130,7 @@ namespace TimeWarp.Architecture.Features.Settings
       var home = Guid.NewGuid();
       AuthenticationWiring authenticationWiring = new(true, home);
       string Prompt(bool local, string? target) =>
-        MicrosoftSetupInstructions.Create(authenticationWiring, "https://local.example", "https://local.example", false, local, target);
+        MicrosoftSetupInstructions.Create(authenticationWiring, "https://local.example", "https://local.example", local, target);
       string local = Prompt(true, "aca");
       local.ShouldContain($"dev entra setup --public-origin https://local.example --tenant {home:D} --dry-run");
       local.ShouldContain("Restart the local app");

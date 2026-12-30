@@ -89,6 +89,12 @@ public static class AuthenticationSetupChecklist
 
   public const string AssistantSettingsAnchor = "setup-assistant-enabled";
 
+  private static bool NeedsConfirmation(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
+    authenticationWiring.Microsoft365Wired
+      && authenticationWiring.TenantRegistration is { } client
+      && !string.Equals(client, siteSettings.ConfirmedWorkAccountClient, StringComparison.OrdinalIgnoreCase)
+      && EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId);
+
   private static readonly Entry[] Catalog =
   [
     new(
@@ -97,10 +103,7 @@ public static class AuthenticationSetupChecklist
       AuthenticationPagePath,
       "confirm-work-accounts",
       Dismissable: false,
-      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired
-        && authenticationWiring.TenantRegistration is { } client
-        && !string.Equals(client, siteSettings.ConfirmedWorkAccountClient, StringComparison.OrdinalIgnoreCase)
-        && EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId)),
+      NeedsConfirmation),
     new(
       PasskeyHostNotAllowedId,
       "This site was reached at a host that is not set up for passkeys, so nobody can sign in with a passkey there.",
@@ -150,7 +153,8 @@ public static class AuthenticationSetupChecklist
       AuthenticationPagePath,
       "setup-tenant-mode",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).AnyOrganization),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).AnyOrganization
+        && !NeedsConfirmation(siteSettings, authenticationWiring)),
     new(
       "administrators-only-no-alternative",
       "Only administrators can sign in until you allow other people to use passkeys or accept a Microsoft 365 organization.",

@@ -89,9 +89,9 @@ public sealed class GetSiteSettings
       return ToResponse(siteSettings, Options.Value, authenticationWiring);
     }
 
-    private static string? PublicOrigin(string? value) =>
-      Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == "https" && !uri.IsLoopback
-      && uri.UserInfo.Length == 0 && uri.HostNameType == UriHostNameType.Dns
+    private string? PublicOrigin(string? value) =>
+      Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == "https" && uri.UserInfo.Length == 0
+      && (uri.IsLoopback ? Development : uri.HostNameType == UriHostNameType.Dns)
         ? uri.GetLeftPart(UriPartial.Authority) : null;
 
     private Response ToResponse(
@@ -106,7 +106,6 @@ public sealed class GetSiteSettings
       string? domain = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantDomain) ? null : configuredEntraAuthenticationOptions.TenantDomain.Trim();
       string? origin = PublicOrigin(configuredEntraAuthenticationOptions.PublicOrigin);
       string? site = PublicOrigin(SiteOrigin) ?? origin;
-      bool external = EntraTenantIds.NeedsWorkAccounts(siteSettings.EntraTenantAcceptanceMode, siteSettings.EntraAcceptedTenants, authenticationWiring.HomeTenantId);
       return new(
         entraSignInEnabled: siteSettings.EntraSignInEnabled,
         entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
@@ -128,12 +127,12 @@ public sealed class GetSiteSettings
         assistantEnabled: siteSettings.AssistantEnabled,
         footerLinks: [.. siteSettings.FooterLinks])
       {
-        SignInOrigin = origin,
-        MicrosoftInstructions = MicrosoftSetupInstructions.Create(authenticationWiring, site, origin, external, Development, PublishTarget),
+        SignInOrigin = origin ?? (Development ? "Localhost (automatic)" : null),
+        MicrosoftInstructions = MicrosoftSetupInstructions.Create(authenticationWiring, site, origin, Development, PublishTarget),
         MicrosoftStatus = !authenticationWiring.Microsoft365Wired ? "Not configured" :
           !siteSettings.EntraSignInEnabled ? "Sign-in disabled in Authentication" :
           !configuredEntraAuthenticationOptions.DirectorySyncConfigured ? "Missing home organization or client secret" :
-          origin is null ? "Missing public sign-in address" : site != origin ? "Sign-in address has changed" : "Configured for sign-in",
+          origin is null && !Development ? "Missing public sign-in address" : site != origin ? "Sign-in address has changed" : "Configured for sign-in",
         RegistrationClient = configuredEntraAuthenticationOptions.ClientId,
         RegistrationConfirmed = configuredEntraAuthenticationOptions.RegistrationConfirmed(siteSettings)
       };

@@ -18,5 +18,5 @@ public static class MicrosoftAdministration
     string[] Updated, string[] Locked, string[] Unlocked, int Skipped, int Refused);
 
   public sealed record DirectoryData(string Token, Uri ConsentUri, string? Notice, string? Revision,
-    Row[]? Rows, Run[] History, EntraAcceptedTenant? HomeEntraAcceptedTenant = null);
+    Row[]? Rows, Run[] History, EntraAcceptedTenant? HomeEntraAcceptedTenant = null, bool PermissionMissing = false);
 }

@@ -2,7 +2,7 @@
 
 Open **Admin → Microsoft 365 sign-in** and copy the instructions. The site uses
 the configured HTTPS `SiteMetadata:BaseUrl` for a move, then
-`Authentication:Entra:PublicOrigin`. Supply the public origin if neither is set.
+`Authentication:Entra:PublicOrigin`. For deployed sites, supply the public origin if neither is set.
 Keep a local administrator passkey available.
 
 ## Local development
@@ -10,7 +10,7 @@ Keep a local administrator passkey available.
 Run `dev entra setup --public-origin https://app.example --tenant <guid> --dry-run`
 with the local HTTPS name. Show the plan and wait for approval, then repeat
 without `--dry-run`. Restart with `dev run` and check `dev entra status`.
-Local setup uses Web.Server secrets and includes localhost callbacks.
+For direct localhost, omit `--public-origin`. Local setup uses Web.Server secrets and includes localhost callbacks.
 
 ## Azure Container Apps
 
@@ -34,11 +34,15 @@ dev deploy --target aca-neon --yes
 dev entra status --target aca-neon
 ```
 
-Use a unique `--name` for a second site. The registration name stays stable
+For repair or a move, omit `--audience` to preserve the registration's audience.
+One AppHost user secrets store holds one site. Applying a second site with a
+unique `--name` replaces all four parameters. Use separate stores to keep both. The registration name stays stable
 when the address changes. Rerun with the new origin to keep old callbacks.
 AppHost user secrets hold the four `Parameters:entra-*` settings and credential
 metadata. Check for deployment environment overrides. Status checks the secret
-reference, never the secret value. Use the printed expiry to plan renewal.
+reference, never the secret value. Before expiry, add `--new-secret` to both
+setup commands to append a credential. Deploy and verify sign-in before an
+administrator retires the previous credential.
 Setup reuses a manually configured client ID and secret. Check the listed
 credential names and expiry dates before retiring any old credentials.
 

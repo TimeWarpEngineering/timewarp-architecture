@@ -23,7 +23,7 @@ internal sealed partial class DirectorySync(DirectoryStore directoryStore, Direc
   }
 
   internal sealed record View(DirectorySnapshot DirectorySnapshot, List<DirectoryRow>? Rows = null,
-    string? Notice = null, string? Revision = null);
+    string? Notice = null, string? Revision = null, bool PermissionMissing = false);
 
   internal async Task<View> ExecuteAsync(PrincipalId actorPrincipalId, string action, string? revision,
     HashSet<Guid> selected, CancellationToken cancellationToken)
@@ -50,14 +50,15 @@ internal sealed partial class DirectorySync(DirectoryStore directoryStore, Direc
         FormatException or KeyNotFoundException or OperationCanceledException)
     {
       LogFailure(logger, exception);
-      return new(initialDirectorySnapshot, Notice: exception switch
+      if (exception is HttpRequestException { StatusCode: HttpStatusCode.Forbidden })
       {
-        HttpRequestException { StatusCode: HttpStatusCode.Forbidden } =>
-          "Graph permission is missing. Ask a tenant administrator to grant consent for User.Read.All (Application).",
-        HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } =>
-          "Microsoft refused the app credential. Check the app registration and replace the sign-in secret if it expired.",
-        _ => "Microsoft did not return the complete directory. Try Read people again later."
-      });
+        return new(initialDirectorySnapshot, PermissionMissing: true,
+          Notice: "Graph permission is missing. Ask a tenant administrator to grant consent for User.Read.All (Application).");
+      }
+
+      return new(initialDirectorySnapshot, Notice: exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized }
+        ? "Microsoft refused the app credential. Check the app registration and replace the sign-in secret if it expired."
+        : "Microsoft did not return the complete directory. Try Read people again later.");
     }
 
     if (preview is null)

@@ -7,11 +7,13 @@ namespace TimeWarp.Architecture.Features.Settings.Application;
 public static class MicrosoftSetupInstructions
 {
   public static string Create(AuthenticationWiring authenticationWiring, string? site, string? origin,
-    bool external, bool development, string? target)
+    bool development, string? target)
   {
     ArgumentNullException.ThrowIfNull(authenticationWiring);
     string scenario = !authenticationWiring.Microsoft365Wired ? "First setup" : site != origin ? "Change of address" : "Repair";
-    string address = site is null ? "Ask me for the public HTTPS origin and replace <public-origin> below." : $"Use {site}.";
+    string address = site is null && development
+      ? "Use the default localhost callbacks. If the app has its own HTTPS name, ask me for it and add --public-origin with that address to both commands."
+      : site is null ? "Ask me for the public HTTPS origin and replace <public-origin> below." : $"Use {site}.";
     string introduction = $"{scenario} for Microsoft 365 sign-in. {address}";
     target = target?.Trim().ToLowerInvariant();
     if (!development && target is not ("aca" or "aca-neon"))
@@ -23,8 +25,10 @@ public static class MicrosoftSetupInstructions
 
     string tenant = authenticationWiring.HomeTenantId is { } home ? $" --tenant {home:D}" : "";
     string destination = development ? "" : $" --target {target}";
-    string audience = development ? "" : $" --audience {(external ? "any" : "home")}";
-    string setup = $"dev entra setup{destination} --public-origin {site ?? "<public-origin>"}{tenant}{audience}";
+    string addressOption = development && site is null ? "" : $" --public-origin {site ?? "<public-origin>"}";
+    if (!development && !authenticationWiring.Microsoft365Wired)
+      introduction += "\nAsk me whether to accept only the home organization or any organization. Add --audience home or --audience any to both setup commands accordingly.";
+    string setup = $"dev entra setup{destination}{addressOption}{tenant}";
     return $"""
       {introduction}
       Ask me to run az login for the home organization.

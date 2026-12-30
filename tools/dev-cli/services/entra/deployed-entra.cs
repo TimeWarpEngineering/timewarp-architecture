@@ -17,11 +17,32 @@ internal sealed class DeployedEntra(
   internal const string Graph = "00000003-0000-0000-c000-000000000000";
   internal const string ReadUsers = "df021288-bdef-4463-88db-98f22de89214";
   private const string CredentialName = "EntraSetup:Credential";
+  private const string PendingClient = "EntraSetup:PendingClient";
+  private const string PendingName = "EntraSetup:PendingCredential";
   internal const string MissingAz = "Install Azure CLI (winget install Microsoft.AzureCLI or sudo apt install azure-cli), then run az login.";
   private const string Prefix = "Parameters:entra-";
   private const string Key = "EntraSetup:KeyId";
   private const string Single = "AzureADMyOrg";
   private const string Multiple = "AzureADMultipleOrgs";
+
+  internal static string? ModeError(string? target, bool redirect, string? audience, bool yes) =>
+    target is not null && redirect ? "Remove --redirect-uri for deployed setup. Use --public-origin instead." :
+    target is null && audience is not null ? "Remove --audience or supply --target aca or aca-neon." :
+    target is null && yes ? "Remove --yes for local setup. Use --dry-run to preview." : null;
+
+  internal static string AzureError(string[] arguments, string error)
+  {
+    if (arguments is ["ad", "app", "credential", "reset", ..])
+      return "Credential creation failed. Check app ownership and retry dev entra setup.";
+    string action = arguments switch
+    {
+      ["ad", "app", "show", ..] => "Check the stored registration. If missing, run dev entra setup with --name <dedicated-site-name>.",
+      ["account", ..] => "Run az login with an authorized account and retry.",
+      ["containerapp", ..] => "Check Azure__ResourceGroup and Azure__SubscriptionId with az containerapp list.",
+      _ => "Check permissions and retry dev entra setup."
+    };
+    return $"Azure CLI failed during {arguments[0]}. {error.Trim()} {action}";
+  }
 
   private async Task<JsonNode> AzAsync(params string[] arguments)
   {
@@ -30,7 +51,7 @@ internal sealed class DeployedEntra(
   }
 
   internal async Task ExecuteAsync(string target, string? tenant, string? origin, string? name,
-    string? audience, bool sync, bool apply, bool status, bool azAvailable = true)
+    string? audience, bool sync, bool apply, bool status, bool azAvailable = true, bool newSecret = false)
   {
     if (target is not ("aca" or "aca-neon"))
       throw new InvalidOperationException("Only --target aca and --target aca-neon deploy the supported web-server container app.");
@@ -40,7 +61,13 @@ internal sealed class DeployedEntra(
       await run("dotnet", ["user-secrets", "list", .. project], null));
     string? Stored(string field) => settings.GetValueOrDefault(Prefix + field);
     string? saved = Stored("client-id");
-    if (status) origin = Stored("public-origin");
+    if (status)
+    {
+      origin = Stored("public-origin");
+      if (string.IsNullOrWhiteSpace(saved) || string.IsNullOrWhiteSpace(origin))
+        throw new InvalidOperationException($"No complete AppHost setup stored. Run dev entra setup --target {target} --public-origin https://site.example");
+    }
+
     if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) || uri.Scheme != "https" || uri.IsLoopback ||
         uri.GetLeftPart(UriPartial.Authority) != origin?.TrimEnd('/') || uri.UserInfo.Length != 0)
     {
@@ -49,7 +76,8 @@ internal sealed class DeployedEntra(
 
     origin = uri.GetLeftPart(UriPartial.Authority);
     string callback = origin + EntraSetup.CallbackPath;
-    string home = (await AzAsync("account", "show"))["tenantId"]?.ToString() ?? "";
+    JsonNode accountJsonNode = await AzAsync("account", "show");
+    string home = accountJsonNode["tenantId"]?.ToString() ?? "";
     tenant ??= Stored("tenant-id");
     if (!Guid.TryParse(home, out _) || (!string.IsNullOrEmpty(tenant) && !string.Equals(home, tenant, StringComparison.OrdinalIgnoreCase)))
     {
@@ -96,19 +124,22 @@ internal sealed class DeployedEntra(
     JsonNode? activeJsonNode = keys.FirstOrDefault(keyJsonNode => keyJsonNode["keyId"]?.ToString() == settings.GetValueOrDefault(Key));
     bool sameClient = id != null && string.Equals(saved, id, StringComparison.OrdinalIgnoreCase);
     bool manual = sameClient && credential is null && !settings.ContainsKey(Key) && !string.IsNullOrWhiteSpace(Stored("client-secret"));
-    bool mint = !manual && (!sameClient || string.IsNullOrWhiteSpace(Stored("client-secret")) ||
+    string? pending = id != null && id == settings.GetValueOrDefault(PendingClient)
+      ? settings.GetValueOrDefault(PendingName) : null;
+    JsonNode[] unfinished = string.IsNullOrWhiteSpace(pending) || pending == credential ? [] : Keys(appJsonNode, pending);
+    bool mint = newSecret || !manual && (!sameClient || string.IsNullOrWhiteSpace(Stored("client-secret")) ||
       !DateTimeOffset.TryParse(activeJsonNode?["endDateTime"]?.ToString(), CultureInfo.InvariantCulture, out DateTimeOffset end) ||
       end <= DateTimeOffset.UtcNow);
     bool add = !redirects.Contains(callback);
     print($"Tenant {home}. Registration {name} ({id ?? "create"}). Service principal {(principal ? "present" : "missing, create")}.");
     print($"Callback {(add ? "add" : "keep")} {callback}. Audience {current ?? "new"} -> {desired}.");
     print($"User.Read.All application: {(permission ? "present" : sync ? "add" : "absent")}.");
-    print(manual ? "Keep the manually stored client secret. Verify its expiry against the credentials below." :
-      $"Credential {credential ?? $"dev entra setup {target} (new)"}: " +
-      (mint ? $"replace named keys ({keys.Length}), issue for one year" : $"keep until {activeJsonNode!["endDateTime"]}"));
+    print(manual && !mint ? "Keep the manually stored client secret. Verify its expiry against the credentials below." :
+      mint ? $"Remove {unfinished.Length} unfinished credentials and append a new dev entra setup {target} credential for one year. Retire old credentials only after verifying the deploy." :
+      $"Credential {credential}: keep until {activeJsonNode!["endDateTime"]}");
     foreach (JsonNode? otherJsonNode in appJsonNode?["passwordCredentials"]?.AsArray() ?? [])
     {
-      if (otherJsonNode is null || otherJsonNode == activeJsonNode) continue;
+      if (otherJsonNode is null || (!mint && otherJsonNode == activeJsonNode)) continue;
       print($"Credential {otherJsonNode["displayName"] ?? "(unnamed)"} ({otherJsonNode["keyId"]}) expires {otherJsonNode["endDateTime"]}.");
     }
 
@@ -118,7 +149,7 @@ internal sealed class DeployedEntra(
       bool drift = add || !sameClient || !principal || mint || home != Stored("tenant-id") ||
         current != settings.GetValueOrDefault("EntraSetup:Audience") || (settings.GetValueOrDefault("EntraSetup:Sync") == "true" && !permission);
       print($"Stored client {saved}, audience {settings.GetValueOrDefault("EntraSetup:Audience")}, directory sync {settings.GetValueOrDefault("EntraSetup:Sync")}.");
-      if (await CheckSiteAsync(settings) || drift)
+      if (await CheckSiteAsync(settings, new AzureAccount(accountJsonNode["id"]?.ToString() ?? "", accountJsonNode["name"]?.ToString() ?? "")) || drift)
       {
         throw new InvalidOperationException($"Registration or deployment differs. Review dev entra setup --target {target} --public-origin {origin}");
       }
@@ -131,7 +162,7 @@ internal sealed class DeployedEntra(
     {
       if ((await AzAsync("rest", "--url", "https://graph.microsoft.com/v1.0/policies/authorizationPolicy"))
         ["defaultUserRolePermissions"]?["allowedToCreateApps"]?.GetValue<bool>() != true &&
-        !(await AzAsync("rest", "--url", "https://graph.microsoft.com/v1.0/me/transitiveMemberOf/microsoft.graph.directoryRole"))
+        !(await AzAsync("rest", "--url", "https://graph.microsoft.com/v1.0/me/transitiveMemberOf/microsoft.graph.directoryRole?$count=true", "--headers", "ConsistencyLevel=eventual"))
           ["value"]!.AsArray().Any(roleJsonNode => roleJsonNode?["displayName"]?.ToString() is "Application Developer" or "Application Administrator" or "Cloud Application Administrator" or "Global Administrator"))
       {
         throw new InvalidOperationException("Ask an Application Developer to run az login --tenant " + home + " and retry setup.");
@@ -160,15 +191,15 @@ internal sealed class DeployedEntra(
     };
     if (mint)
     {
-      if (credential is null)
-      {
-        credential = $"dev entra setup {target} {Guid.NewGuid():N}";
-        JsonObject pendingJsonObject = new() { [CredentialName] = credential };
-        await run("dotnet", ["user-secrets", "set", .. project], pendingJsonObject.ToJsonString());
-      }
-
-      foreach (JsonNode keyJsonNode in keys)
+      foreach (JsonNode keyJsonNode in unfinished)
         await AzAsync("ad", "app", "credential", "delete", "--id", id, "--key-id", keyJsonNode["keyId"]!.ToString());
+
+      credential = $"dev entra setup {target} {Guid.NewGuid():N}";
+      JsonObject pendingJsonObject = new() { [PendingClient] = id, [PendingName] = credential };
+      await run("dotnet", ["user-secrets", "set", .. project], pendingJsonObject.ToJsonString());
+      valuesJsonObject[PendingClient] = "";
+      valuesJsonObject[PendingName] = "";
+      valuesJsonObject[CredentialName] = credential;
       JsonNode resultJsonNode = await AzAsync("ad", "app", "credential", "reset", "--id", id, "--append", "--display-name", credential, "--years", "1");
       JsonNode issuedJsonNode = Keys(await AzAsync("ad", "app", "show", "--id", id), credential).Single();
       valuesJsonObject[Key] = issuedJsonNode["keyId"]!.ToString();
@@ -188,12 +219,15 @@ internal sealed class DeployedEntra(
   private static JsonNode[] Keys(JsonNode? appJsonNode, string credential) => appJsonNode?["passwordCredentials"]?.AsArray()
     .OfType<JsonNode>().Where(keyJsonNode => keyJsonNode["displayName"]?.ToString() == credential).ToArray() ?? [];
 
-  private async Task<bool> CheckSiteAsync(Dictionary<string, string> settings)
+  private async Task<bool> CheckSiteAsync(Dictionary<string, string> settings, AzureAccount azureAccount)
   {
+    AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(
+      Environment.GetEnvironmentVariable(AspireDeployAzure.AzureSubscriptionIdVariable),
+      settings.GetValueOrDefault(AspireDeployAzure.AzureSubscriptionIdConfigurationKey), azureAccount);
     string? group = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable) ?? settings.GetValueOrDefault(DeployAca.AzureResourceGroupConfigurationKey);
     if (string.IsNullOrWhiteSpace(group)) throw new InvalidOperationException("Set Azure__ResourceGroup and retry status.");
     JsonArray revisionsJsonArray = (await AzAsync("containerapp", "revision", "list", "--name", DeployOperate.WebServerResourceName,
-      "--resource-group", group, "--query", "[?properties.active].properties.template.containers[0].env")).AsArray();
+      "--subscription", azureSubscriptionChoice.SubscriptionId, "--resource-group", group, "--query", "[?properties.active].properties.template.containers[0].env")).AsArray();
     bool mismatch = revisionsJsonArray.Count == 0;
     if (mismatch) print("No active Web.Server revision found.");
     foreach (JsonNode? revisionJsonNode in revisionsJsonArray)

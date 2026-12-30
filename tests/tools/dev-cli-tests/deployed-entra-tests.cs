@@ -90,6 +90,9 @@ internal class Setup_Given_
       if (arguments[1] == "list" && executable == "dotnet") return Task.FromResult(store);
       if (arguments[0] == "containerapp")
       {
+        arguments.ShouldContain("--subscription");
+        arguments[Array.IndexOf(arguments, "--subscription") + 1].ShouldBe(
+          Environment.GetEnvironmentVariable("Azure__SubscriptionId") ?? "apphost-subscription");
         return Task.FromResult($$"""
           [[{"name":"Authentication__Entra__ClientId","value":"{{(drift ? "other" : "client")}}"},
             {"name":"Authentication__Entra__TenantId","value":"{{Home}}"},
@@ -110,10 +113,10 @@ internal class Setup_Given_
       if (executable == "dotnet")
       {
         input.ShouldNotBeNull();
-        if (input.Contains("EntraSetup:Credential", StringComparison.Ordinal))
+        if (!input.Contains("Parameters:entra-client-id", StringComparison.Ordinal))
         {
-          credential = JsonNode.Parse(input)!["EntraSetup:Credential"]!.ToString();
-          store = "EntraSetup:Credential = " + credential;
+          credential = JsonNode.Parse(input)!["EntraSetup:PendingCredential"]!.ToString();
+          store = $"EntraSetup:PendingClient = client\nEntraSetup:PendingCredential = {credential}";
           return Task.FromResult("");
         }
 
@@ -124,6 +127,7 @@ internal class Setup_Given_
           settings[pair.Key] = pair.Value!.ToString();
         }
 
+        settings["Azure:SubscriptionId"] = "apphost-subscription";
         settings["Azure:ResourceGroup"] = "fixture";
         store = string.Join('\n', settings.Select(pair => $"{pair.Key} = {pair.Value}"));
       }
@@ -185,6 +189,98 @@ internal class Setup_Given_
     string.Join('\n', log).ShouldContain("differs: PublicOrigin");
     string.Join('\n', log).ShouldNotContain(Password);
     string.Join('\n', log).ShouldNotContain("localhost");
+  }
+
+  public static async Task AuthorizedDirectoryRoleShouldAllowPlanning()
+  {
+    bool checkedRole = false;
+    Task<string> Capture(string _, string[] arguments, string? __)
+    {
+      if (arguments[0] == "user-secrets") return Task.FromResult("");
+      if (arguments[0] == "account") return Task.FromResult($$"""{"tenantId":"{{Home}}"}""");
+      if (arguments[0] == "ad") return Task.FromResult("[]");
+      if (arguments[2].EndsWith("authorizationPolicy", StringComparison.Ordinal))
+        return Task.FromResult("""{"defaultUserRolePermissions":{"allowedToCreateApps":false}}""");
+      arguments[2].ShouldEndWith("directoryRole?$count=true");
+      arguments.ShouldContain("--headers");
+      arguments.ShouldContain("ConsistencyLevel=eventual");
+      checkedRole = true;
+      return Task.FromResult("""{"value":[{"displayName":"Application Developer"}]}""");
+    }
+
+    DeployedEntra deployedEntra = new(Capture, _ => { });
+    await deployedEntra.ExecuteAsync("aca", Home, Origin, null, null, false, false, false);
+    checkedRole.ShouldBeTrue();
+  }
+
+  public static async Task RefusalsShouldExplainHowToRecoverWithoutExposingResetOutput()
+  {
+    DeployedEntra.ModeError(null, false, "home", false).ShouldNotBeNull().ShouldContain("--audience");
+    DeployedEntra.ModeError(null, false, null, true).ShouldNotBeNull().ShouldContain("--yes");
+    DeployedEntra.ModeError("aca", true, null, false).ShouldNotBeNull().ShouldContain("--redirect-uri");
+    DeployedEntra.AzureError(["ad", "app", "credential", "reset"], Password).ShouldNotContain(Password);
+    string store = "";
+    Task<string> Capture(string _, string[] arguments, string? __) => arguments[0] switch
+    {
+      "user-secrets" => Task.FromResult(store),
+      "account" => Task.FromResult($$"""{"tenantId":"{{Home}}"}"""),
+      _ => throw new InvalidOperationException(DeployedEntra.AzureError(arguments, "Registration missing"))
+    };
+    DeployedEntra deployedEntra = new(Capture, _ => { });
+    Task Status() => deployedEntra.ExecuteAsync("aca", null, null, null, null, false, false, true);
+    (await Should.ThrowAsync<InvalidOperationException>(Status)).Message.ShouldContain("dev entra setup --target aca");
+    store = $"Parameters:entra-client-id = {Home}\nParameters:entra-public-origin = {Origin}";
+    string message = (await Should.ThrowAsync<InvalidOperationException>(Status)).Message;
+    message.ShouldContain("Registration missing");
+    message.ShouldContain("--name");
+  }
+
+  public static async Task RenewalAndSwitchingSitesShouldKeepAllCommittedKeys()
+  {
+    Dictionary<string, string> settings = [];
+    Dictionary<string, JsonArray> keys = new() { ["A"] = [], ["B"] = [] };
+    List<string> log = [];
+    string site = "A";
+    Task<string> Capture(string executable, string[] arguments, string? input)
+    {
+      log.Add(string.Join(' ', arguments));
+      if (executable == "dotnet")
+      {
+        if (arguments[1] == "list") return Task.FromResult(string.Join('\n', settings.Select(pair => $"{pair.Key} = {pair.Value}")));
+        foreach (KeyValuePair<string, JsonNode?> pair in JsonNode.Parse(input!)!.AsObject())
+          settings[pair.Key] = pair.Value!.ToString();
+        return Task.FromResult("");
+      }
+
+      if (arguments[0] == "account") return Task.FromResult($$"""{"tenantId":"{{Home}}"}""");
+      if (arguments[1] == "sp") return Task.FromResult("[{}]");
+      string app = $$"""
+        {"appId":"{{site}}","displayName":"{{site}}","signInAudience":"AzureADMultipleOrgs",
+         "web":{"redirectUris":["{{Origin}}/signin-oidc"]},"passwordCredentials":{{keys[site].ToJsonString()}}}
+        """;
+      if (arguments[2] == "list") return Task.FromResult("[" + app + "]");
+      if (arguments[2] == "show") return Task.FromResult(app);
+      arguments[3].ShouldBe("reset");
+      arguments.ShouldContain("--append");
+      string name = arguments[Array.IndexOf(arguments, "--display-name") + 1];
+      keys[site].Add(new JsonObject { ["displayName"] = name, ["keyId"] = site + keys[site].Count, ["endDateTime"] = "2099-01-01" });
+      return Task.FromResult($$"""{"password":"{{Password}}{{name}}"}""");
+    }
+
+    DeployedEntra deployedEntra = new(Capture, log.Add);
+    Task Apply(bool renew = false) => deployedEntra.ExecuteAsync("aca", Home, Origin, site, null, false, true, false, newSecret: renew);
+    await Apply();
+    string original = settings["Parameters:entra-client-secret"];
+    await Apply(true);
+    settings["Parameters:entra-client-secret"].ShouldNotBe(original);
+    string.Join('\n', log).ShouldContain("(A0) expires 2099-01-01");
+    site = "B";
+    await Apply();
+    site = "A";
+    await Apply();
+    keys["A"].Count.ShouldBe(3);
+    keys["B"].Count.ShouldBe(1);
+    string.Join('\n', log).ShouldNotContain(Password);
   }
 
   public static async Task WrongTenantAmbiguityAndNoCreatePermissionShouldRefuseBeforeWrites()

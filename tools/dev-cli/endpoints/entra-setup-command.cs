@@ -1,5 +1,5 @@
 #region Purpose
-// `dev entra setup`: find-or-create the local Entra app registration and write Web.Server user secrets.
+// `dev entra setup`: configure local Web.Server or plan and apply deployed AppHost sign-in, including secret renewal.
 #endregion
 
 #region Design
@@ -10,7 +10,8 @@
 
 namespace DevCli.Commands;
 
-[NuruRoute("setup", Description = "Find-or-create the Entra app registration and write Web.Server user secrets")]
+[NuruRoute("setup", Description = "Configure local or deployed Microsoft 365 sign-in")]
+[NuruRouteExample("entra setup --target aca --public-origin https://site.example --new-secret", Description = "Plan deployed credential renewal")]
 [NuruRouteExample("entra setup", Description = "Create or reuse TimeWarp Architecture Dev and write user secrets")]
 [NuruRouteExample("entra setup --dry-run", Description = "Print az and user-secrets invocations without running them")]
 [NuruRouteExample("entra setup --tenant contoso.com", Description = "Select the tenant by default domain when more than one is visible")]
@@ -59,10 +60,17 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
     public async ValueTask<Unit> Handle(EntraSetupCommand command, CancellationToken ct)
     {
       if (!AppFeatures.Require(Terminal, "dev entra setup", AppFeatures.WebAppFeature)) return Unit.Value;
+      if (DeployedEntra.ModeError(command.Target, command.RedirectUri.Length > 0, command.Audience, command.Yes) is { } error)
+      {
+        Terminal.WriteErrorLine(error);
+        Environment.ExitCode = 1;
+        return Unit.Value;
+      }
+
       if (command.Target is not null)
       {
         await DeployedEntraRunner.RunAsync(Terminal, command.Target, command.Tenant,
-          command.PublicOrigin, command.Name, command.Audience, command.Sync, command.Yes && !command.DryRun, false, ct).ConfigureAwait(false);
+          command.PublicOrigin, command.Name, command.Audience, command.Sync, command.Yes && !command.DryRun, false, ct, command.NewSecret).ConfigureAwait(false);
         return Unit.Value;
       }
 

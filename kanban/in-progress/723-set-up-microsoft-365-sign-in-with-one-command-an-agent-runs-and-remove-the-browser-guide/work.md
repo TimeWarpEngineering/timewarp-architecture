@@ -110,19 +110,27 @@ Keep the command and removal.
 
 5. Evidence gate: all 7 changed UI files are uncovered, because no line in `evidence/readme.md` has a `covers` clause. Add them, for example `covers MicrosoftSetupPage` on an `/admin/microsoft-365` line, `covers AuthenticationPage`, `covers SetupPage`, `covers SettingsPage`, `covers page-registry-tests`. A clause may name only UI files this branch changed; one other name voids the clause. Take the page screenshots again after items 1 to 4, light and dark, plus one at 390 pixels wide, and check them yourself.
 
+## Review round 1 fixes
+
+- M1 and M4. Use automatic callbacks on direct localhost, accept Development HTTPS loopback addresses and ask for an audience only on first deployed setup.
+- M2 and M3. Send the Graph cast query with count and eventual consistency. Select the status subscription with the deploy resolver.
+- M5 and M6. Reject incompatible flags. Append renewals and track the pending credential by client and unique name separately from the committed key. One AppHost store holds one site.
+- M7. Return Azure diagnostics except for credential reset. Give setup guidance for empty stores and missing registrations.
+- M8 and M9. Carry a Graph permission flag through the directory response and use one confirmation predicate for the two mutually exclusive checklist rows.
+
 ## Deployment check before removal
 
 Read-only inventory of the one accessible Azure subscription found one Web.Server deployment. Both active revisions (0% and 100% traffic) expose all four Authentication__Entra settings, no EntraProvisioning keys and no journal volume. No deployed Web.Server container was running locally. Independent installations outside this inventory cannot be inspected here. No tenant changes were made.
 
 ## Results
 
-Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations and lists credential expiry dates. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
+Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations, lists credential expiry dates and supports renewal without removing the live key. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
 
 ### How to validate
 
 Smoke with the deterministic Azure CLI fixture and AppHost store. Expect no mutations without approval, one registration and one named credential after recovery, no password in output or arguments, and a read-only status check that reports differing revision fields. The optional directory permission requires separate administrator consent. No live tenant writes or releases were performed.
 
-Smoke the app with a local administrator passkey. Expect two cards on /admin/microsoft-365. Copy the displayed prompt and compare it with the code block. Expect a dry run, approval, apply, restart and status in Development. For aca and aca-neon expect the matching deploy command before status. Set Authentication to any organization without confirmation. Expect a warning on the setup checklist, the Microsoft 365 page and the account link screen. Follow the link to the checkbox. The origin comes from SiteMetadata:BaseUrl or Authentication:Entra:PublicOrigin. If neither is configured, expect a request for the HTTPS origin.
+Smoke the app with a local administrator passkey. Expect two cards on /admin/microsoft-365. Copy the displayed prompt and compare it with the code block. Expect a dry run, approval, apply, restart and status in Development. For aca and aca-neon expect the matching deploy command before status. Set Authentication to any organization without confirmation. Expect a warning on the setup checklist, the Microsoft 365 page and the account link screen. Follow the link to the checkbox. The origin comes from SiteMetadata:BaseUrl or Authentication:Entra:PublicOrigin. If neither is configured, expect automatic localhost callbacks in Development and a request for the HTTPS origin on a deployed site. Expect repairs and moves to omit `--audience`. Plan a renewal with `--new-secret` and verify the old key survives the deploy.
 
 - `./bin/dev build` passed with zero errors and zero warnings.
 - `./bin/dev test tests/tools/dev-cli-tests/deployed-entra-tests.cs source/container-apps/web/features/settings/assistant-setup-row-tests.cs tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs tests/tools/dev-cli-tests/entra-setup-tests.cs` passed across seven files. The process received SIGTERM during the local CLI classes after deployed setup passed. Retried the six unfinished files together. Project files without a standalone guard ran through CLI class filters. Only the two settings runfiles have standalone guards.
@@ -141,6 +149,20 @@ Smoke the app with a local administrator passkey. Expect two cards on /admin/mic
 - `./bin/dev template-smoke` passed for SmokeDefault, the generated CLI build, standalone tests and all three generated Jaribu suites.
 - `ganda repo audit --fix` passed with 49 checks, zero failures and five notices covering build settings, gitignore scope, the live task 722, workflow settings and written paths.
 
+### Round 1 validation
+
+Smoke the installed CLI with local `--yes`, local `--audience any` and deployed `--redirect-uri`. Expect exit 1 and a correction for each. All three passed with closed stdin. Use the deterministic fixture for Graph and Azure. Expect the cast to request eventual consistency and count, and status to use the deployment subscription. Apply A, renew A, apply B, then return to A. Expect no committed credential to be deleted.
+
+- `./bin/dev build` passed with zero errors and warnings after fixing nullable assertions, the duplicate Forbidden check and array declaration style.
+- `./bin/dev test tests/tools/dev-cli-tests/deployed-entra-tests.cs source/container-apps/web/features/settings/assistant-setup-row-tests.cs tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs` ran together. Retried the two files below after correcting the fixture's detection of metadata-only writes and the standalone declaration style.
+  - `tests/tools/dev-cli-tests/deployed-entra-tests.cs` passed on retry through the project class filter. No standalone guard.
+  - `source/container-apps/web/features/settings/assistant-setup-row-tests.cs` passed on retry as a standalone runfile.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/microsoft-administration-render-tests.cs` passed through the project class filter. No standalone guard.
+- `./bin/dev lint-skills` passed with pinned Vally 0.19.0.
+- `./bin/dev template-smoke` passed. SmokeDefault and its CLI built, all three standalone examples passed, and the generated suites passed 711 web, 14 API and 19 common tests.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings for build settings, gitignore scope, workflow settings and written paths.
+- Playwright CLI against the Release Development Web.Server with a virtual passkey and synthetic settings. Refreshed and inspected all twelve screenshots. The permission fixture sets PermissionMissing. The checklist warns about home-only access without claiming all organizations can sign in. The configured clipboard matched 745 displayed characters. At 390 pixels the document width remained 390. No live tenant operations.
+
 ### Browser evidence
 
 - [/admin/microsoft-365 · 390-pixel layout](evidence/admin-microsoft-365-mobile.png)
@@ -150,8 +172,8 @@ Smoke the app with a local administrator passkey. Expect two cards on /admin/mic
 - [/admin/microsoft-365 · configured sign-in and agent instructions · dark](evidence/admin-microsoft-365-dark.png)
 - [/admin/microsoft-365 · first setup and agent instructions · dark](evidence/admin-microsoft-365-first-dark.png)
 - [/admin/microsoft-365 · first setup and agent instructions](evidence/admin-microsoft-365-first.png)
-- [/admin/microsoft-365 · missing public origin and agent instructions · dark](evidence/admin-microsoft-365-missing-dark.png)
-- [/admin/microsoft-365 · missing public origin and agent instructions](evidence/admin-microsoft-365-missing.png)
+- [/admin/microsoft-365 · missing client secret with automatic localhost callbacks · dark](evidence/admin-microsoft-365-missing-dark.png)
+- [/admin/microsoft-365 · missing client secret with automatic localhost callbacks](evidence/admin-microsoft-365-missing.png)
 - [/admin/microsoft-365 · configured sign-in and agent instructions](evidence/admin-microsoft-365.png)
 - [/Admin/Setup · non-dismissable confirmation checklist row](evidence/admin-setup.png)
 - [/Settings · warning beside Link Microsoft 365](evidence/settings.png)
