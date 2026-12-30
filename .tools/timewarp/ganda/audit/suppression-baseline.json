@@ -500,9 +500,6 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/profile/ef-profile-store-infrastructure.cs": {
-      "CA1862": 1
-    },
     "source/container-apps/web/features/profile/get-profile/get-profile-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,

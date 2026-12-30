@@ -12,8 +12,9 @@
 // client builds the URL from the contract. Items omit the body; opening an item loads it.
 // SortBy and SortDescending (task 327) order the whole match set before the page window, so a
 // sort is correct across pages. They default to FiledAt descending, the newest-first view.
-// Task 336: OwnerDisplayName is the owner's profile display name, set only when the caller
-// holds admin.profiles.read and the owner has a profile row (null otherwise). Owner stays
+// Callers with admin.profiles.read see OwnerDisplayName. Without a profile row, the owner
+// gets their registered name or, if none exists, a generated name. Other callers receive
+// null for OwnerDisplayName. Owner stays
 // unsortable: the store pages in the database and the name lives in another slice, so a name
 // sort would have to load every match; the 403 rule of task 328 would apply if it is added.
 // Task 345: Search keeps items whose title contains the term (case-insensitive), and

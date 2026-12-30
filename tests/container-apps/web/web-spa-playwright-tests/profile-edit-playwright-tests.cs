@@ -4,15 +4,18 @@
 
 #region Design
 // In-process Web.Server, shared Chromium, en-US, a virtual passkey. The first account is
-// Administrator and can open /Profile. Create-if-missing answers "Member" with en-US / US / system,
+// Administrator and can open /Profile. Create-if-missing answers a generated name with en-US / US / system,
 // so the form shows those values without the page inventing them. Cancel copies the snapshot
 // back. Save writes the display name, the shell card updates, and a reload still shows it.
 #endregion
 
 namespace ProfileEditPlaywright_;
 
-internal class ProfileEdit_Given_Wasm
+internal partial class ProfileEdit_Given_Wasm
 {
+  [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Z][a-z]+ [A-Z][a-z]+ [0-9]{4}$")]
+  internal static partial System.Text.RegularExpressions.Regex GeneratedName();
+
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ProfileEdit_Given_Wasm>();
 
@@ -35,7 +38,7 @@ internal class ProfileEdit_Given_Wasm
 
     ILocator displayNameLocator = page.Locator("[data-qa=ProfileDisplayName] input");
     await Assertions.Expect(displayNameLocator).ToHaveValueAsync(
-      "Member",
+      ProfileEditPlaywright_.ProfileEdit_Given_Wasm.GeneratedName(),
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ProfileEmail] input")).ToHaveValueAsync("");
 
@@ -50,10 +53,11 @@ internal class ProfileEdit_Given_Wasm
     string theme = await ControlTextAsync(page.Locator("[data-qa=ProfileTheme]"));
     theme.ShouldContain("System");
 
+    string originalName = await displayNameLocator.InputValueAsync();
     await displayNameLocator.FillAsync("Temporary");
     await page.Locator("[data-qa=ProfileCancel]").ClickAsync();
     await Assertions.Expect(displayNameLocator).ToHaveValueAsync(
-      "Member",
+      originalName,
       new LocatorAssertionsToHaveValueOptions { Timeout = 10_000 });
 
     await displayNameLocator.FillAsync("Ada Lovelace");

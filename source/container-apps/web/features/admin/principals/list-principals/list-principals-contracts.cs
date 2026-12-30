@@ -11,7 +11,7 @@
 // linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // Task 328: rows gain DisplayName and Email from the profile, populated only when the caller
-// holds admin.profiles.read (null otherwise; agents and principals without a profile are null).
+// holds admin.profiles.read (null otherwise). Missing rows use a registered or generated name.
 // Search (contains, case-insensitive, on display name or email), SortBy, and SortDescending
 // order the whole list server-side; search and profile-field sorts need admin.profiles.read
 // (403 without it). Search MaximumLength 254 is Profile.EmailMaxLength; contracts cannot

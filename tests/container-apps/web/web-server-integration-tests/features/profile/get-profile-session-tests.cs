@@ -63,7 +63,7 @@ internal class Returns_
   public static async Task RealProfile_Given_Authorized_Session()
   {
     IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
-    await RegisterPasskey(integrationSoftwareAuthenticator);
+    PrincipalId principalId = await RegisterPasskey(integrationSoftwareAuthenticator);
 
     CompletePasskeyAuthentication.Command authenticateCommand = await BuildValidAuthenticateCommand(integrationSoftwareAuthenticator);
     HttpResponseMessage authHttpResponseMessage = await TestApiService.GetHttpResponseMessage(authenticateCommand, CancellationToken.None);
@@ -74,7 +74,7 @@ internal class Returns_
 
     GetProfile.Response profileResponse = await GetProfileWithCookie(setCookieValues!);
 
-    profileResponse.DisplayName.ShouldBe("Member", "Task 150: authorized session must get the store-backed create-if-missing profile, not the anonymous mock.");
+    profileResponse.DisplayName.ShouldBe(TimeWarp.Architecture.Features.Profiles.Application.ProfilePreferenceDefaults.Generate(principalId), "Task 150: authorized session must get the store-backed create-if-missing profile, not the anonymous mock.");
     profileResponse.DisplayName.ShouldNotBe("alias", "Task 150: authorized session must not fall through to the anonymous contract mock.");
     profileResponse.Avatar.ShouldStartWith("data:image/svg+xml;base64,");
   }

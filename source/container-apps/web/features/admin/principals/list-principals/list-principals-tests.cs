@@ -169,11 +169,14 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         ListPrincipals.PrincipalSummaryDto originalPrincipalSummaryDto = items.Single(principalSummaryDto => principalSummaryDto.PrincipalId == firstPrincipal.Id);
         items.Single(principalSummaryDto => principalSummaryDto.PrincipalId == finalPrincipal.Id).SurvivingAccount.ShouldBeNull();
         originalPrincipalSummaryDto.PrincipalId.ShouldBe(firstPrincipal.Id);
+        string generated = ProfilePreferenceDefaults.Generate(firstPrincipal.Id);
+        originalPrincipalSummaryDto.DisplayName.ShouldBe(grant ? generated : null);
+        if (grant) (await listWorld.IdsAsync(new ListPrincipals.Query { Search = generated })).ShouldContain(firstPrincipal.Id.Value);
         originalPrincipalSummaryDto.SurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipal.Id, grant ? "Grace" : null));
       }
     }
 
-    public static async Task Admin_Should_SeeProfileColumnsAndNullsForAgentsAndProfilelessRows()
+    public static async Task Admin_Should_SeeNamesForAgentsAndProfilelessRows()
     {
       ListWorld listWorld = new();
       Principal adaPrincipal = await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
@@ -185,9 +188,9 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       response.Items.Select(principalSummaryDto => principalSummaryDto.PrincipalId.Value).ShouldContain(agentPrincipal.Id.Value);
       Row(response, adaPrincipal).DisplayName.ShouldBe("Ada Lovelace");
       Row(response, adaPrincipal).Email.ShouldBe("ada@example.com");
-      Row(response, agentPrincipal).DisplayName.ShouldBeNull();
+      Row(response, agentPrincipal).DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(agentPrincipal.Id));
       Row(response, agentPrincipal).Email.ShouldBeNull();
-      Row(response, noProfilePrincipal).DisplayName.ShouldBeNull();
+      Row(response, noProfilePrincipal).DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(noProfilePrincipal.Id));
     }
 
     public static async Task CallerWithoutProfilesRead_Should_GetRowsWithoutPii()
@@ -261,9 +264,15 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
       (await listWorld.IdsAsync(new ListPrincipals.Query())).ShouldBe([caller, b, g, a, n]);
       (await listWorld.IdsAsync(new ListPrincipals.Query { SortDescending = true })).ShouldBe([n, a, g, b, caller]);
-      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName })).ShouldBe([a, b, caller, g, n]);
-      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName, SortDescending = true }))
-        .ShouldBe([b, a, caller, g, n]);
+      ListPrincipals.PrincipalSummaryDto[] rows = (await listWorld.ListAsync(new ListPrincipals.Query())).Items;
+      foreach (bool descending in new[] { false, true })
+      {
+        System.Linq.IOrderedEnumerable<ListPrincipals.PrincipalSummaryDto> ordered = descending ? rows.OrderByDescending(principalSummaryDto => principalSummaryDto.DisplayName, StringComparer.OrdinalIgnoreCase)
+          : rows.OrderBy(principalSummaryDto => principalSummaryDto.DisplayName, StringComparer.OrdinalIgnoreCase);
+        (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName, SortDescending = descending }))
+          .ShouldBe(ordered.Select(principalSummaryDto => principalSummaryDto.PrincipalId.Value).ToArray());
+      }
+
       (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Email })).ShouldBe([a, b, caller, g, n]);
       (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Email, SortDescending = true }))
         .ShouldBe([b, a, caller, g, n]);

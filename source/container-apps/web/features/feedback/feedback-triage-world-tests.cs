@@ -258,8 +258,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       return InnerProfileDirectory.FindManyAsync(principalIds, cancellationToken);
     }
 
-    public Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
-      InnerProfileDirectory.SearchAsync(term, cancellationToken);
+    public ProfileDirectoryEntry DefaultFor(TimeWarp.Identity.Principal principal) => InnerProfileDirectory.DefaultFor(principal);
   }
 
   internal sealed class TriageHeldAgentScopes : IAgentPermissionScopeSource

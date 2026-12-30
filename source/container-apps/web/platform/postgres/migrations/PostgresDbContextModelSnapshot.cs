@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230075306_AddEntraAudienceConfirmation";
+    public override string LastMigrationId => "20261230100625_AddProfileNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -371,6 +371,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("Notifications")
                     .HasColumnType("boolean");
+
+                b.Property<int>("ProfileNameSource")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Region")
                     .IsRequired()

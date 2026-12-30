@@ -190,21 +190,6 @@ namespace TimeWarp.Architecture.Features.Profiles
       (await inMemoryProfileStore.FindManyAsync([])).ShouldBeEmpty();
     }
 
-    public static async Task StoreSearch_Should_MatchNameOrEmailIgnoringCase()
-    {
-      InMemoryProfileStore inMemoryProfileStore = new();
-      DomainProfile adaProfile = DomainProfile.Create(ProfileId.From(Guid.NewGuid()), "Ada Lovelace", "en-US", "US", "system");
-      DomainProfile graceProfile = DomainProfile.Create(ProfileId.From(Guid.NewGuid()), "Grace", "en-US", "US", "system");
-      graceProfile.SetEmail("Navy.Hopper@Example.com");
-      await inMemoryProfileStore.AddAsync(adaProfile);
-      await inMemoryProfileStore.AddAsync(graceProfile);
-
-      (await inMemoryProfileStore.SearchAsync("LOVE")).Select(profile => profile.Id).ShouldBe([adaProfile.Id]);
-      (await inMemoryProfileStore.SearchAsync("hopper@EXAMPLE")).Select(profile => profile.Id).ShouldBe([graceProfile.Id]);
-      (await inMemoryProfileStore.SearchAsync("zzz")).ShouldBeEmpty();
-      await Should.ThrowAsync<ArgumentException>(async () => await inMemoryProfileStore.SearchAsync("  "));
-    }
-
     public static async Task Directory_Should_MapEntriesAndIgnoreEmptyAndMissingIds()
     {
       InMemoryProfileStore inMemoryProfileStore = new();
@@ -229,17 +214,6 @@ namespace TimeWarp.Architecture.Features.Profiles
       profileDirectoryEntry.Notifications.ShouldBeTrue();
       (await profileDirectory.FindManyAsync([default])).ShouldBeEmpty();
     }
-
-    public static async Task Directory_Search_Should_ReturnPrincipalIdsAndRejectBlank()
-    {
-      InMemoryProfileStore inMemoryProfileStore = new();
-      PrincipalId principalId = PrincipalId.New();
-      await inMemoryProfileStore.AddAsync(DomainProfile.Create(ProfileId.From(principalId.Value), "Ada Lovelace", "en-US", "US", "system"));
-      ProfileDirectory profileDirectory = new(inMemoryProfileStore);
-
-      (await profileDirectory.SearchAsync(" lovelace ")).ShouldBe([principalId]);
-      await Should.ThrowAsync<ArgumentException>(async () => await profileDirectory.SearchAsync(""));
-    }
   }
 
   [TestTag("Handler")]
@@ -247,6 +221,85 @@ namespace TimeWarp.Architecture.Features.Profiles
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetProfileHandler_Given_>();
+
+    public static Task GeneratedNames_Should_PinEveryWordAndItsPosition()
+    {
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000001"))).ShouldBe("Purple Rabbit 8496");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000000a"))).ShouldBe("Coral Eagle 7857");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000000f"))).ShouldBe("Blue Dolphin 7335");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000003c"))).ShouldBe("Jade Heron 9512");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000005a"))).ShouldBe("Red Toucan 4144");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000069"))).ShouldBe("Silver Tiger 1682");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000089"))).ShouldBe("Indigo Gecko 5614");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-0000000000ec"))).ShouldBe("Mint Owl 4508");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-0000000000f4"))).ShouldBe("Lilac Otter 6995");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000133"))).ShouldBe("Olive Panda 1605");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000013b"))).ShouldBe("Violet Turtle 9199");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000014e"))).ShouldBe("Lemon Koala 3253");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000193"))).ShouldBe("Green Zebra 8745");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-00000000019a"))).ShouldBe("Orange Penguin 1738");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000203"))).ShouldBe("Gold Falcon 2265");
+      ProfilePreferenceDefaults.Generate(PrincipalId.From(Guid.Parse("00000000-0000-0000-0000-000000000316"))).ShouldBe("Amber Badger 4410");
+      return Task.CompletedTask;
+    }
+
+    public static async Task Names_Should_UseRegisteredNameAndKeepChosenMemberAcrossMerge()
+    {
+      var sourcePrincipalId = PrincipalId.New();
+      var targetPrincipalId = PrincipalId.New();
+      InMemoryProfileStore inMemoryProfileStore = new();
+      DomainProfile sourceProfile = ProfilePreferenceDefaults.Create(ProfileId.From(sourcePrincipalId.Value), "  Grace  ");
+      sourceProfile.DisplayName.ShouldBe("Grace");
+      sourceProfile.Rename("Member");
+      await inMemoryProfileStore.AddAsync(sourceProfile);
+      await inMemoryProfileStore.AddAsync(ProfilePreferenceDefaults.Create(ProfileId.From(targetPrincipalId.Value)));
+      ProfileMergeStep profileMergeStep = new(inMemoryProfileStore, new InMemoryProfileAvatarStore(), new InMemoryPrincipalStore());
+      await profileMergeStep.ApplyAsync(new MergeRequest("names", sourcePrincipalId, targetPrincipalId, CredentialId.New(), DateTimeOffset.UtcNow), default);
+      (await inMemoryProfileStore.FindAsync(ProfileId.From(targetPrincipalId.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Member");
+    }
+
+    public static async Task GeneratedSource_Should_NeverNameTheSurvivor()
+    {
+      var sourcePrincipalId = PrincipalId.New();
+      var targetPrincipalId = PrincipalId.From(Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"));
+      InMemoryProfileStore inMemoryProfileStore = new();
+      await inMemoryProfileStore.AddAsync(ProfilePreferenceDefaults.Create(ProfileId.From(sourcePrincipalId.Value)));
+      ProfileMergeStep profileMergeStep = new(inMemoryProfileStore, new InMemoryProfileAvatarStore(), new InMemoryPrincipalStore());
+      await profileMergeStep.ApplyAsync(new MergeRequest("names", sourcePrincipalId, targetPrincipalId, CredentialId.New(), DateTimeOffset.UtcNow), default);
+      (await inMemoryProfileStore.FindAsync(ProfileId.From(targetPrincipalId.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Lilac Panda 7778");
+    }
+
+    public static async Task RegisteredName_Should_SeedProfileOnFirstRead()
+    {
+      Principal principal = Principal.Create(PrincipalKind.Human);
+      principal.SetDisplayName("Mira Lane");
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      StubCurrentPrincipalAccessor stubCurrentPrincipalAccessor = new(principal.Id);
+      ProfileHandler handler = new(stubCurrentPrincipalAccessor, inMemoryProfileStore, new InMemoryProfileAvatarStore(),
+        CallerPermissionCheckFactory.DenyingAll(stubCurrentPrincipalAccessor), inMemoryPrincipalStore);
+
+      (await handler.Handle(new Query(), default)).AsT0.DisplayName.ShouldBe("Mira Lane");
+      (await inMemoryProfileStore.FindAsync(ProfileId.From(principal.Id.Value))).ShouldNotBeNull()
+        .ProfileNameSource.ShouldBe(ProfileNameSource.Registered);
+    }
+
+    public static async Task UnopenedSource_Should_ContributeRegisteredNameToMerge()
+    {
+      Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+      sourcePrincipal.SetDisplayName("Mira Lane");
+      Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      await inMemoryPrincipalStore.AddPrincipalAsync(sourcePrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(targetPrincipal);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      ProfileMergeStep profileMergeStep = new(inMemoryProfileStore, new InMemoryProfileAvatarStore(), inMemoryPrincipalStore);
+      await profileMergeStep.ApplyAsync(new MergeRequest("names", sourcePrincipal.Id, targetPrincipal.Id, CredentialId.New(), DateTimeOffset.UtcNow), default);
+      DomainProfile targetProfile = (await inMemoryProfileStore.FindAsync(ProfileId.From(targetPrincipal.Id.Value))).ShouldNotBeNull();
+      targetProfile.DisplayName.ShouldBe("Mira Lane");
+      targetProfile.ProfileNameSource.ShouldBe(ProfileNameSource.Registered);
+    }
 
     public static async Task Anonymous_Should_ReturnMock()
     {
@@ -305,7 +358,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         response => response,
         _ => throw new InvalidOperationException("Expected Response"));
 
-      response.DisplayName.ShouldBe("Member");
+      response.DisplayName.ShouldBe("Lemon Falcon 4491");
       response.Email.ShouldBeNull();
       response.Language.ShouldBe("en-US");
       response.Region.ShouldBe("US");
@@ -316,7 +369,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value));
       storedProfile.ShouldNotBeNull();
-      storedProfile.DisplayName.ShouldBe("Member");
+      storedProfile.DisplayName.ShouldBe("Lemon Falcon 4491");
       storedProfile.Id.ShouldBe(ProfileId.From(principalId.Value));
     }
 
@@ -399,7 +452,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         stubCurrentPrincipalAccessor,
         profileStore,
         new InMemoryProfileAvatarStore(),
-        CallerPermissionCheckFactory.DenyingAll(stubCurrentPrincipalAccessor));
+        CallerPermissionCheckFactory.DenyingAll(stubCurrentPrincipalAccessor), new InMemoryPrincipalStore());
     }
 
     private static ProfileHandler CreateDelegatedHandler(
@@ -416,7 +469,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         fixedCallerAccessor,
         profileStore,
         new InMemoryProfileAvatarStore(),
-        CallerPermissionCheckFactory.Create(fixedCallerAccessor, humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes, fixedAgentDelegationSource));
+        CallerPermissionCheckFactory.Create(fixedCallerAccessor, humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes, fixedAgentDelegationSource), new InMemoryPrincipalStore());
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

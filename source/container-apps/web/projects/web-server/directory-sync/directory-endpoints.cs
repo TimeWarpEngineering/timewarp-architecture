@@ -136,8 +136,10 @@ internal sealed partial class DirectoryEndpoints(IHttpContextAccessor httpContex
       {
         changes.Add(new("Existing account", Note: "first directory match"));
         (string name, string? email) = DirectoryAccounts.ProfileValues(
-          directoryRow.LocalName ?? ProfilePreferenceDefaults.DisplayName, directoryRow.LocalEmail, null, afterDirectoryProfile);
+          directoryRow.LocalName ?? ProfilePreferenceDefaults.Generate(afterDirectoryProfile.PrincipalId),
+          directoryRow.AutomaticName, directoryRow.LocalEmail, null, afterDirectoryProfile);
         if (name != directoryRow.LocalName) Difference("Display name", directoryRow.LocalName, name);
+        else if (directoryRow.AutomaticName) changes.Add(new("Directory name", Note: afterDirectoryProfile.DisplayName));
         else changes.Add(new("Directory name", Note: $"{afterDirectoryProfile.DisplayName ?? "—"} · Personal name kept"));
         if (email != directoryRow.LocalEmail) Difference("Email", directoryRow.LocalEmail, email);
         else if (email is not null) changes.Add(new("Directory email", Note: $"{afterDirectoryProfile.Email ?? "—"} · Personal email kept"));

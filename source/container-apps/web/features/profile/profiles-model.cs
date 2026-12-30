@@ -21,6 +21,7 @@ internal static class ProfilesModel
         .Apply(new DomainModel.DomainProfile.AggregateRoot(Table: "profiles", Schema: "profiles"))
         .Attribute("Id", "Domain.ProfileId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("DisplayName", "string", static displayNameAttributeBuilder => displayNameAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 100)))
+        .Attribute("ProfileNameSource", "Domain.ProfileNameSource", static nameSourceAttributeBuilder => nameSourceAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(OmitFromConstructor: true)))
         .Attribute("Email", "string", "0..1", static emailAttributeBuilder => emailAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 254, OmitFromConstructor: true)))
         .Attribute("Language", "string", static languageAttributeBuilder => languageAttributeBuilder.Apply(new DomainModel.DomainProfile.Column()))
         .Attribute("Region", "string", static regionAttributeBuilder => regionAttributeBuilder.Apply(new DomainModel.DomainProfile.Column()))

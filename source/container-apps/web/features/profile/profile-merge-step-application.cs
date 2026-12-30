@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarStore profileAvatarStore) : IAccountMergeStep
+public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarStore profileAvatarStore, IPrincipalStore principalStore) : IAccountMergeStep
 {
   public async Task ApplyAsync(MergeRequest mergeRequest, CancellationToken cancellationToken)
   {
@@ -14,26 +14,37 @@ public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarS
     var sourceProfileId = ProfileId.From(sourcePrincipalId.Value);
     var targetProfileId = ProfileId.From(targetPrincipalId.Value);
     Profile? sourceProfile = await profileStore.FindAsync(sourceProfileId, cancellationToken).ConfigureAwait(false);
-    if (sourceProfile is null)
-    {
-      return;
-    }
-
     Profile? targetProfile = await profileStore.FindAsync(targetProfileId, cancellationToken).ConfigureAwait(false);
+    bool create = targetProfile is null;
     if (targetProfile is null)
     {
-      targetProfile = Profile.Create(targetProfileId, sourceProfile.DisplayName, sourceProfile.Language, sourceProfile.Region, sourceProfile.Theme);
-      targetProfile.SetEmail(sourceProfile.Email);
-      if (sourceProfile.Notifications) targetProfile.EnableNotifications();
-      else targetProfile.DisableNotifications();
-      await profileStore.AddAsync(targetProfile, cancellationToken).ConfigureAwait(false);
+      string? registeredName =
+        (await principalStore.GetPrincipalAsync(targetPrincipalId, cancellationToken).ConfigureAwait(false))?.DisplayName;
+      targetProfile = ProfilePreferenceDefaults.Create(targetProfileId, registeredName);
+      if (sourceProfile is not null)
+      {
+        targetProfile.SetLanguage(sourceProfile.Language);
+        targetProfile.SetRegion(sourceProfile.Region);
+        targetProfile.SetTheme(sourceProfile.Theme);
+        if (sourceProfile.Notifications) targetProfile.EnableNotifications();
+      }
     }
-    else
+
+    if (sourceProfile is null)
     {
-      if (targetProfile.DisplayName == ProfilePreferenceDefaults.DisplayName) targetProfile.Rename(sourceProfile.DisplayName);
-      if (string.IsNullOrWhiteSpace(targetProfile.Email)) targetProfile.SetEmail(sourceProfile.Email);
-      await profileStore.UpdateAsync(targetProfile, cancellationToken).ConfigureAwait(false);
+      string? sourceName = (await principalStore.GetPrincipalAsync(sourcePrincipalId, cancellationToken).ConfigureAwait(false))?.DisplayName;
+      if (sourceName is null) return;
+      sourceProfile = ProfilePreferenceDefaults.Create(sourceProfileId, sourceName);
     }
+
+    if (sourceProfile.ProfileNameSource > targetProfile.ProfileNameSource)
+    {
+      targetProfile.Rename(sourceProfile.DisplayName, sourceProfile.ProfileNameSource);
+    }
+
+    if (string.IsNullOrWhiteSpace(targetProfile.Email)) targetProfile.SetEmail(sourceProfile.Email);
+    if (create) await profileStore.AddAsync(targetProfile, cancellationToken).ConfigureAwait(false);
+    else await profileStore.UpdateAsync(targetProfile, cancellationToken).ConfigureAwait(false);
 
     StoredProfileAvatar? storedProfileAvatar = await profileAvatarStore.GetAsync(sourceProfileId, cancellationToken).ConfigureAwait(false);
     if (storedProfileAvatar is not null)

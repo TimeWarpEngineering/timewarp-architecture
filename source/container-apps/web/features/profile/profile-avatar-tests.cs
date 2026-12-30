@@ -160,17 +160,22 @@ namespace TimeWarp.Architecture.Features.Profiles
       var principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileStore inMemoryProfileStore = new();
       InMemoryProfileAvatarStore inMemoryProfileAvatarStore = new();
+      var principal = Principal.Create(PrincipalKind.Human, principalId);
+      principal.SetDisplayName("Mira Lane");
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
       StubPrincipal stubPrincipal = new(principalId);
-      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore);
+      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore, inMemoryPrincipalStore);
       TimeWarp.Architecture.Features.Profiles.Application.GetProfileAvatar.Handler getHandler = new(stubPrincipal, inMemoryProfileAvatarStore);
       TimeWarp.Architecture.Features.Profiles.Application.DeleteProfileAvatar.Handler deleteHandler = new(stubPrincipal, inMemoryProfileAvatarStore);
-      TimeWarp.Architecture.Features.Profiles.Application.GetProfile.Handler profileHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore, TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory.DenyingAll(stubPrincipal));
+      TimeWarp.Architecture.Features.Profiles.Application.GetProfile.Handler profileHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore, TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory.DenyingAll(stubPrincipal), inMemoryPrincipalStore);
       byte[] png = AvatarImages.Png(128);
 
       UploadProfileAvatar.Response uploadResponse = (await uploadHandler.Handle(
         new UploadProfileAvatar.Command { ContentStream = new MemoryStream(png) },
         CancellationToken.None)).AsT0;
       uploadResponse.HasCustomAvatar.ShouldBeTrue();
+      (await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value))).ShouldNotBeNull().DisplayName.ShouldBe("Mira Lane");
       uploadResponse.Avatar.ShouldStartWith("/api/users/current/profile/avatar?v=");
       string hash = uploadResponse.Avatar.Split('=').Last();
       hash.Length.ShouldBe(ProfileAvatarRules.HashHexLength);
@@ -202,7 +207,7 @@ namespace TimeWarp.Architecture.Features.Profiles
     {
       var principalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileAvatarStore inMemoryProfileAvatarStore = new();
-      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(new StubPrincipal(principalId), new InMemoryProfileStore(), inMemoryProfileAvatarStore);
+      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(new StubPrincipal(principalId), new InMemoryProfileStore(), inMemoryProfileAvatarStore, new InMemoryPrincipalStore());
 
       SharedProblemDetails gifSharedProblemDetails = (await uploadHandler.Handle(
         new UploadProfileAvatar.Command { ContentStream = new MemoryStream(Encoding.ASCII.GetBytes("GIF89a")) },
@@ -226,7 +231,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       (await inMemoryProfileAvatarStore.GetHashAsync(ProfileId.From(principalId.Value))).ShouldBeNull();
 
-      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler anonymousHandler = new(new StubPrincipal(null), new InMemoryProfileStore(), inMemoryProfileAvatarStore);
+      TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler anonymousHandler = new(new StubPrincipal(null), new InMemoryProfileStore(), inMemoryProfileAvatarStore, new InMemoryPrincipalStore());
       SharedProblemDetails unsignedSharedProblemDetails = (await anonymousHandler.Handle(
         new UploadProfileAvatar.Command { ContentStream = new MemoryStream(AvatarImages.Png(128)) },
         CancellationToken.None)).AsT1;

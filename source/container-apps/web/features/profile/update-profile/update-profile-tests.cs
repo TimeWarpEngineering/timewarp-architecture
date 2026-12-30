@@ -75,7 +75,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       return Task.CompletedTask;
     }
 
-    public static Task EmptyAlias_Should_FailValidation()
+    public static Task EmptyAlias_Should_PassValidation()
     {
       Command command = new()
       {
@@ -86,7 +86,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       };
 
       ValidationResult validationResult = new Validator().Validate(command);
-      validationResult.IsValid.ShouldBeFalse();
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -346,6 +346,18 @@ namespace TimeWarp.Architecture.Features.Profiles
       storedProfile.ShouldNotBeNull();
       storedProfile.Language.ShouldBe("th-TH");
       storedProfile.Region.ShouldBe("TH");
+    }
+
+    public static async Task Clearing_name_Should_RestoreGeneratedName()
+    {
+      PrincipalId principalId = PrincipalId.New();
+      InMemoryProfileStore inMemoryProfileStore = new();
+      UpdateHandler handler = CreateHandler(principalId, inMemoryProfileStore);
+      Command command = ValidCommand();
+      await handler.Handle(command, default);
+      command.DisplayName = " ";
+      (await handler.Handle(command, default)).AsT0.DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(principalId));
+      (await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value))).ShouldNotBeNull().ProfileNameSource.ShouldBe(ProfileNameSource.Generated);
     }
 
     public static async Task Clearing_email_Should_SetNull()

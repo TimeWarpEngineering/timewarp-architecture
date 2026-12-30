@@ -19,6 +19,13 @@ public sealed class ProfileDirectory : IProfileDirectory
     ProfileStore = profileStore;
   }
 
+  public ProfileDirectoryEntry DefaultFor(Principal principal)
+  {
+    ArgumentNullException.ThrowIfNull(principal);
+    return ToEntry(ProfilePreferenceDefaults.Create(ProfileId.From(principal.Id.Value),
+      principal.MergedIntoPrincipalId is null ? principal.DisplayName : null));
+  }
+
   public async Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
     IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default)
@@ -32,13 +39,6 @@ public sealed class ProfileDirectory : IProfileDirectory
 
     IReadOnlyList<Profile> profiles = await ProfileStore.FindManyAsync(ids, cancellationToken).ConfigureAwait(false);
     return profiles.ToDictionary(static profile => PrincipalId.From(profile.Id.Value), ToEntry);
-  }
-
-  public async Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(term);
-    IReadOnlyList<Profile> profiles = await ProfileStore.SearchAsync(term.Trim(), cancellationToken).ConfigureAwait(false);
-    return [.. profiles.Select(static profile => PrincipalId.From(profile.Id.Value))];
   }
 
   private static ProfileDirectoryEntry ToEntry(Profile profile) =>

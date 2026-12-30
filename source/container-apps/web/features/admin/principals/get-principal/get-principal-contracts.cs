@@ -5,8 +5,8 @@
 #region Design
 // Task 328: GET api/admin/principals/{PrincipalId} returns status, effective roles, and the
 // profile. admin.principals.read gates the endpoint (same as ListPrincipals); the profile is
-// gated inside on admin.profiles.read and is null without it, and also null when the principal
-// has no profile row (agents; a human who never opened Settings). Opening a principal never
+// gated inside on admin.profiles.read and is null without it. Missing rows use the
+// registered or generated name and default preferences. Opening a principal never
 // creates a profile. A missing principal is 404. PrincipalId is the route segment, generated on
 // the partial Query like GetFeedbackForAdmin's id. AgentScopeGrants are the principal's own
 // grants. ApprovedAgentScopes is the effective set (identity:read, role scopes, and those

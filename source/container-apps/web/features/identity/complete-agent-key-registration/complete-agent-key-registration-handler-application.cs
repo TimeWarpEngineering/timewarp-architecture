@@ -60,6 +60,7 @@ public sealed partial class CompleteAgentKeyRegistration
       AgentKeyRegistrationCeremony.Materials materials = ceremonyResult.AsT0;
 
       var principal = Principal.Create(PrincipalKind.Agent);
+      principal.SetDisplayName(command.Nickname);
       await PrincipalStore.AddPrincipalAsync(principal, cancellationToken);
 
       var credential = Credential.Create(

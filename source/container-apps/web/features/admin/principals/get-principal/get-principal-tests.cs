@@ -10,8 +10,7 @@
 #region Purpose
 // Jaribu runfile: GetPrincipal contract round-trip, validator, endpoint policy, and handler
 // behavior over in-memory stores with the real PermissionEvaluator: the profile appears only
-// for a caller holding admin.profiles.read, is null for a principal with no profile row (and
-// no row is created), and a missing principal is 404. HTTP 401/403 proofs live in
+// for a caller holding admin.profiles.read, uses defaults without creating a missing row, and a missing principal is 404. HTTP 401/403 proofs live in
 // web-server-integration-tests (principals-authorization-*-tests).
 #endregion
 
@@ -166,12 +165,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       principalDetailDto.PrincipalProfileDto.Notifications.ShouldBeFalse();
     }
 
-    public static async Task PrincipalWithoutProfile_Should_HaveNullProfileAndCreateNone()
+    public static async Task PrincipalWithoutProfile_Should_ShowGeneratedNameAndCreateNone()
     {
       GetWorld getWorld = new();
       Principal agentPrincipal = await getWorld.AddAsync(PrincipalKind.Agent);
 
-      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.PrincipalProfileDto.ShouldBeNull();
+      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull().DisplayName.ShouldBe(ProfilePreferenceDefaults.Generate(agentPrincipal.Id));
       (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.RoleIds.ShouldBeEmpty();
       (await getWorld.InMemoryProfileStore.FindAsync(ProfileId.From(agentPrincipal.Id.Value))).ShouldBeNull("opening a principal never creates a profile");
     }

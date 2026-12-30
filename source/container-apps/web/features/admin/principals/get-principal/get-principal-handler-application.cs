@@ -6,8 +6,8 @@
 // 404 when IPrincipalStore has no principal. The profile is read through IProfileDirectory
 // (platform port, TWA0009) only when the caller holds admin.profiles.read, checked through
 // CallerPermissionCheck (a human session on its roles, a linked agent on its human's permissions
-// ∩ its grant, task 409). Without the permission, or without a profile
-// row, Profile is null. This handler never creates a profile. Agent-scope grants and the
+// ∩ its grant, task 409). Without the permission Profile is null. Missing rows
+// use the same defaults as the list. This handler never creates a profile. Agent-scope grants and the
 // effective approved set come from IAgentScopeApproval (task 466). Source kinds are the
 // contract strings, mapped here so Authorization does not depend on this slice's DTOs.
 #endregion
@@ -61,11 +61,14 @@ public sealed partial class GetPrincipal
         .ConfigureAwait(false);
 
       PrincipalProfileDto? principalProfileDto = null;
+      bool canReadProfiles = await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false);
       AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
-        PrincipalStore, ProfileDirectory, await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false),
-        principal.MergedIntoPrincipalId is null ? [] : [principalId], [principalId], cancellationToken).ConfigureAwait(false);
-      if (adminAccountLookup.Profiles.TryGetValue(principalId, out ProfileDirectoryEntry? profileDirectoryEntry))
+        PrincipalStore, ProfileDirectory, canReadProfiles,
+        principal.MergedIntoPrincipalId is null ? [] : [principalId], [principalId], cancellationToken,
+        new Dictionary<PrincipalId, Principal> { [principalId] = principal }).ConfigureAwait(false);
+      if (canReadProfiles)
       {
+        ProfileDirectoryEntry profileDirectoryEntry = adminAccountLookup.Profiles[principalId];
         principalProfileDto = new PrincipalProfileDto(
           profileDirectoryEntry.DisplayName,
           profileDirectoryEntry.Email,

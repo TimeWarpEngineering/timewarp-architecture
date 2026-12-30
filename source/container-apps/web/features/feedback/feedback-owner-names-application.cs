@@ -47,10 +47,9 @@ public sealed class FeedbackOwnerNames
       return None;
     }
 
-    IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = await ProfileDirectory
-      .FindManyAsync(distinct, cancellationToken)
-      .ConfigureAwait(false);
-    return profiles.ToDictionary(static keyValuePair => keyValuePair.Key, static keyValuePair => keyValuePair.Value.DisplayName);
+    AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
+      PrincipalStore, ProfileDirectory, true, [], distinct, cancellationToken).ConfigureAwait(false);
+    return adminAccountLookup.Profiles.ToDictionary(static keyValuePair => keyValuePair.Key, static keyValuePair => keyValuePair.Value.DisplayName);
   }
 
   private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)

@@ -1,5 +1,5 @@
 #region Purpose
-// Read-only batch lookup and search over every principal's profile, for admin surfaces.
+// Provide read-only admin profile lookups and a separate startup port to backfill names.
 #endregion
 
 #region Design
@@ -10,17 +10,20 @@
 // on admin.profiles.read before asking and before returning any field.
 // Read-only: there is no create-on-read, unlike GetProfile. A principal with no profile row is
 // absent from FindManyAsync, and an empty PrincipalId is ignored.
-// SearchAsync is a case-insensitive contains match on display name or email and returns
-// principal ids. A blank term is a caller bug and throws ArgumentException.
 #endregion
 
 namespace TimeWarp.Architecture.Abstractions;
 
 public interface IProfileDirectory
 {
+  ProfileDirectoryEntry DefaultFor(Principal principal);
+
   Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
     IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default);
+}
 
-  Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default);
+public interface IProfileNameBackfill
+{
+  Task ApplyAsync(CancellationToken cancellationToken);
 }

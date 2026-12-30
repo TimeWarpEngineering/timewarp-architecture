@@ -464,14 +464,14 @@ internal class AccountMergeTests
       var targetProfileId = ProfileId.From(targetPrincipalId.Value);
       Profile sourceProfile = Profile.Create(sourceProfileId, "Ada", "en-US", "US", "system");
       sourceProfile.SetEmail("ada@example.com");
-      Profile targetProfile = Profile.Create(targetProfileId, populated ? "Grace" : "Member", "en-US", "US", "system");
+      Profile targetProfile = populated ? Profile.Create(targetProfileId, "Grace", "en-US", "US", "system") : ProfilePreferenceDefaults.Create(targetProfileId);
       if (populated) targetProfile.SetEmail("grace@example.com");
       await efProfileStore.AddAsync(sourceProfile);
       await efProfileStore.AddAsync(targetProfile);
       DateTimeOffset now = DateTimeOffset.UtcNow;
       await efProfileAvatarStore.SaveAsync(new(sourceProfileId, "image/png", "source", [1], now));
       if (populated) await efProfileAvatarStore.SaveAsync(new(targetProfileId, "image/png", "target", [2], now));
-      await new ProfileMergeStep(efProfileStore, efProfileAvatarStore).ApplyAsync(
+      await new ProfileMergeStep(efProfileStore, efProfileAvatarStore, new EfPrincipalStore(postgresDbContext)).ApplyAsync(
         new MergeRequest("profile", sourcePrincipalId, targetPrincipalId, CredentialId.New(), now), default);
       Profile mergedProfile = (await efProfileStore.FindAsync(targetProfileId))!;
       mergedProfile.DisplayName.ShouldBe(populated ? "Grace" : "Ada");

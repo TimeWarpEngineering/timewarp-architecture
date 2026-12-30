@@ -6,7 +6,7 @@ namespace TimeWarp.Architecture.Web.Server;
 
 internal sealed record DirectoryRow(DirectoryPerson DirectoryPerson, PrincipalId? OwnerPrincipalId,
   DirectoryChange DirectoryChange, string? Reason, DirectoryProfile? PreviousDirectoryProfile,
-  string? LocalName, string? LocalEmail, bool Excluded, bool Selected)
+  string? LocalName, string? LocalEmail, bool Excluded, bool Selected, bool AutomaticName = true)
 {
   internal DirectoryProfile For(PrincipalId principalId) => new(principalId, DirectoryPerson.DisplayName?.Trim(),
     (DirectoryPerson.Mail ?? DirectoryPerson.UserPrincipalName)?.Trim(), DirectoryPerson.JobTitle,
@@ -50,7 +50,7 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
       Principal? principal = ownerPrincipalId is null ? null : await SurvivorAsync(ownerPrincipalId.Value, cancellationToken);
       Profile? profile = principal is null ? null : await profileStore.FindAsync(ProfileId.From(principal.Id.Value), cancellationToken);
       DirectoryRow directoryRow = new(directoryPerson, principal?.Id, DirectoryChange.Skipped, reason,
-        previousDirectoryProfile, profile?.DisplayName, profile?.Email, reason is not null, false);
+        previousDirectoryProfile, profile?.DisplayName, profile?.Email, reason is not null, false, profile?.ProfileNameSource != ProfileNameSource.Chosen);
       if (reason is not null)
       {
         if (previousDirectoryProfile is not null && principal is { IsQuarantined: false })
@@ -148,10 +148,10 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
     return new(now, actorPrincipalId, [.. created], [.. updated], [.. locked], [.. unlocked], skipped, refused);
   }
 
-  internal static (string Name, string? Email) ProfileValues(string name, string? email,
+  internal static (string Name, string? Email) ProfileValues(string name, bool automaticName, string? email,
     DirectoryProfile? previousDirectoryProfile, DirectoryProfile currentDirectoryProfile)
   {
-    if ((name == ProfilePreferenceDefaults.DisplayName || name == previousDirectoryProfile?.DisplayName) &&
+    if (automaticName &&
         currentDirectoryProfile.DisplayName is { Length: > 0 and <= Profile.DisplayNameMaxLength } displayName)
     {
       name = displayName;
@@ -170,12 +170,11 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
   {
     var profileId = ProfileId.From(currentDirectoryProfile.PrincipalId.Value);
     Profile? storedProfile = await profileStore.FindAsync(profileId, cancellationToken);
-    Profile profile = storedProfile ?? Profile.Create(profileId, ProfilePreferenceDefaults.DisplayName,
-      ProfilePreferenceDefaults.Language, ProfilePreferenceDefaults.Region, ProfilePreferenceDefaults.Theme);
+    Profile profile = storedProfile ?? ProfilePreferenceDefaults.Create(profileId);
     string name = profile.DisplayName;
     string? email = profile.Email;
-    (string nextName, string? nextEmail) = ProfileValues(name, email, previousDirectoryProfile, currentDirectoryProfile);
-    if (nextName != name) profile.Rename(nextName);
+    (string nextName, string? nextEmail) = ProfileValues(name, profile.ProfileNameSource != ProfileNameSource.Chosen, email, previousDirectoryProfile, currentDirectoryProfile);
+    if (nextName != name) profile.Rename(nextName, ProfileNameSource.Registered);
     if (nextEmail != email) profile.SetEmail(nextEmail);
 
     if (storedProfile is null) await profileStore.AddAsync(profile, cancellationToken);

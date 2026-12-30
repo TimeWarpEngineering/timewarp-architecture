@@ -8,8 +8,8 @@
 // client-supplied id. [EndpointAuthorize] profile.write — this is never a gate on passkey/agent-key
 // register, session, or token (locked 104 decision 1). AuthenticationSchemes: identity-session +
 // mock-identity-session (human chrome; agents do not edit this product profile).
-// Email is optional. DisplayName remains required (chrome always has a display name; create-if-missing
-// defaults to Member). Response echoes IProfileDetails so the SPA copies server-accepted fields.
+// Email is optional. A blank name restores the generated name.
+// Response echoes IProfileDetails so the SPA copies server-accepted fields.
 // SessionOrAgentToken (task 409): a linked agent acting for the human reaches this contract;
 // the policy uses the human's permissions limited by the grant (AuthenticationSchemeNames Design).
 #endregion
