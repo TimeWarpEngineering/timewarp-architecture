@@ -82,19 +82,19 @@ required
 
 ## Checklist
 
-- [ ] The address follows the accepted organizations without configuration or restart
-- [ ] The whole exchange uses one address; tested with a home and a second organization, adding,
+- [x] The address follows the accepted organizations without configuration or restart
+- [x] The whole exchange uses one address; tested with a home and a second organization, adding,
       removing, "Any organization", and a change during a sign-in
-- [ ] An organization that is not accepted is still refused after the wider address is in use
-- [ ] A single-organization registration cannot lock out the home organization
-- [ ] Legacy `organizations` and `common` settings still work
-- [ ] `dev entra setup` and `dev entra status` show and handle the kind of registration
-- [ ] Names and domains shown everywhere listed, with one shared label
-- [ ] Adding by id without the Graph permission ends with a confirmed domain
-- [ ] Old entries with only an id get their label
-- [ ] `skills/tw-deploy`, `auth.md`, `overview.md` and Design regions agree with the change
-- [ ] Screenshots of the changed pages, light, dark and 390 pixels wide
-- [ ] `work.md` Results: the steps for Steven's test with two real accounts, in click order, and
+- [x] An organization that is not accepted is still refused after the wider address is in use
+- [x] A single-organization registration cannot lock out the home organization
+- [x] Legacy `organizations` and `common` settings still work
+- [x] `dev entra setup` and `dev entra status` show and handle the kind of registration
+- [x] Names and domains shown everywhere listed, with one shared label
+- [x] Adding by id without the Graph permission ends with a confirmed domain
+- [x] Old entries with only an id get their label
+- [x] `skills/tw-deploy`, `auth.md`, `overview.md` and Design regions agree with the change
+- [x] Screenshots of the changed pages, light, dark and 390 pixels wide
+- [x] `work.md` Results: the steps for Steven's test with two real accounts, in click order, and
       what an existing development registration needs before it
 
 ## Notes
