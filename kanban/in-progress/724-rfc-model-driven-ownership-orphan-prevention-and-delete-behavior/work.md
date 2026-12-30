@@ -19,6 +19,8 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 ## Session
 
+- Round 2 review, Codex general, effort 3, uncapped. Trace assisted with read-only EF mapping and test inspection. The host records session identifiers.
+
 - Round 1 review, Codex general, effort 3, with read-only persistence tracing by trace. The host records the session identifiers.
 
 - Implementer: Grok rfc oracle (2026-12-30)
@@ -29,7 +31,7 @@ Define how Architecture generates domain operations and EF mappings from the UML
 ## Review
 
 - Round 1: Changes requested — M1, M2, M3, M4, M5. Fixed on the implement-fix-2 pass.
-
+- Round 2: Blocked — open M6
 ## Notes
 
 - Working RFC: `rfc/rfc.md`. Ballots are sidecars under `rfc/` and are copied into the Reviewer opinions section without rewriting them.
@@ -50,6 +52,8 @@ Define how Architecture generates domain operations and EF mappings from the UML
 A both-ends-single association emits `WithOne`, so PostgreSQL unique-indexes that foreign key. A second non-null self-reference inserted with SQL is rejected, and several null references stay allowed. A strict value-object composition emits a `BEFORE UPDATE` trigger that rejects a change to the owner column, and the row keeps its owner. Entity composition stays TWE022. The PostgreSQL suite applies the generated teaching configuration, typed ids, and cardinality. An unloaded tracked `Remove` and `ExecuteDelete` are separate cases, and both leave the principal, the dependent, and the owned line in place. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures.
 
 ### Review disposition
+
+Round 2 (general, effort 3) requests changes. Five bugs fixed (M1–M5), one suggestion open (M6), zero nits and zero exceptions. The generated guard rejects reparenting once installed. The shipped guidance needs to explain when to install it because EF schema creation alone leaves it absent. The restatement matches the task. Reviewed the fix delta and recorded gates without rerunning them. See the [framework](review/review-framework.md), [round 2 review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
 
 Round 1 (general, effort 3) requested M1–M5. This pass fixes them. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
 
