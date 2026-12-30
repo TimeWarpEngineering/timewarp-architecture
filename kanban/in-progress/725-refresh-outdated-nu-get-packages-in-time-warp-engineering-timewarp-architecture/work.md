@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 725 on 2026-12-31.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T19:50:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 04f1e6c4-1e19-4b3b-ac32-9e156c8dc974, max-turns 80, artifacts verdict.json — 2026-12-30T19:52:53Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,14 @@
 
 Updated TimeWarp.Ramani.UseCases, Classes, DevTools and Classes.Generators.Sources together from 1.0.0-beta.39 to 1.0.0-beta.40. Set the shared package and template version to 2.0.0-beta.53 for the release wave. The existing project reference and runtime asset settings are unchanged.
 
+Also in the diff, added to this record by the round 1 reviewer (M1): TimeWarp.Nuru and TimeWarp.Nuru.DevCli 4.0.0-beta.35 to beta.36, TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.22 to beta.23, and TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform 1.0.0-beta.31 to beta.32. They are outside the task's `TimeWarp.Ramani*` filter. The likely source is `ganda repo audit --fix` (`package-pin-currency`), whose changes are baseline policy.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewer-claude (claude-opus-5-6), reviewed a58f35a1c.
+- Findings: 0 bug, 0 suggestion, 1 nit (M1, fixed: the six pins above were missing from Results). 0 open.
+- Disposition: clean. Host-written records are under `review/` (`review-framework.md`, `round-1/`).
+
 ### How to validate
 
 - Smoke — run the gates below and inspect the four Ramani entries in the generated SmokeDefault Directory.Packages.props.
@@ -35,3 +44,7 @@ Updated TimeWarp.Ramani.UseCases, Classes, DevTools and Classes.Generators.Sourc
   - tests/container-apps/api/api-jaribu-tests: 14/14 succeeded via MTP.
   - tests/common/timewarp-testing-tests: 19/19 succeeded via MTP.
 - `ganda repo audit --fix` passed with 50 checks, 0 blocking failures and 4 advisory warnings (build-settings, gitignore-scope, workflow-settings and written-paths). The build and template smoke results above held both before and after the central pins changed.
+
+## Review
+
+- Round 1: Done
