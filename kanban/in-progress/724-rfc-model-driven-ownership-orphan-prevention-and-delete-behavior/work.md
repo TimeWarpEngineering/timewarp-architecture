@@ -28,6 +28,7 @@ Define how Architecture generates domain operations and EF mappings from the UML
 - Implement-fix-3: Grok (2026-12-31). M6. The owner trigger is installed after the tables exist. Flow and this repo had no earlier statement of that step.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-30T17:26:37Z
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2c7fd-5ff0-7902-81a2-58e868ca35ec, max-turns 500, Done — 2026-12-30T18:55:48Z
+- Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2c851-4c7e-7893-89ac-17785c2201b3, max-turns 500, Done — 2026-12-30T19:10:09Z
 
 ## Review
 
