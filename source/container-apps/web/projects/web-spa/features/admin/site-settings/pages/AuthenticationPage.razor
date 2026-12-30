@@ -496,7 +496,7 @@
                   {
                     <p class="authentication-row">Your organization list is kept for later.</p>
                   }
-                  @if (GuidAuthority && (WantsWorkAccounts || Confirmed || PolicySource.RegistrationConfirmed)
+                  @if (Rules.Offered && GuidAuthority && (WantsWorkAccounts || Confirmed || PolicySource.RegistrationConfirmed)
                     && Guid.TryParse(PolicySource.RegistrationClient, out Guid client))
                   {
                     <div id="confirm-work-accounts" class="authentication-row twe-stack">

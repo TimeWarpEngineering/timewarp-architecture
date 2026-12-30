@@ -117,6 +117,11 @@ Keep the command and removal.
 Require Policy(siteSettings, authenticationWiring).Offered in NeedsConfirmation in place of Microsoft365Wired.
 Add a checklist test with entraSignInEnabled: false and acceptance Any that asserts microsoft-365-configured-not-offered is present and confirm-work-accounts is absent.
 
+### Review round 3 goal (M11)
+
+Add Rules.Offered to the work-account confirmation condition on the Authentication page.
+Add a case beside Registration_Warning_Should_Follow_The_Organization_List with entraSignInEnabled false and acceptance Any, asserting that the 'Only home accounts can sign in' text is absent.
+
 ## Review round 1 fixes
 
 - M1 and M4. Use automatic callbacks on direct localhost, accept Development HTTPS loopback addresses and ask for an audience only on first deployed setup.
@@ -131,7 +136,7 @@ Read-only inventory of the one accessible Azure subscription found one Web.Serve
 
 ## Results
 
-Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations, lists credential expiry dates and supports renewal without removing the live key. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when Microsoft 365 sign-in is offered and other organizations are allowed. Tasks 669, 673, 675 and 677 were closed as superseded.
+Administrators can copy Microsoft 365 instructions for local development, ACA or ACA with Neon from Admin → Microsoft 365 sign-in. Setup preserves manually configured registrations, lists credential expiry dates and supports renewal without removing the live key. Directory sync points to the instructions when Graph permission is missing and leaves consent to a tenant administrator. The deployed CLI plans by default, applies approved changes to a dedicated registration and AppHost settings, and checks active Azure Container Apps revisions. Address changes retain earlier callbacks. The browser guide and its managed override are gone. Setup, Microsoft 365 and Settings point to the Authentication confirmation when Microsoft 365 sign-in is offered and other organizations are allowed. Authentication hides the work-account confirmation while Microsoft 365 sign-in is off. Tasks 669, 673, 675 and 677 were closed as superseded.
 
 ### How to validate
 
@@ -178,11 +183,20 @@ Smoke the checklist with an unconfirmed registration, a home tenant and Any orga
 - `./bin/dev test source/container-apps/web/features/settings/assistant-setup-row-tests.cs` passed, including the disabled and enabled cases.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings for build settings, gitignore scope, workflow settings and written paths.
 
+### Round 3 validation (M11)
+
+Smoke /Admin/Authentication with a wired GUID tenant and an unconfirmed registration. Choose Any organization, clear Offer Microsoft 365 sign-in, then select it again. Expect the confirmation warning to disappear and return with the organization selection intact.
+
+- `./bin/dev build` passed with zero errors and warnings after folding the new case into the existing controls matrix to meet TWA0038.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed via the project class filter. This file has no standalone guard. The matrix checks the home-only warning with sign-in both disabled and enabled.
+- Playwright CLI verified the off, on and off transitions and captured the disabled draft. Used the Release Development Web.Server with synthetic Entra settings and a virtual administrator passkey because Aspire port 22124 was occupied.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings for build settings, gitignore scope, workflow settings and written paths.
+
 ### Browser evidence
 
 - [/admin/microsoft-365 · 390-pixel layout](evidence/admin-microsoft-365-mobile.png)
 - [/admin/directory-sync · simulated Graph permission error](evidence/admin-directory-sync.png)
-- [/Admin/Authentication · work account confirmation checkbox](evidence/admin-authentication.png)
+- [/Admin/Authentication · sign-in off with no confirmation warning](evidence/admin-authentication.png)
 - [/admin/microsoft-365 · unconfirmed external organizations and agent instructions](evidence/admin-microsoft-365-confirmation.png)
 - [/admin/microsoft-365 · configured sign-in and agent instructions · dark](evidence/admin-microsoft-365-dark.png)
 - [/admin/microsoft-365 · first setup and agent instructions · dark](evidence/admin-microsoft-365-first-dark.png)
