@@ -10,9 +10,9 @@
 // Attachments reuse GetFeedback.Attachment, whose DownloadPath the download endpoint serves to
 // the owner and to admin.feedback.read, and whose IsFilePresent says whether that download still
 // has a file (task 522).
-// Task 336: OwnerDisplayName is the filer's profile display name, set only when the caller
-// holds admin.profiles.read and the filer has a profile row; every admin endpoint that returns
-// this view fills it the same way, so a mutation never blanks the name on the detail page.
+// Callers with admin.profiles.read see OwnerDisplayName. Without a profile row, the owner
+// gets their registered name or, if none exists, a generated name. Every admin endpoint
+// fills this field the same way so a mutation never blanks the name on the detail page.
 // An agent token is not granted admin.profiles.read, so OwnerDisplayName stays null and the
 // caller sees OwnerPrincipalId only. Severity (task 378) is on this view and not on the
 // filer's contracts. LastActivityAt (task 520) is too: FiledAt, then the newest thread entry's

@@ -343,7 +343,6 @@ internal partial class DirectorySync_Given_
       throw new TimeoutException("Profile storage unavailable");
 
     public Task<Profile?> FindAsync(ProfileId profileId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<IReadOnlyList<Profile>> SearchAsync(string term, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task AddAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default) => throw new NotSupportedException();
