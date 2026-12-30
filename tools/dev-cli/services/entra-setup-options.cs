@@ -14,4 +14,5 @@ internal sealed record EntraSetupOptions(
   string? PublicOrigin,
   IReadOnlyList<string> RedirectUri,
   bool NewSecret,
-  bool DryRun);
+  bool DryRun,
+  bool Sync = false);

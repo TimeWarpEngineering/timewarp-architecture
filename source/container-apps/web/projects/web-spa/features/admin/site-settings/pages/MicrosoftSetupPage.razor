@@ -1,159 +1,65 @@
 @namespace TimeWarp.Architecture.Features.Admin.SiteSettings
 @inherits BaseComponent
+@using TimeWarp.Architecture.Features.Settings
+@using TimeWarp.Identity
 
 @code {
   public static Icon? NavIcon => new Icons.Regular.Size20.Key();
   public static string Title => "Microsoft 365 sign-in";
-  [SupplyParameterFromQuery(Name = "guide")] public string? Step { get; set; }
-  private GuideStep CurrentGuideStep => GuideSteps.Parse(Step);
-  private Task LoadAsync() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Load);
-  private Task CancelAsync() => MicrosoftState.ReadMicrosoft(GuideStep.Start, GuideOperation.Cancel);
+  private const string CopySlot = "microsoft-setup";
 
-  protected override async Task OnParametersSetAsync()
+  protected override async Task OnInitializedAsync()
   {
-    await base.OnParametersSetAsync();
-    if (RendererInfo.IsInteractive) await LoadAsync();
+    await base.OnInitializedAsync();
+    if (RendererInfo.IsInteractive) await NoSubSiteSettingsState.FetchSiteSettings();
   }
 }
 
 <TimeWarpPage Title="Microsoft 365 sign-in">
   <div class="twe-stack">
-    @if (MicrosoftState.Error is { } error)
+    @if (SiteSettingsState.SiteSettingsResponse is { } data)
     {
-      <p role="alert">@error</p>
-      <FluentButton OnClick="@LoadAsync">Retry</FluentButton>
-    }
-    else if (MicrosoftState.GuideData is not { } data || IsAnyActive(typeof(MicrosoftState.ReadMicrosoftActionSet.Action)))
-    {
-      <p role="status">Loading Microsoft 365 settings…</p>
+      <Section Title="Current settings">
+        <div class="twe-stack">
+          <dl>
+            <dt>Status</dt><dd>@data.MicrosoftStatus</dd>
+            <dt>Sign-in address</dt><dd>@(data.SignInOrigin ?? "Not configured")</dd>
+            <dt>Home organization</dt><dd>@(data.ConfigurationTenantDisplayName ?? data.ConfigurationTenantDomain ?? data.ConfigurationHomeTenantId?.ToString() ?? "Not configured")</dd>
+            <dt>Accepted organizations</dt>
+            <dd>
+              @if (data.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any)
+              {
+                <text>Any organization</text>
+              }
+              else
+              {
+                <span>@(data.ConfigurationHomeTenantId is null ? "No home organization" : "Home organization")</span>
+                @foreach (var organization in data.EntraAcceptedTenants.Where(tenant => tenant.TenantId != data.ConfigurationHomeTenantId))
+                {
+                  <OrganizationLabel Tenant="@organization" />
+                }
+              }
+            </dd>
+          </dl>
+          @if (SiteSettingsState.SiteSettingsResponse?.SetupChecklist.Any(item => item.Id == "confirm-work-accounts") == true)
+          {
+            <p role="status">Only home accounts can sign in until an administrator <RouteLink Route="/Admin/Authentication#confirm-work-accounts">confirms support for other organizations</RouteLink> and saves.</p>
+          }
+          <p>After setup, link your own Microsoft account in <RouteLink Route="/Settings">Settings</RouteLink>.
+            New people can only create accounts with Microsoft if you allow it in <RouteLink Route="/Admin/Authentication">Authentication</RouteLink>.</p>
+        </div>
+      </Section>
+      <Section Title="Set up with your agent">
+        <div class="twe-stack">
+          <div><FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => AgentLinksState.CopyOnboarding(CopySlot, data.MicrosoftInstructions))">Copy instructions for your agent</FluentButton></div>
+          @if (AgentLinksState.CopiedSlot == CopySlot) { <span role="status">Copied</span> }
+          <pre><code>@data.MicrosoftInstructions</code></pre>
+        </div>
+      </Section>
     }
     else
     {
-      <Section Title="Next step">
-        <div class="twe-stack actions">
-        @if (!string.IsNullOrEmpty(data.Message)) { <p role="status">@data.Message</p> }
-        @switch (data.GuideAction)
-        {
-          case GuideAction.Discover:
-          case GuideAction.Confirm:
-            @if (data.GuideAction == GuideAction.Confirm)
-            {
-              <p>Review the proposed changes below before authorizing a write to your Microsoft directory.</p>
-            }
-            <form method="post" action="@(MicrosoftAdministration.GuideUrl + "start&challenge=true")">
-              <input type="hidden" name="__RequestVerificationToken" value="@data.Token" />
-              <input type="hidden" name="action" value="@(data.GuideAction == GuideAction.Discover ? "discover" : "confirm")" />
-              <input type="hidden" name="revision" value="@data.Plan?.Revision" />
-              <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">@(data.GuideAction == GuideAction.Discover ? "Discover registration" : "Approve changes and authorize write")</FluentButton>
-            </form>
-            break;
-          case GuideAction.Plan:
-            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Plan))">Preview changes</FluentButton>
-            break;
-          case GuideAction.Apply:
-            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="@(() => MicrosoftState.ReadMicrosoft(CurrentGuideStep, GuideOperation.Apply))">Apply approved changes</FluentButton>
-            break;
-          case GuideAction.None:
-            <p>@data.Instruction</p>
-            break;
-          default:
-            throw new InvalidOperationException("Unknown setup action.");
-        }
-        @if (data.Status is not null)
-        {
-          <FluentButton OnClick="@CancelAsync">Cancel</FluentButton>
-        }
-        </div>
-      </Section>
-      @if (data.Plan is { } plan)
-      {
-        <Section Title="Proposed changes">
-          <div class="twe-stack">
-            <dl>
-              <dt>Action</dt><dd>@plan.Action</dd>
-              <dt>Registration</dt><dd>@(plan.Client ?? "New")</dd>
-              <dt>Audience observed by Graph</dt><dd>@plan.Audience</dd>
-              <dt>Callback</dt><dd>@plan.Callback</dd>
-              <dt>Operation ID</dt><dd>@plan.Operation</dd>
-              @if (plan.CanApply)
-              {
-                <dt>Target audience</dt><dd>AzureADMultipleOrgs</dd>
-                <dt>Registration changes</dt><dd>@(plan.Action == "Create" ? "Register the callback above." : "Keep the client ID, redirects and credentials.")</dd>
-                <dt>Create service principal</dt><dd>@(plan.CreatePrincipal ? "Yes" : "No")</dd>
-                <dt>Add a 90-day credential</dt><dd>@(plan.AddPassword ? "Yes" : "No")</dd>
-              }
-            </dl>
-            @if (plan.CanApply)
-            {
-              <p>After verification and restart, managed configuration overrides deployment settings for the home organization shown below.
-                Restricted keeps the saved list shown under Current settings and includes this home. Site settings stay unchanged.</p>
-            }
-          </div>
-        </Section>
-      }
-      <Section Title="Current settings">
-        <dl>
-          <dt>Status</dt><dd>@(data.Status ?? "Deployment configuration")</dd>
-          <dt>Client</dt><dd>@data.Client (@data.ClientSource)</dd>
-          <dt>Sign-in address</dt>
-          <dd>@(data.Authority == "Inactive" ? "Inactive" : data.WorkAccounts
-            ? (data.Mode == "Any" ? "Any work account" : "Any work account; this app accepts only the organizations listed")
-            : $"Only {data.SignInHomeEntraAcceptedTenant?.DisplayName ?? data.SignInHomeEntraAcceptedTenant?.Domain ?? "the home organization"}")</dd>
-          <dt>Home organization</dt>
-          <dd>
-            @if (data.HomeEntraAcceptedTenant is { } home)
-            {
-              <OrganizationLabel Tenant="@home" />
-            }
-            else
-            {
-              @data.Home
-            }
-          </dd>
-          <dt>Audience</dt><dd>@(data.Plan?.Audience ?? "Unknown until discovery")</dd>
-          <dt>Accepted organizations</dt><dd class="twe-stack">
-            @if (data.AcceptedOrganizations is { } organizations)
-            {
-              @if (data.SignInHomeEntraAcceptedTenant is { } acceptedHome)
-              {
-                <OrganizationLabel Tenant="@acceptedHome" />
-              }
-              @foreach (var organization in organizations)
-              {
-                <OrganizationLabel Tenant="@organization" />
-              }
-              @if (organizations.Length == 0 && data.SignInHomeEntraAcceptedTenant is null)
-              {
-                <text>None</text>
-              }
-            }
-            else
-            {
-              @data.Tenants
-            }
-          </dd>
-        </dl>
-        @if (data.RequiresReconciliation)
-        {
-          <p>Have the directory administrator remove the orphan credential named for this operation. Set EntraProvisioning:ReconciledOperation to the operation ID, restart and rediscover. Never delete the journal.</p>
-        }
-      </Section>
+      <p role="status">Loading Microsoft 365 settings…</p>
     }
-    <Section Title="Registration and sign-in">
-      <div class="twe-stack">
-    <p class="ds-subtitle">Keep a local administrator passkey available. Entra can reject a partner with AADSTS50020 before the local list is checked if the registration or authority allows only the home tenant.</p>
-    <RouteLink Route="/Admin/Authentication#setup-tenant-mode">Authentication and tenants</RouteLink>
-
-      <p>To accept another organization, verify that the Microsoft registration supports accounts in any organizational directory.
-        Confirm that setting on Authentication, add the organization and save. The next sign-in uses the saved list.
-        Removing the last partner restores home-only sign-in for a home registration.</p>
-      <p>Optional Microsoft Graph permission CrossTenantInformation.ReadBasic.All lets the app look up organization names and domains by ID.
-        Without it, enter a domain to find its ID.</p>
-      </div>
-    </Section>
-    <Section Title="Directory approval">
-      <p>Use a home administrator account for discovery (Application.Read.All) and approved writes (Application.ReadWrite.All). Normal sign-in needs neither grant.
-        Ask the partner administrator to review the target app in their <RouteLink Route="https://entra.microsoft.com/" rel="noreferrer">Entra admin center</RouteLink> under Enterprise applications and approve sign-in if required. Then retry in a new session.</p>
-    </Section>
   </div>
 </TimeWarpPage>

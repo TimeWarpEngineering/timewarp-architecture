@@ -11,7 +11,7 @@
 // The assistant name is Admin → AI (UpdateAssistantName), not this page.
 // Task 231: policy fields bind ISiteSettingsDetails via EditForm + FluentButton submit
 // (RoleForm pattern). The working copy is UpdateSiteSettings.Command, built with From.
-// Registration details live in the provisioning guide. The home tenant from
+// Registration details live in Microsoft 365 sign-in. The home tenant from
 // configuration is a fixed row of the accepted-tenant list (task 555).
 // Task 234: FormSection / FormGrid / FormField / FormActions; FluentSelect for
 // PasskeyPromptMode; no page-local twe-settings CSS.

@@ -274,11 +274,11 @@ namespace TimeWarp.Architecture.Features.Settings
         "SignInOptions",
       ];
 
-      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(9);
+      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(10);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
         authenticationSetupChecklistItem.PagePath.ShouldBe(authenticationSetupChecklistItem.Id == AuthenticationSetupChecklist.AssistantNoChatTargetId ? "/Admin/AI" : "/Admin/Authentication");
-        authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed && authenticationSetupChecklistItem.Id != "administrators-only-no-alternative");
+        authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed && authenticationSetupChecklistItem.Id is not ("administrators-only-no-alternative" or "confirm-work-accounts"));
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
         authenticationSetupChecklistItem.Text.ShouldEndWith(".");
         foreach (string name in forbidden)

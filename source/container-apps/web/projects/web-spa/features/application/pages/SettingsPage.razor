@@ -203,6 +203,10 @@
                           RevokeDisabledHintDataQa="UnlinkMicrosoft365Hint"
                           OnRevoke="ConfirmRevokeAsync"
                           OnRename="RenameAsync" />
+          @if (SiteSettingsState.SiteSettingsResponse?.SetupChecklist.Any(item => item.Id == "confirm-work-accounts") == true)
+          {
+            <p role="status">Only home accounts can sign in until an administrator <RouteLink Route="/Admin/Authentication#confirm-work-accounts">confirms support for other organizations</RouteLink> and saves.</p>
+          }
           @if (CanLinkMicrosoft365)
           {
             <p>Choose the Microsoft account you want to link. Each linked account can sign in to this profile with all your roles and permissions.</p>

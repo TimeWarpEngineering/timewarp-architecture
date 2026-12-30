@@ -21,6 +21,9 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
   [Option("tenant", Description = "Tenant id, default domain, or display name (match against visible Azure tenants)")]
   public string? Tenant { get; set; }
 
+  [Option("target", Description = "ACA deployment target (aca or aca-neon)")]
+  public string? Target { get; set; }
+
   internal sealed class Handler : IRequestHandler<EntraStatusCommand, Unit>
   {
     private readonly ITerminal Terminal;
@@ -40,6 +43,12 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       CancellationToken = ct;
 
       if (!AppFeatures.Require(Terminal, "dev entra status", AppFeatures.WebAppFeature)) return Unit.Value;
+      if (command.Target is not null)
+      {
+        await DeployedEntraRunner.RunAsync(Terminal, command.Target, command.Tenant,
+          null, null, null, false, false, true, ct).ConfigureAwait(false);
+        return Unit.Value;
+      }
 
       if (!EntraCli.TryFindRepoRoot(Terminal, out string repoRoot))
       {

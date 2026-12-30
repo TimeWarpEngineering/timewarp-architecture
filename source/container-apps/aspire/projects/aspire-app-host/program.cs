@@ -63,6 +63,11 @@ internal class Program
 #endif
 #if web
     IResourceBuilder<DotnetProjectResource> webServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, projectResourceOptions => projectResourceOptions.LaunchProfileName = "Web.Server");
+    if (distributedApplicationBuilder.ExecutionContext.IsPublishMode)
+    {
+      webServerResourceBuilder.WithEnvironment("Publish__Target", publishTarget.Name);
+    }
+
     IResourceBuilder<DotnetProjectResource>? devToolsHostResourceBuilder = WebServerResource.Configure(distributedApplicationBuilder, webServerResourceBuilder);
 
 #if api

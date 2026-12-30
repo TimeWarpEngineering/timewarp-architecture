@@ -143,11 +143,14 @@ public partial class Program : IAspNetProgram
 
       ConfigureHostApplicationBuilder(webApplicationBuilder);
       ConfigureConfiguration(webApplicationBuilder.Configuration);
-      EntraProvisioningEndpoints.Register(webApplicationBuilder);
       ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration, webApplicationBuilder.Environment.EnvironmentName);
 
       WebApplication webApplication = webApplicationBuilder.Build();
       logger = webApplication.Services.GetRequiredService<ILogger<Program>>();
+      if (webApplication.Configuration.GetSection("EntraProvisioning").Exists())
+      {
+        LogObsoleteProvisioning(logger);
+      }
 
       webApplication.MapDefaultEndpoints();
 
@@ -314,7 +317,6 @@ public partial class Program : IAspNetProgram
     webApplication.UseAgentSearchAdvertisement();
     TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
     webApplication.UseOpenApiRootAlias();
-    EntraProvisioningEndpoints.UseProtocol(webApplication);
     webApplication.UseRouting();
 
     webApplication.UseRateLimiter();
@@ -358,7 +360,6 @@ public partial class Program : IAspNetProgram
       return passkeySite is null ? Results.NotFound() : Results.Json(new { origins = passkeySite.ExactOrigins() });
     }).AllowAnonymous();
     BrandEndpoints.Map(webApplication);
-    EntraProvisioningEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);
@@ -387,6 +388,9 @@ public partial class Program : IAspNetProgram
   {
     serviceCollection.AddHealthChecks();
   }
+
+  [LoggerMessage(Level = LogLevel.Warning, Message = "EntraProvisioning settings and the entra.state journal are ignored. You can delete the file and remove the settings.")]
+  private static partial void LogObsoleteProvisioning(ILogger logger);
 
   [LoggerMessage(Level = LogLevel.Information, Message = "Starting web host")]
   private static partial void LogStartingWebHost(ILogger logger);

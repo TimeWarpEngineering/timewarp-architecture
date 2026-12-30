@@ -29,6 +29,8 @@ public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("M
 {
   public IReadOnlyList<string> RefusedPasskeyHosts { get; init; } = [];
 
+  public string? TenantRegistration { get; init; }
+
   public bool AssistantHasChatTarget { get; init; } = true;
 
   public static AuthenticationWiring From(EntraAuthenticationOptions entraAuthenticationOptions, PasskeyHostSightings passkeyHostSightings)
@@ -37,6 +39,7 @@ public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("M
     ArgumentNullException.ThrowIfNull(passkeyHostSightings);
     return new AuthenticationWiring(entraAuthenticationOptions.IsWired, entraAuthenticationOptions.HomeTenantId)
     {
+      TenantRegistration = Guid.TryParse(entraAuthenticationOptions.TenantId, out _) ? entraAuthenticationOptions.ClientId : null,
       RefusedPasskeyHosts = passkeyHostSightings.RefusedHosts
     };
   }

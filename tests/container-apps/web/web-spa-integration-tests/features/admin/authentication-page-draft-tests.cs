@@ -3,20 +3,11 @@
 #endregion
 
 #region Design
-// HtmlRenderer's static host reports IsInteractive false, so it never runs the page's fetch.
-// The shared InteractiveHtmlRenderer (infrastructure/) reports an interactive renderer and
-// renders AuthenticationPage in the same scope that can seed or update the snapshot. The form attributes
-// data-policy-version, data-entra-allow-bootstrap, and the accepted-tenant rows are the command.
-// Command.From(SiteSettings) runs after the fetch, on Cancel, and after a successful save.
-// A later SiteSettingsState arrives through ShouldReRender. An unedited command is replaced.
-// An edited command stays and takes the new version when the policy fields are unchanged.
-// Look up, Add, and Remove change the command. The stored response's tenant list stays put
-// until Save. Save's own handler accepts the saved response with force, because ShouldReRender
-// leaves a dirty command on the old version.
-// The configured home tenant is a fixed first row (data-qa HomeTenant) with no Remove button; a
-// stored entry with the same id folds into that row. AuthenticationPage.HomeTenantEntry builds it.
-// The setup checklist is Admin → Setup (task 615): this page renders none of it, even when the
-// stored response carries rows, and keeps the control element ids the rows link to.
+// InteractiveHtmlRenderer runs the fetch and lets tests seed or replace the site-settings snapshot.
+// Open, Cancel and successful Save copy the stored policy. Later snapshots refresh clean drafts and
+// preserve edited fields, advancing the version when policy fields are unchanged.
+// Tenant list edits stay local until Save. The fixed home row folds in a matching stored entry.
+// Setup owns the checklist. Authentication keeps the control anchors it links to.
 #endregion
 
 namespace AuthenticationPageDraft_;
@@ -323,18 +314,20 @@ internal partial class AuthenticationDraft_Should_
       select (wired, enabled, home, listed, bootstrap, entraTenantAcceptanceMode, passkeyAudience, passkeyPromptMode);
     foreach ((bool wired, bool enabled, bool home, bool listed, bool bootstrap, EntraTenantAcceptanceMode entraTenantAcceptanceMode, PasskeyAudience passkeyAudience, PasskeyPromptMode passkeyPromptMode) in combinations)
     {
-      GetSiteSettings.Response response = Settings(1, listed ? [EntraAcceptedTenant.IdOnly(TenantId)] : [],
-        homeTenantId: home ? TenantId : null, wired: wired);
-      response.EntraSignInEnabled = enabled;
-      response.EntraAllowBootstrap = bootstrap;
-      response.EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
-      response.PasskeyAudience = passkeyAudience;
-      response.PasskeyPromptMode = passkeyPromptMode;
+      GetSiteSettings.Response response = new(enabled, bootstrap, passkeyPromptMode, "Akili", 1,
+        configurationTenantId: home ? TenantId.ToString() : null, configurationHomeTenantId: home ? TenantId : null,
+        microsoft365Wired: wired, entraAcceptedTenants: listed ? [EntraAcceptedTenant.IdOnly(TenantId)] : [],
+        entraTenantAcceptanceMode: entraTenantAcceptanceMode, passkeyAudience: passkeyAudience)
+      {
+        RegistrationClient = Guid.NewGuid().ToString(),
+      };
       using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = response });
       using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
       string html = await RenderAsync(spaTestScope);
       bool on = wired && enabled;
       bool specific = on && entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted;
+      bool needsConfirmation = on && home && entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any;
+      html.Contains("Only home accounts can sign in", StringComparison.Ordinal).ShouldBe(needsConfirmation);
       html.ShouldContain("OpenEntraGuide");
       html.Contains("Offer Microsoft 365 sign-in", StringComparison.Ordinal).ShouldBe(wired);
       html.Contains("Let new people", StringComparison.Ordinal).ShouldBe(on);

@@ -28,6 +28,9 @@ public sealed class GetSiteSettings
     "Projects bound Authentication:Entra tenant fields onto GetSiteSettings so Admin/Authentication can show the app-registration tenant without a second endpoint.")]
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
+    private readonly string? SiteOrigin;
+    private readonly string? PublishTarget;
+    private readonly bool Development;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> Options;
     private readonly PasskeyHostSightings PasskeyHostSightings;
@@ -37,8 +40,13 @@ public sealed class GetSiteSettings
       ISiteSettingsStore siteSettingsStore,
       IOptions<EntraAuthenticationOptions> options,
       PasskeyHostSightings passkeyHostSightings,
-      IAssistantChatTargetCheck assistantChatTargetCheck)
+      IAssistantChatTargetCheck assistantChatTargetCheck,
+      Microsoft.Extensions.Configuration.IConfiguration? configuration = null,
+      IHostEnvironment? hostEnvironment = null)
     {
+      Development = hostEnvironment?.IsDevelopment() == true;
+      PublishTarget = configuration?["Publish:Target"];
+      SiteOrigin = configuration?["SiteMetadata:BaseUrl"];
       SiteSettingsStore = siteSettingsStore;
       Options = options;
       PasskeyHostSightings = passkeyHostSightings;
@@ -81,7 +89,12 @@ public sealed class GetSiteSettings
       return ToResponse(siteSettings, Options.Value, authenticationWiring);
     }
 
-    private static Response ToResponse(
+    private string? PublicOrigin(string? value) =>
+      Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == "https" && uri.UserInfo.Length == 0
+      && (uri.IsLoopback ? Development : uri.HostNameType == UriHostNameType.Dns)
+        ? uri.GetLeftPart(UriPartial.Authority) : null;
+
+    private Response ToResponse(
       SiteSettings siteSettings,
       EntraAuthenticationOptions configuredEntraAuthenticationOptions,
       AuthenticationWiring authenticationWiring)
@@ -91,6 +104,8 @@ public sealed class GetSiteSettings
         ? null
         : configuredEntraAuthenticationOptions.TenantDisplayName.Trim();
       string? domain = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantDomain) ? null : configuredEntraAuthenticationOptions.TenantDomain.Trim();
+      string? origin = PublicOrigin(configuredEntraAuthenticationOptions.PublicOrigin);
+      string? site = PublicOrigin(SiteOrigin) ?? origin;
       return new(
         entraSignInEnabled: siteSettings.EntraSignInEnabled,
         entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
@@ -112,6 +127,12 @@ public sealed class GetSiteSettings
         assistantEnabled: siteSettings.AssistantEnabled,
         footerLinks: [.. siteSettings.FooterLinks])
       {
+        SignInOrigin = origin ?? (Development ? "Localhost (automatic)" : null),
+        MicrosoftInstructions = MicrosoftSetupInstructions.Create(authenticationWiring, site, origin, Development, PublishTarget),
+        MicrosoftStatus = !authenticationWiring.Microsoft365Wired ? "Not configured" :
+          !siteSettings.EntraSignInEnabled ? "Sign-in disabled in Authentication" :
+          !configuredEntraAuthenticationOptions.DirectorySyncConfigured ? "Missing home organization or client secret" :
+          origin is null && !Development ? "Missing public sign-in address" : site != origin ? "Sign-in address has changed" : "Configured for sign-in",
         RegistrationClient = configuredEntraAuthenticationOptions.ClientId,
         RegistrationConfirmed = configuredEntraAuthenticationOptions.RegistrationConfirmed(siteSettings)
       };

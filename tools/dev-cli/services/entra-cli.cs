@@ -73,7 +73,14 @@ internal sealed class EntraCli
 
   internal Task<CommandOutput> SetUserSecretAsync(string key, string value, bool maskValue)
   {
-    string[] arguments = ["user-secrets", "set", key, value, "--project", WebServerProjectPath];
+    if (maskValue && !IsDryRun)
+    {
+      JsonObject valuesJsonObject = new() { [key] = value };
+      return CaptureAsync("dotnet", ["user-secrets", "set", "--project", WebServerProjectPath],
+        skipOnDryRun: true, maskArguments: false, maskAuthorizationHeader: false, input: valuesJsonObject.ToJsonString());
+    }
+
+    string[] arguments = ["user-secrets", "set", key, maskValue ? EntraSetup.MaskedSecret : value, "--project", WebServerProjectPath];
     return CaptureAsync("dotnet", arguments, skipOnDryRun: true, maskArguments: maskValue, maskAuthorizationHeader: false);
   }
 
@@ -109,7 +116,8 @@ internal sealed class EntraCli
     bool skipOnDryRun,
     bool maskArguments,
     bool maskAuthorizationHeader,
-    bool printStdoutNever = false)
+    bool printStdoutNever = false,
+    string? input = null)
   {
     if (IsDryRun)
     {
@@ -129,6 +137,7 @@ internal sealed class EntraCli
     return await Shell.Builder(executable)
       .WithArguments([.. arguments])
       .WithWorkingDirectory(RepoRoot)
+      .WithStandardInput(input ?? "")
       .WithNoValidation()
       .CaptureAsync(CancellationToken)
       .ConfigureAwait(false);
