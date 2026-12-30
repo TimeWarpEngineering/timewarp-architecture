@@ -85,6 +85,7 @@ pages again, and commit.
 
 - Resumed on 2026-12-30 from the pushed branch. Corrected the FormsSample coverage clause and checked all other names against the changed UI files.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T03:13:36Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8df30087-4fb1-40d3-9d4c-c8104aa38cf7, max-turns 200, artifacts verdict.json — 2026-12-30T03:17:06Z
 
 ### Page inventory and later build check
 
@@ -151,3 +152,7 @@ On resume, check that Profile picture and Profile have separate cards and that o
   - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` passed.
   - `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths with 45 unmatched paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
