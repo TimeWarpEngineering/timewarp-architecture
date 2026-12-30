@@ -2,6 +2,8 @@
 
 2026-12-30 · Task 715 implementation.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T10:26:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6ee730e5-d06a-44cf-8cec-543ecf6c541e, max-turns 200, artifacts verdict.json — 2026-12-30T10:30:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-30T10:44:23Z
 
 ## Goal (implementer restatement)
 
@@ -73,7 +75,15 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 - Evidence: a `covers` clause may name only UI files this task changed. One other name voids it.
 ```
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+
 ## Notes
+
+- Fix pass 2 addressed M1 through M9. Required principal stores now supply registered names on first read, avatar upload and merge. The backfill follows directory snapshot ids through successive merges. The preview labels only chosen names as personal.
+- Admin and feedback queries share fallback names, including for survivors. Removed the obsolete search API and its CA1862 suppression. Updated the profile hint and admin documentation, and removed the empty-profile messages.
+- Replaced Fox and Robin with Zebra and Toucan before release and updated both pinned examples.
 
 - The profile feature hashes the principal's UUID bytes in network order with SHA-256. Fixed examples exercise every position in both 16-word lists. Reviewed the color and animal combinations for neutral, speakable pairs. Names may collide. Only the principal id is a key.
 - Agent registration previously kept a nickname on the credential while the admin profile could be absent. New agents retain the nickname on their principal too. For existing agents, the first agent key's current nickname is the available registration evidence.
@@ -84,7 +94,7 @@ Launch note, 2026-12-30. Steven asked for this now, so it is no longer backlog w
 
 Accounts now get a stable, editable display name from their principal id when no chosen or registered name is available. Administrators can find and sort unopened and merged accounts by name. The profile records where its name came from so merges and Microsoft 365 sync preserve personal choices. Legacy “Member” values cannot be distinguished from the old default and are treated as unchosen. An explicit “Member” saved after upgrade is preserved.
 
-[Profile screenshot](evidence/profile-page.png) · [Evidence notes](evidence/readme.md)
+[Profile](evidence/profile-page.png) · [Principals](evidence/principals-page.png) · [Principal detail](evidence/principal-detail-page.png) · [Feedback owner](evidence/feedback-owner-link.png) · [Evidence notes](evidence/readme.md)
 
 ### How to validate
 
@@ -106,3 +116,21 @@ Accounts now get a stable, editable display name from their principal id when no
   - `source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed including the shared fixture `feedback-triage-world-tests.cs`, which has no standalone guard.
 - `./bin/dev template-smoke` passed for the default generated application, including its dev build and Jaribu tests. The initial packaging run was interrupted by SIGTERM.
 - `ganda repo audit --fix` passed 50 checks with no failures. Four warnings covered build settings, gitignore scope, workflow settings and written paths.
+
+#### Round 1 fixes
+
+- Smoke — Launch `Postgres__UseDataVolume=false aspire run --isolated`, register the first passkey, check /Profile and the two Principals views, file feedback and open /Admin/Feedback.
+- Expect — Playwright CLI showed “Lemon Panda 7405” in all four views and the support hint below the field. The feedback link pointed to the same principal.
+- `./bin/dev build` passed with zero errors and warnings after a spacing fix and extraction of the Graph test fixture to stay within the file length limit.
+- `./bin/dev test <files below> --no-build` ran the selections serially. The four project files have no standalone guard and ran by project filter. The feedback suites include the shared fixture `feedback-triage-world-tests.cs`, which has no standalone guard.
+  - `source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs` passed.
+  - `source/container-apps/web/features/feedback/feedback-owner-name-tests.cs` passed.
+  - `source/container-apps/web/features/profile/get-profile/get-profile-tests.cs` passed.
+  - `source/container-apps/web/features/profile/profile-avatar-tests.cs` passed on an individual rerun with the same command after correcting IDE0007.
+  - `tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs` passed.
+  - `tests/container-apps/web/web-infrastructure-tests/profile-postgres-persistence-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/agent-registration-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs` passed.
+  - `source/container-apps/web/features/admin/principals/list-principals/list-principals-tests.cs` passed.
+  - `source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed.
+- `ganda repo audit --fix` passed 50 checks with zero failures. Four warnings concerned build settings, gitignore scope, workflow settings and written paths.
