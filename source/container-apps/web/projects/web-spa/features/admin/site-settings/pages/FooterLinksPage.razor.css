@@ -3,8 +3,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--twe-space-3);
-  padding-block: var(--twe-space-3);
-  border-bottom: 1px solid var(--twe-rule);
 }
 
 .footer-entry label {
@@ -22,7 +20,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--twe-space-2);
-  margin-block-start: var(--twe-space-3);
 }
 
 @media (min-width: 1101px) {
@@ -41,7 +38,6 @@
   .footer-entry .footer-actions {
     grid-row: 2;
     grid-column: 4;
-    margin-block-start: 0;
   }
 }
 

@@ -318,171 +318,177 @@
 }
 
 <TimeWarpPage Title="Authentication">
-  @if (SiteSettingsState.HasSnapshot && PolicySource is not null)
-  {
-    @if (!Rules.CanOffer)
+  <div class="twe-stack">
+    @if (SiteSettingsState.HasSnapshot && PolicySource is not null)
     {
-      <div class="authentication-setup">
-        <FormSection Title="Microsoft 365" data-qa="Microsoft365Setup">
-          <div id="setup-offer-microsoft-365">
-            <div id="setup-allow-bootstrap">
-              <div id="setup-tenant-mode">
-                <div id="setup-accepted-tenants" class="authentication-tenants">
-                  <p class="authentication-row">Microsoft 365 sign-in is not set up.</p>
-                  <EntraProvisioningLink />
-                </div>
-              </div>
-            </div>
-          </div>
-        </FormSection>
-      </div>
-    }
-    <FormPrefillScope TSubmit="SiteSettingsState.UpdateSiteSettingsActionSet.Action" Model="Command" Noun="authentication">
-      <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="AuthenticationForm" novalidate>
-        <FluentValidator Validator="@SiteSettingsValidator" />
-        @if (Rules.CanOffer)
-        {
-          <FormSection Title="Microsoft 365"
-                       data-qa="AuthenticationSettings"
-                       data-policy-version="@Command.Version"
-                       data-entra-sign-in-enabled="@(Command.EntraSignInEnabled ? "true" : "false")"
-                       data-entra-allow-bootstrap="@(Command.EntraAllowBootstrap ? "true" : "false")"
-                       data-passkey-prompt="@Command.PasskeyPromptMode"
-                       data-tenant-mode="@Command.EntraTenantAcceptanceMode">
-            <div class="twe-stack">
-              <EntraProvisioningLink />
-              @if (SignInState.DirectorySyncAvailable)
-              {
-                <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
-              }
-            </div>
-            <FormGrid>
-              <div class="authentication-row" id="@(Rules.ShowAccountCreation ? null : "setup-allow-bootstrap")">
-                <div id="@(Rules.ShowOrganizationMode ? null : "setup-tenant-mode")">
-                  <div id="@(Rules.Offered ? null : "setup-accepted-tenants")">
-                    <CheckboxField @bind-Value=Details.EntraSignInEnabled Label="Offer Microsoft 365 sign-in"
-                                   Field="@nameof(ISiteSettingsDetails.EntraSignInEnabled)" Disabled=@IsBusy id="setup-offer-microsoft-365" />
+      @if (!Rules.CanOffer)
+      {
+        <Card>
+          <FormSection Title="Microsoft 365" data-qa="Microsoft365Setup">
+            <div id="setup-offer-microsoft-365">
+              <div id="setup-allow-bootstrap">
+                <div id="setup-tenant-mode">
+                  <div id="setup-accepted-tenants" class="authentication-tenants">
+                    <p class="authentication-row">Microsoft 365 sign-in is not set up.</p>
+                    <EntraProvisioningLink />
                   </div>
                 </div>
               </div>
-              @if (Rules.ShowAccountCreation)
-              {
-                <CheckboxField @bind-Value=Details.EntraAllowBootstrap Label="Let new people create an account with Microsoft 365"
-                               Field="@nameof(ISiteSettingsDetails.EntraAllowBootstrap)" Disabled=@IsBusy id="setup-allow-bootstrap" />
-              }
-              @if (Rules.ShowOrganizationMode)
-              {
-                <div class="authentication-row" id="@(Rules.ShowList ? null : "setup-accepted-tenants")">
-                  <FormField Label="Which organizations can sign in?" Field="@nameof(ISiteSettingsDetails.EntraTenantAcceptanceMode)" id="setup-tenant-mode">
-                    <FluentSelect TOption="EntraTenantAcceptanceMode" TValue="EntraTenantAcceptanceMode"
-                                  Items="@TenantAcceptanceModes" OptionText="@TenantAcceptanceLabel"
-                                  @bind-Value="Details.EntraTenantAcceptanceMode" AriaLabel="Which organizations can sign in?"
-                                  Width="100%" Disabled=@IsBusy data-qa="TenantAcceptanceMode" />
-                    <ValidationMessage For="@(() => Details.EntraTenantAcceptanceMode)" />
-                  </FormField>
-                </div>
-              }
-              @if (Rules.ShowList)
-              {
-                <FormField Label="Organizations" Field="@nameof(ISiteSettingsDetails.EntraAcceptedTenants)" id="setup-accepted-tenants">
-                  <div class="authentication-tenants">
-                    <div class="authentication-tenants__entry">
-                      <FluentTextInput @bind-Value="DomainDraft" AriaLabel="Organization domain or ID"
-                                       Placeholder="Domain or organization ID" Disabled=@IsBusy data-qa="AcceptedTenantDomain" />
-                      <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
-                                    OnClick=LookUpAsync data-qa="AcceptedTenantLookup">Look up</FluentButton>
-                    </div>
-                    @if (TenantsMessage is not null)
-                    {
-                      <span role="status" data-qa="AcceptedTenantsError">@TenantsMessage</span>
-                    }
-                    @if (Pending is { } found)
-                    {
-                      <div class="authentication-tenants__item" data-qa="OrganizationPreview">
-                        @Organization(found)
-                        <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
-                                      OnClick=AddTenant data-qa="AcceptedTenantAdd">@AddLabel</FluentButton>
-                      </div>
-                    }
-                    <ul class="authentication-tenants__list" data-qa="AcceptedTenants">
-                      @if (HomeTenant is { } home)
-                      {
-                        <li class="authentication-tenants__item" data-qa="HomeTenant" data-tenant-id="@home.TenantId.ToString("D")">
-                          @Organization(home)
-                          <em class="authentication-tenants__source">Home organization</em>
-                        </li>
-                      }
-                      @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants.Where(tenant => tenant.TenantId != HomeTenant?.TenantId))
-                      {
-                        <li class="authentication-tenants__item" data-qa="AcceptedTenant">
-                          @Organization(tenant)
-                          <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy
-                                        OnClick="@(() => RemoveTenant(tenant.TenantId))" data-qa="AcceptedTenantRemove">Remove</FluentButton>
-                        </li>
-                      }
-                    </ul>
-                    <ValidationMessage For="@(() => Details.EntraAcceptedTenants)" />
-                  </div>
-                </FormField>
-              }
-              else if (Command.EntraAcceptedTenants.Count > 0)
-              {
-                <p class="authentication-row">Your organization list is kept for later.</p>
-              }
-              @if (Rules.NoOrganization)
-              {
-                <p class="authentication-row" role="status">No organization is accepted. Every Microsoft 365 sign-in will be refused.</p>
-              }
-              @if (Rules.AnyoneCanJoin)
-              {
-                <p class="authentication-row" role="status">Anyone with a work account from any organization can create an account.</p>
-              }
-            </FormGrid>
+            </div>
           </FormSection>
-        }
-        <FormSection Title="Passkeys" data-qa="PasskeyAccountSettings" data-passkey-audience="@Command.PasskeyAudience">
-          <FormGrid>
-            <FormField Label="Who can use passkeys?" Field="@nameof(ISiteSettingsDetails.PasskeyAudience)" id="setup-passkey-audience">
-              <FluentRadioGroup TValue="PasskeyAudience" Items="@PasskeyAudiences" RadioLabel="@PasskeyAudienceLabel"
-                                RadioDisabled="@PasskeyAudienceDisabled" @bind-Value="Details.PasskeyAudience"
-                                AriaLabel="Who can use passkeys" Orientation="Orientation.Vertical" Disabled=@IsBusy data-qa="PasskeyAudience" />
-              @if (Rules.ShowAdministratorsOnly && Rules.AdministratorsOnlyReason is { } reason)
+        </Card>
+      }
+      <Card>
+        <FormPrefillScope TSubmit="SiteSettingsState.UpdateSiteSettingsActionSet.Action" Model="Command" Noun="authentication">
+          <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="AuthenticationForm" novalidate>
+            <FluentValidator Validator="@SiteSettingsValidator" />
+            @if (Rules.CanOffer)
+            {
+              <FormSection Title="Microsoft 365"
+                           data-qa="AuthenticationSettings"
+                           data-policy-version="@Command.Version"
+                           data-entra-sign-in-enabled="@(Command.EntraSignInEnabled ? "true" : "false")"
+                           data-entra-allow-bootstrap="@(Command.EntraAllowBootstrap ? "true" : "false")"
+                           data-passkey-prompt="@Command.PasskeyPromptMode"
+                           data-tenant-mode="@Command.EntraTenantAcceptanceMode">
+                <div class="twe-stack">
+                  <EntraProvisioningLink />
+                  @if (SignInState.DirectorySyncAvailable)
+                  {
+                    <RouteLink Route="/admin/directory-sync" data-qa="OpenDirectorySync">Directory sync</RouteLink>
+                  }
+                </div>
+                <FormGrid>
+                  <div class="authentication-row" id="@(Rules.ShowAccountCreation ? null : "setup-allow-bootstrap")">
+                    <div id="@(Rules.ShowOrganizationMode ? null : "setup-tenant-mode")">
+                      <div id="@(Rules.Offered ? null : "setup-accepted-tenants")">
+                        <CheckboxField @bind-Value=Details.EntraSignInEnabled Label="Offer Microsoft 365 sign-in"
+                                       Field="@nameof(ISiteSettingsDetails.EntraSignInEnabled)" Disabled=@IsBusy id="setup-offer-microsoft-365" />
+                      </div>
+                    </div>
+                  </div>
+                  @if (Rules.ShowAccountCreation)
+                  {
+                    <CheckboxField @bind-Value=Details.EntraAllowBootstrap Label="Let new people create an account with Microsoft 365"
+                                   Field="@nameof(ISiteSettingsDetails.EntraAllowBootstrap)" Disabled=@IsBusy id="setup-allow-bootstrap" />
+                  }
+                  @if (Rules.ShowOrganizationMode)
+                  {
+                    <div class="authentication-row" id="@(Rules.ShowList ? null : "setup-accepted-tenants")">
+                      <FormField Label="Which organizations can sign in?" Field="@nameof(ISiteSettingsDetails.EntraTenantAcceptanceMode)" id="setup-tenant-mode">
+                        <FluentSelect TOption="EntraTenantAcceptanceMode" TValue="EntraTenantAcceptanceMode"
+                                      Items="@TenantAcceptanceModes" OptionText="@TenantAcceptanceLabel"
+                                      @bind-Value="Details.EntraTenantAcceptanceMode" AriaLabel="Which organizations can sign in?"
+                                      Width="100%" Disabled=@IsBusy data-qa="TenantAcceptanceMode" />
+                        <ValidationMessage For="@(() => Details.EntraTenantAcceptanceMode)" />
+                      </FormField>
+                    </div>
+                  }
+                  @if (Rules.ShowList)
+                  {
+                    <FormField Label="Organizations" Field="@nameof(ISiteSettingsDetails.EntraAcceptedTenants)" id="setup-accepted-tenants">
+                      <div class="authentication-tenants">
+                        <div class="authentication-tenants__entry">
+                          <FluentTextInput @bind-Value="DomainDraft" AriaLabel="Organization domain or ID"
+                                           Placeholder="Domain or organization ID" Disabled=@IsBusy data-qa="AcceptedTenantDomain" />
+                          <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
+                                        OnClick=LookUpAsync data-qa="AcceptedTenantLookup">Look up</FluentButton>
+                        </div>
+                        @if (TenantsMessage is not null)
+                        {
+                          <span role="status" data-qa="AcceptedTenantsError">@TenantsMessage</span>
+                        }
+                        @if (Pending is { } found)
+                        {
+                          <div class="authentication-tenants__item" data-qa="OrganizationPreview">
+                            @Organization(found)
+                            <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
+                                          OnClick=AddTenant data-qa="AcceptedTenantAdd">@AddLabel</FluentButton>
+                          </div>
+                        }
+                        <ul class="authentication-tenants__list" data-qa="AcceptedTenants">
+                          @if (HomeTenant is { } home)
+                          {
+                            <li class="authentication-tenants__item" data-qa="HomeTenant" data-tenant-id="@home.TenantId.ToString("D")">
+                              @Organization(home)
+                              <em class="authentication-tenants__source">Home organization</em>
+                            </li>
+                          }
+                          @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants.Where(tenant => tenant.TenantId != HomeTenant?.TenantId))
+                          {
+                            <li class="authentication-tenants__item" data-qa="AcceptedTenant">
+                              @Organization(tenant)
+                              <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy
+                                            OnClick="@(() => RemoveTenant(tenant.TenantId))" data-qa="AcceptedTenantRemove">Remove</FluentButton>
+                            </li>
+                          }
+                        </ul>
+                        <ValidationMessage For="@(() => Details.EntraAcceptedTenants)" />
+                      </div>
+                    </FormField>
+                  }
+                  else if (Command.EntraAcceptedTenants.Count > 0)
+                  {
+                    <p class="authentication-row">Your organization list is kept for later.</p>
+                  }
+                  @if (Rules.NoOrganization)
+                  {
+                    <p class="authentication-row" role="status">No organization is accepted. Every Microsoft 365 sign-in will be refused.</p>
+                  }
+                  @if (Rules.AnyoneCanJoin)
+                  {
+                    <p class="authentication-row" role="status">Anyone with a work account from any organization can create an account.</p>
+                  }
+                </FormGrid>
+              </FormSection>
+            }
+            <FormSection Title="Passkeys" data-qa="PasskeyAccountSettings" data-passkey-audience="@Command.PasskeyAudience">
+              <FormGrid>
+                <FormField Label="Who can use passkeys?" Field="@nameof(ISiteSettingsDetails.PasskeyAudience)" id="setup-passkey-audience">
+                  <FluentRadioGroup TValue="PasskeyAudience" Items="@PasskeyAudiences" RadioLabel="@PasskeyAudienceLabel"
+                                    RadioDisabled="@PasskeyAudienceDisabled" @bind-Value="Details.PasskeyAudience"
+                                    AriaLabel="Who can use passkeys" Orientation="Orientation.Vertical" Disabled=@IsBusy data-qa="PasskeyAudience" />
+                  @if (Rules.ShowAdministratorsOnly && Rules.AdministratorsOnlyReason is { } reason)
+                  {
+                    <p role="alert" data-qa="PasskeyAudienceAdministratorsOnlyReason">@reason</p>
+                  }
+                  <ValidationMessage For="@(() => Details.PasskeyAudience)" />
+                </FormField>
+                @if (Rules.ShowReminder)
+                {
+                  <FormField Label="After Microsoft 365 sign-in" Field="@nameof(ISiteSettingsDetails.PasskeyPromptMode)">
+                    <FluentSelect TOption="PasskeyPromptMode" TValue="PasskeyPromptMode" Items="@PasskeyPromptModes"
+                                  OptionText="@PasskeyPromptLabel" @bind-Value="Details.PasskeyPromptMode"
+                                  AriaLabel="Passkey reminder" Width="100%" Disabled=@IsBusy data-qa="PasskeyReminder" />
+                    <ValidationMessage For="@(() => Details.PasskeyPromptMode)" />
+                  </FormField>
+                }
+                @if (Rules.NobodyCanJoin)
+                {
+                  <p class="authentication-row" role="status">New people cannot create accounts here. Accounts must be provided for them.</p>
+                }
+              </FormGrid>
+            </FormSection>
+            <FormActions>
+              @if (PolicyDiffers(PolicySource))
               {
-                <p role="alert" data-qa="PasskeyAudienceAdministratorsOnlyReason">@reason</p>
+                <strong role="status">Unsaved changes</strong>
               }
-              <ValidationMessage For="@(() => Details.PasskeyAudience)" />
-            </FormField>
-            @if (Rules.ShowReminder)
-            {
-              <FormField Label="After Microsoft 365 sign-in" Field="@nameof(ISiteSettingsDetails.PasskeyPromptMode)">
-                <FluentSelect TOption="PasskeyPromptMode" TValue="PasskeyPromptMode" Items="@PasskeyPromptModes"
-                              OptionText="@PasskeyPromptLabel" @bind-Value="Details.PasskeyPromptMode"
-                              AriaLabel="Passkey reminder" Width="100%" Disabled=@IsBusy data-qa="PasskeyReminder" />
-                <ValidationMessage For="@(() => Details.PasskeyPromptMode)" />
-              </FormField>
-            }
-            @if (Rules.NobodyCanJoin)
-            {
-              <p class="authentication-row" role="status">New people cannot create accounts here. Accounts must be provided for them.</p>
-            }
-          </FormGrid>
-        </FormSection>
-        <FormActions>
-          @if (PolicyDiffers(PolicySource))
-          {
-            <strong role="status">Unsaved changes</strong>
-          }
-          <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy
-                        OnClick=HandleCancel data-qa="AuthenticationCancel">Cancel</FluentButton>
-          <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled="@(IsBusy || Rules.Problem is not null)"
-                        data-qa="AuthenticationSave">Save authentication settings</FluentButton>
-        </FormActions>
-      </EditForm>
-    </FormPrefillScope>
-  }
-  else
-  {
-    <FormSection Title="Microsoft 365" data-qa="AuthenticationSettings" />
-    <FormSection Title="Passkeys" data-qa="PasskeyAccountSettings" />
-  }
+              <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy
+                            OnClick=HandleCancel data-qa="AuthenticationCancel">Cancel</FluentButton>
+              <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled="@(IsBusy || Rules.Problem is not null)"
+                            data-qa="AuthenticationSave">Save authentication settings</FluentButton>
+            </FormActions>
+          </EditForm>
+        </FormPrefillScope>
+      </Card>
+    }
+    else
+    {
+      <Card>
+        <FormSection Title="Microsoft 365" data-qa="AuthenticationSettings" />
+        <FormSection Title="Passkeys" data-qa="PasskeyAccountSettings" />
+      </Card>
+    }
+  </div>
 </TimeWarpPage>

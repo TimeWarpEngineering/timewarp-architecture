@@ -227,206 +227,212 @@
 }
 
 <TimeWarpPage Title="Profile">
-  <Section Title="Profile" LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
-    <FormSection Title="Profile picture"
-                 Description="Shown on this page and in the sidebar. Choose your own picture or keep the generated one."
-                 data-qa="ProfileAvatarSection">
-      <div class="profile-avatar">
-        <FluentAvatar
-          Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
-          Name=@ProfileState.ProfileResponse?.DisplayName
-          Size="AvatarSize.Size56"
-          data-qa="ProfileAvatar" />
-        <div class="profile-avatar__controls">
-          <p class="profile-avatar__requirements" data-qa="ProfileAvatarRequirements">@ProfileAvatarRules.RequirementsSummary</p>
-          <div class="profile-avatar__actions">
-            <FluentInputFile DragDropZoneVisible="false"
-              Mode="InputFileMode.Buffer"
-              Multiple="false"
-              Accept=".png,.jpg,.jpeg,.webp"
-              AnchorId="@AvatarChooseId"
-              OnInputFileChange="OnAvatarFileAsync"
-              aria-label="Upload avatar"
-              data-qa="ProfileAvatarFile" />
-            <FluentButton Id="@AvatarChooseId"
-              Type="ButtonType.Button"
-              Appearance="ButtonAppearance.Outline"
-              Disabled="@IsBusy">Upload avatar</FluentButton>
-            @if (ProfileState.ProfileResponse?.HasCustomAvatar == true)
-            {
-              <FluentButton Type="ButtonType.Button"
-                Appearance="ButtonAppearance.Outline"
-                Disabled="@IsBusy"
-                OnClick="ResetAvatarAsync"
-                data-qa="ProfileAvatarReset">Reset to default</FluentButton>
-            }
-            <FluentButton Type="ButtonType.Button"
-              Appearance="ButtonAppearance.Outline"
-              OnClick="CopyAvatarPromptAsync"
-              data-qa="ProfileAvatarCopy">@(ProfileState.AvatarPromptCopied ? "Copied" : "Copy prompt for AI")</FluentButton>
+  <div class="twe-stack">
+    <Section Title="Profile" LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
+      <div class="twe-stack">
+        <FormSection Title="Profile picture"
+                     Description="Shown on this page and in the sidebar. Choose your own picture or keep the generated one."
+                     data-qa="ProfileAvatarSection">
+          <div class="profile-avatar">
+            <FluentAvatar
+              Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
+              Name=@ProfileState.ProfileResponse?.DisplayName
+              Size="AvatarSize.Size56"
+              data-qa="ProfileAvatar" />
+            <div class="profile-avatar__controls">
+              <p class="profile-avatar__requirements" data-qa="ProfileAvatarRequirements">@ProfileAvatarRules.RequirementsSummary</p>
+              <div class="profile-avatar__actions">
+                <FluentInputFile DragDropZoneVisible="false"
+                  Mode="InputFileMode.Buffer"
+                  Multiple="false"
+                  Accept=".png,.jpg,.jpeg,.webp"
+                  AnchorId="@AvatarChooseId"
+                  OnInputFileChange="OnAvatarFileAsync"
+                  aria-label="Upload avatar"
+                  data-qa="ProfileAvatarFile" />
+                <FluentButton Id="@AvatarChooseId"
+                  Type="ButtonType.Button"
+                  Appearance="ButtonAppearance.Outline"
+                  Disabled="@IsBusy">Upload avatar</FluentButton>
+                @if (ProfileState.ProfileResponse?.HasCustomAvatar == true)
+                {
+                  <FluentButton Type="ButtonType.Button"
+                    Appearance="ButtonAppearance.Outline"
+                    Disabled="@IsBusy"
+                    OnClick="ResetAvatarAsync"
+                    data-qa="ProfileAvatarReset">Reset to default</FluentButton>
+                }
+                <FluentButton Type="ButtonType.Button"
+                  Appearance="ButtonAppearance.Outline"
+                  OnClick="CopyAvatarPromptAsync"
+                  data-qa="ProfileAvatarCopy">@(ProfileState.AvatarPromptCopied ? "Copied" : "Copy prompt for AI")</FluentButton>
+              </div>
+              @if (AvatarErrorText is not null)
+              {
+                <p class="profile-avatar__error" data-qa="ProfileAvatarError">@AvatarErrorText</p>
+              }
+              <details class="profile-avatar__disclosure" data-qa="ProfileAvatarPrompt">
+                <summary>Avatar prompt</summary>
+                <pre class="profile-avatar__prompt">@ProfileAvatarRules.BuildAgentPrompt()</pre>
+              </details>
+            </div>
           </div>
-          @if (AvatarErrorText is not null)
-          {
-            <p class="profile-avatar__error" data-qa="ProfileAvatarError">@AvatarErrorText</p>
-          }
-          <details class="profile-avatar__disclosure" data-qa="ProfileAvatarPrompt">
-            <summary>Avatar prompt</summary>
-            <pre class="profile-avatar__prompt">@ProfileAvatarRules.BuildAgentPrompt()</pre>
-          </details>
-        </div>
+        </FormSection>
+        <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
+          <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
+            <FluentValidator Validator="@ProfileValidator" />
+
+            <FormSection Title="Profile" Description="How you appear on this account.">
+              <FormGrid>
+                <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
+                  <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
+                  <ValidationMessage For="@(() => Details.DisplayName)" />
+                </FormField>
+                <FormField Label="Email (optional)" Field="@nameof(IProfileDetails.Email)">
+                  <FluentTextInput @bind-Value=Details.Email Name="Email" AriaLabel="Email (optional)" data-qa="ProfileEmail" Width="100%" />
+                  <ValidationMessage For="@(() => Details.Email)" />
+                </FormField>
+              </FormGrid>
+            </FormSection>
+
+            <FormSection Title="Preferences" Description="Language, region, theme, and notifications.">
+              <FormGrid>
+                <FormField Label="Language" Field="@nameof(IProfileDetails.Language)">
+                  <FluentCombobox TOption="string" TValue="string"
+                    Items="@ProfileCatalog.LanguageCodes"
+                    OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Languages, code))"
+                    @bind-Value="Details.Language"
+                    Name="Language"
+                    AriaLabel="Language"
+                    Placeholder="Search languages"
+                    Width="100%"
+                    Height="20rem"
+                    data-qa="ProfileLanguage" />
+                  <ValidationMessage For="@(() => Details.Language)" />
+                </FormField>
+                <FormField Label="Region" Field="@nameof(IProfileDetails.Region)">
+                  <FluentCombobox TOption="string" TValue="string"
+                    Items="@ProfileCatalog.RegionCodes"
+                    OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Regions, code))"
+                    @bind-Value="Details.Region"
+                    Name="Region"
+                    AriaLabel="Region"
+                    Placeholder="Search regions"
+                    Width="100%"
+                    Height="20rem"
+                    data-qa="ProfileRegion" />
+                  <ValidationMessage For="@(() => Details.Region)" />
+                </FormField>
+                <FormField Label="Theme" Field="@nameof(IProfileDetails.Theme)">
+                  <FluentSelect TOption="ProfileCatalog.Entry" TValue="string"
+                    Items="@ProfileCatalog.Themes"
+                    OptionValue="@(static entry => entry?.Code)"
+                    OptionText="@(static entry => entry?.Label ?? string.Empty)"
+                    @bind-Value="Details.Theme"
+                    Name="Theme"
+                    AriaLabel="Theme"
+                    Width="100%"
+                    data-qa="ProfileTheme" />
+                  <ValidationMessage For="@(() => Details.Theme)" />
+                </FormField>
+                <CheckboxField @bind-Value=Details.Notifications
+                               Label="Notifications"
+                               Field="@nameof(IProfileDetails.Notifications)" />
+              </FormGrid>
+            </FormSection>
+
+            <FormActions>
+              <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy OnClick=HandleCancel data-qa="ProfileCancel">Cancel</FluentButton>
+              <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled=@IsBusy data-qa="ProfileSave">Save</FluentButton>
+            </FormActions>
+          </EditForm>
+        </FormPrefillScope>
       </div>
-    </FormSection>
-    <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
-      <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
-        <FluentValidator Validator="@ProfileValidator" />
-
-        <FormSection Title="Profile" Description="How you appear on this account.">
-          <FormGrid>
-            <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
-              <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
-              <ValidationMessage For="@(() => Details.DisplayName)" />
-            </FormField>
-            <FormField Label="Email (optional)" Field="@nameof(IProfileDetails.Email)">
-              <FluentTextInput @bind-Value=Details.Email Name="Email" AriaLabel="Email (optional)" data-qa="ProfileEmail" Width="100%" />
-              <ValidationMessage For="@(() => Details.Email)" />
-            </FormField>
-          </FormGrid>
-        </FormSection>
-
-        <FormSection Title="Preferences" Description="Language, region, theme, and notifications.">
-          <FormGrid>
-            <FormField Label="Language" Field="@nameof(IProfileDetails.Language)">
-              <FluentCombobox TOption="string" TValue="string"
-                Items="@ProfileCatalog.LanguageCodes"
-                OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Languages, code))"
-                @bind-Value="Details.Language"
-                Name="Language"
-                AriaLabel="Language"
-                Placeholder="Search languages"
-                Width="100%"
-                Height="20rem"
-                data-qa="ProfileLanguage" />
-              <ValidationMessage For="@(() => Details.Language)" />
-            </FormField>
-            <FormField Label="Region" Field="@nameof(IProfileDetails.Region)">
-              <FluentCombobox TOption="string" TValue="string"
-                Items="@ProfileCatalog.RegionCodes"
-                OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Regions, code))"
-                @bind-Value="Details.Region"
-                Name="Region"
-                AriaLabel="Region"
-                Placeholder="Search regions"
-                Width="100%"
-                Height="20rem"
-                data-qa="ProfileRegion" />
-              <ValidationMessage For="@(() => Details.Region)" />
-            </FormField>
-            <FormField Label="Theme" Field="@nameof(IProfileDetails.Theme)">
-              <FluentSelect TOption="ProfileCatalog.Entry" TValue="string"
-                Items="@ProfileCatalog.Themes"
-                OptionValue="@(static entry => entry?.Code)"
-                OptionText="@(static entry => entry?.Label ?? string.Empty)"
-                @bind-Value="Details.Theme"
-                Name="Theme"
-                AriaLabel="Theme"
-                Width="100%"
-                data-qa="ProfileTheme" />
-              <ValidationMessage For="@(() => Details.Theme)" />
-            </FormField>
-            <CheckboxField @bind-Value=Details.Notifications
-                           Label="Notifications"
-                           Field="@nameof(IProfileDetails.Notifications)" />
-          </FormGrid>
-        </FormSection>
-
-        <FormActions>
-          <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy OnClick=HandleCancel data-qa="ProfileCancel">Cancel</FluentButton>
-          <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled=@IsBusy data-qa="ProfileSave">Save</FluentButton>
-        </FormActions>
-      </EditForm>
-    </FormPrefillScope>
-  </Section>
-  @if (UserChatTargetState.Visible)
-  {
-    @if (!UserChatTargetState.CanChange && !UserChatTargetState.StorageAvailable)
+    </Section>
+    @if (UserChatTargetState.Visible)
     {
-      <FormSection Title="Chat target"
-                   Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
-                   data-qa="UserChatTargetSettings">
-        <p data-qa="UserChatTargetStatus">This deployment cannot store a personal chat target.</p>
-        @if (UserChatTargetState.SupersededByHost)
+      <Card>
+        @if (!UserChatTargetState.CanChange && !UserChatTargetState.StorageAvailable)
         {
-          <p data-qa="UserChatTargetHost">The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint.</p>
+          <FormSection Title="Chat target"
+                       Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
+                       data-qa="UserChatTargetSettings">
+            <p data-qa="UserChatTargetStatus">This deployment cannot store a personal chat target.</p>
+            @if (UserChatTargetState.SupersededByHost)
+            {
+              <p data-qa="UserChatTargetHost">The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint.</p>
+            }
+          </FormSection>
         }
-      </FormSection>
-    }
-    else
-    {
-      <EditForm Model="KeyCommand" OnValidSubmit="SaveKeyAsync" FormName="UserChatTargetForm" novalidate>
-        <FluentValidator Validator="@KeyValidator" />
-        <FormSection Title="Chat target"
-                     Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
-                     data-qa="UserChatTargetSettings">
-          <p data-qa="UserChatTargetStatus">
-            @if (UserChatTargetState.NeedsReplacement)
-            {
-              <text>The stored key cannot be read. Paste a new one.</text>
-              @if (UserChatTargetState.Suffix is not null)
+        else
+        {
+          <EditForm Model="KeyCommand" OnValidSubmit="SaveKeyAsync" FormName="UserChatTargetForm" novalidate>
+            <FluentValidator Validator="@KeyValidator" />
+            <FormSection Title="Chat target"
+                         Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
+                         data-qa="UserChatTargetSettings">
+              <p data-qa="UserChatTargetStatus">
+                @if (UserChatTargetState.NeedsReplacement)
+                {
+                  <text>The stored key cannot be read. Paste a new one.</text>
+                  @if (UserChatTargetState.Suffix is not null)
+                  {
+                    <text> It ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
+                  }
+                }
+                else if (!UserChatTargetState.Configured || UserChatTargetState.Suffix is null)
+                {
+                  <text>No key stored.</text>
+                }
+                else
+                {
+                  <text>Configured, @UserChatTargetState.Model at @UserChatTargetState.Endpoint, ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
+                }
+              </p>
+              @if (UserChatTargetState.SupersededByHost)
               {
-                <text> It ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
+                <p data-qa="UserChatTargetHost">
+                  The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint.
+                  @if (UserChatTargetState.Configured && UserChatTargetState.Suffix is not null && !UserChatTargetState.NeedsReplacement)
+                  {
+                    <text> Your key is saved and applies when the deployment chat target is removed.</text>
+                  }
+                </p>
               }
-            }
-            else if (!UserChatTargetState.Configured || UserChatTargetState.Suffix is null)
-            {
-              <text>No key stored.</text>
-            }
-            else
-            {
-              <text>Configured, @UserChatTargetState.Model at @UserChatTargetState.Endpoint, ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
-            }
-          </p>
-          @if (UserChatTargetState.SupersededByHost)
-          {
-            <p data-qa="UserChatTargetHost">
-              The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint.
-              @if (UserChatTargetState.Configured && UserChatTargetState.Suffix is not null && !UserChatTargetState.NeedsReplacement)
-              {
-                <text> Your key is saved and applies when the deployment chat target is removed.</text>
-              }
-            </p>
-          }
-          <ChatTargetEditor @bind-Endpoint="KeyCommand.Endpoint"
-                            EndpointFor="@(() => KeyCommand.Endpoint)"
-                            @bind-Model="KeyCommand.Model"
-                            ModelFor="@(() => KeyCommand.Model)"
-                            @bind-ApiKey="KeyCommand.ApiKey"
-                            ApiKeyFor="@(() => KeyCommand.ApiKey)"
-                            Models="@VisibleModels"
-                            LoadMessage="@VisibleListMessage"
+              <ChatTargetEditor @bind-Endpoint="KeyCommand.Endpoint"
+                                EndpointFor="@(() => KeyCommand.Endpoint)"
+                                @bind-Model="KeyCommand.Model"
+                                ModelFor="@(() => KeyCommand.Model)"
+                                @bind-ApiKey="KeyCommand.ApiKey"
+                                ApiKeyFor="@(() => KeyCommand.ApiKey)"
+                                Models="@VisibleModels"
+                                LoadMessage="@VisibleListMessage"
+                                Disabled="@IsBusy"
+                                HasStoredKey="@(UserChatTargetState.Configured && !UserChatTargetState.NeedsReplacement)"
+                                OnLoadModels="LoadModelsAsync"
+                                QaPrefix="UserChat" />
+            </FormSection>
+            <FormActions>
+              <FluentButton Type="ButtonType.Submit"
+                            Appearance="ButtonAppearance.Primary"
                             Disabled="@IsBusy"
-                            HasStoredKey="@(UserChatTargetState.Configured && !UserChatTargetState.NeedsReplacement)"
-                            OnLoadModels="LoadModelsAsync"
-                            QaPrefix="UserChat" />
-        </FormSection>
-        <FormActions>
-          <FluentButton Type="ButtonType.Submit"
-                        Appearance="ButtonAppearance.Primary"
-                        Disabled="@IsBusy"
-                        data-qa="UserChatApiKeySave">
-            Save chat target
-          </FluentButton>
-          @if (UserChatTargetState.Configured || UserChatTargetState.NeedsReplacement)
-          {
-            <FluentButton Type="ButtonType.Button"
-                          Appearance="ButtonAppearance.Outline"
-                          Disabled="@IsBusy"
-                          OnClick="ClearKeyAsync"
-                          data-qa="UserChatApiKeyClear">
-              Clear chat target
-            </FluentButton>
-          }
-        </FormActions>
-      </EditForm>
+                            data-qa="UserChatApiKeySave">
+                Save chat target
+              </FluentButton>
+              @if (UserChatTargetState.Configured || UserChatTargetState.NeedsReplacement)
+              {
+                <FluentButton Type="ButtonType.Button"
+                              Appearance="ButtonAppearance.Outline"
+                              Disabled="@IsBusy"
+                              OnClick="ClearKeyAsync"
+                              data-qa="UserChatApiKeyClear">
+                  Clear chat target
+                </FluentButton>
+              }
+            </FormActions>
+          </EditForm>
+        }
+      </Card>
     }
-  }
+  </div>
 </TimeWarpPage>

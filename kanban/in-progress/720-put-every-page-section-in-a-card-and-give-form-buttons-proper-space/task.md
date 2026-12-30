@@ -76,13 +76,13 @@ Paths are under `source/container-apps/web/projects/web-spa/features/`.
 
 ## Checklist
 
-- [ ] Button spacing fixed in the shared form components
-- [ ] AI, Authentication, Footer links and Profile follow the rule
-- [ ] Setup uses the shared card, or its Design region says why not
-- [ ] New role, Role detail and Feedback checked for the button fault
-- [ ] Remaining pages checked against the rule
-- [ ] Rule written in the `tw-blazor` skill, component regions agree
-- [ ] Forms sample shows the rule
-- [ ] Screenshots of every changed page, light and dark, and at 390 pixels wide, looked at
+- [x] Button spacing fixed in the shared form components
+- [x] AI, Authentication, Footer links and Profile follow the rule
+- [x] Setup uses the shared card, or its Design region says why not
+- [x] New role, Role detail and Feedback checked for the button fault
+- [x] Remaining pages checked against the rule
+- [x] Rule written in the `tw-blazor` skill, component regions agree
+- [x] Forms sample shows the rule
+- [x] Screenshots of every changed page, light and dark, and at 390 pixels wide, looked at
       for button spacing and cards inside cards
-- [ ] Notes for a later build check in `work.md`
+- [x] Notes for a later build check in `work.md`

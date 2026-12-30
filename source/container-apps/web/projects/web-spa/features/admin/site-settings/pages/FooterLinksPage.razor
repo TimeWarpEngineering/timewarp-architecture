@@ -68,34 +68,38 @@
 }
 
 <TimeWarpPage Title="@Title">
-  <p>Use an https:// or mailto: address. Leave it blank to keep a placeholder hidden from visitors.</p>
-  @if (Version is not null)
-  {
-    @foreach (Draft draft in Rows)
+  <Card>
+    <p>Use an https:// or mailto: address. Leave it blank to keep a placeholder hidden from visitors.</p>
+    @if (Version is not null)
     {
-      int index = Rows.IndexOf(draft);
-      <section class="footer-entry" @key="draft" aria-label="@($"Link {index + 1}")">
-        <label>Name
-          <FluentTextInput @bind-Value="draft.Name" AriaLabel="Name" Disabled="@IsBusy" MaxLength="@FooterLink.MaxNameLength" />
-        </label>
-        <label>Address @(string.IsNullOrWhiteSpace(draft.Address) ? "(placeholder)" : "")
-          <FluentTextInput @bind-Value="draft.Address" AriaLabel="Address" Disabled="@IsBusy" MaxLength="@FooterLink.MaxAddressLength" />
-        </label>
-        <label>Icon
-          <FluentSelect TOption="FooterIcon" TValue="FooterIcon" Items="@FooterLink.Icons" @bind-Value="draft.FooterIcon"
-                        AriaLabel="Icon" Width="100%" Disabled="@IsBusy" />
-        </label>
-        <div class="footer-actions">
-          <FluentButton Disabled="@(IsBusy || index == 0)" OnClick="@(() => Move(index, index - 1))">Up</FluentButton>
-          <FluentButton Disabled="@(IsBusy || index == Rows.Count - 1)" OnClick="@(() => Move(index, index + 1))">Down</FluentButton>
-          <FluentButton Disabled="@IsBusy" OnClick="@(() => Rows.Remove(draft))">Remove</FluentButton>
-        </div>
-      </section>
+      <FormSection>
+        @foreach (Draft draft in Rows)
+        {
+          int index = Rows.IndexOf(draft);
+          <section class="footer-entry" @key="draft" aria-label="@($"Link {index + 1}")">
+            <label>Name
+              <FluentTextInput @bind-Value="draft.Name" AriaLabel="Name" Disabled="@IsBusy" MaxLength="@FooterLink.MaxNameLength" />
+            </label>
+            <label>Address @(string.IsNullOrWhiteSpace(draft.Address) ? "(placeholder)" : "")
+              <FluentTextInput @bind-Value="draft.Address" AriaLabel="Address" Disabled="@IsBusy" MaxLength="@FooterLink.MaxAddressLength" />
+            </label>
+            <label>Icon
+              <FluentSelect TOption="FooterIcon" TValue="FooterIcon" Items="@FooterLink.Icons" @bind-Value="draft.FooterIcon"
+                            AriaLabel="Icon" Width="100%" Disabled="@IsBusy" />
+            </label>
+            <div class="footer-actions">
+              <FluentButton Disabled="@(IsBusy || index == 0)" OnClick="@(() => Move(index, index - 1))">Up</FluentButton>
+              <FluentButton Disabled="@(IsBusy || index == Rows.Count - 1)" OnClick="@(() => Move(index, index + 1))">Down</FluentButton>
+              <FluentButton Disabled="@IsBusy" OnClick="@(() => Rows.Remove(draft))">Remove</FluentButton>
+            </div>
+          </section>
+        }
+      </FormSection>
+      <FormActions>
+        <FluentButton Disabled="@(IsBusy || Rows.Count >= FooterLink.MaxLinks)"
+                      OnClick='@(() => Rows.Add(new Draft(new FooterLink("", "", FooterIcon.Link))))'>Add link</FluentButton>
+        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="SaveAsync">Save links</FluentButton>
+      </FormActions>
     }
-    <div class="footer-actions">
-      <FluentButton Disabled="@(IsBusy || Rows.Count >= FooterLink.MaxLinks)"
-                    OnClick='@(() => Rows.Add(new Draft(new FooterLink("", "", FooterIcon.Link))))'>Add link</FluentButton>
-      <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="SaveAsync">Save links</FluentButton>
-    </div>
-  }
+  </Card>
 </TimeWarpPage>

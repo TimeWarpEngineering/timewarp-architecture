@@ -1,6 +1,8 @@
 @namespace TimeWarp.Architecture.Components
 @*
-  Design-system content card (Tier-1 leaf, native root). Styled by Card.razor.css
+  Purpose: Group a page section that needs no loading state or policy.
+
+  Design: Section reuses this card for those states. Content card (Tier-1 leaf, native root). Styled by Card.razor.css
   using the --twe-* tokens. Unmatched attributes (data-qa) splat onto the section.
   Every card is pickable by Ask's Tag (task 346): the root carries AskTagMark's Card kind with
   the title as its label, so every Section is pickable too. Unmatched attributes win, so a caller

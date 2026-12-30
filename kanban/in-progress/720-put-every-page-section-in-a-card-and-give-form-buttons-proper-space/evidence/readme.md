@@ -1,0 +1,28 @@
+- evidence/admin-ai.png route /Admin/AI principal Administrator look at five separate cards and the two Answer scope save rows (light) covers AiPage, FormActions, FormSection, Card
+- evidence/admin-ai-dark.png route /Admin/AI principal Administrator look at five separate cards and the two Answer scope save rows (dark)
+- evidence/admin-ai-390.png route /Admin/AI principal Administrator look at five separate cards and the two Answer scope save rows (light 390px)
+- evidence/admin-ai-dark-390.png route /Admin/AI principal Administrator look at five separate cards and the two Answer scope save rows (dark 390px)
+- evidence/admin-authentication.png route /Admin/Authentication principal Administrator look at Microsoft 365 and Passkeys within one form and the space before Cancel and Save (light) covers AuthenticationPage
+- evidence/admin-authentication-dark.png route /Admin/Authentication principal Administrator look at Microsoft 365 and Passkeys within one form and the space before Cancel and Save (dark)
+- evidence/admin-authentication-390.png route /Admin/Authentication principal Administrator look at Microsoft 365 and Passkeys within one form and the space before Cancel and Save (light 390px)
+- evidence/admin-authentication-dark-390.png route /Admin/Authentication principal Administrator look at Microsoft 365 and Passkeys within one form and the space before Cancel and Save (dark 390px)
+- evidence/admin-footerlinks.png route /Admin/FooterLinks principal Administrator look at link rows and the final Add link and Save links row (light) covers FooterLinksPage
+- evidence/admin-footerlinks-dark.png route /Admin/FooterLinks principal Administrator look at link rows and the final Add link and Save links row (dark)
+- evidence/admin-footerlinks-390.png route /Admin/FooterLinks principal Administrator look at link rows and the final Add link and Save links row (light 390px)
+- evidence/admin-footerlinks-dark-390.png route /Admin/FooterLinks principal Administrator look at link rows and the final Add link and Save links row (dark 390px)
+- evidence/admin-setup.png route /Admin/Setup principal Administrator look at shared guide and checklist cards (light) covers SetupPage
+- evidence/admin-setup-dark.png route /Admin/Setup principal Administrator look at shared guide and checklist cards (dark)
+- evidence/admin-setup-390.png route /Admin/Setup principal Administrator look at shared guide and checklist cards (light 390px)
+- evidence/admin-setup-dark-390.png route /Admin/Setup principal Administrator look at shared guide and checklist cards (dark 390px)
+- evidence/profile.png route /Profile principal Administrator and Developer look at the profile form divider and separate Chat target card (light) covers ProfilePage, Section
+- evidence/profile-dark.png route /Profile principal Administrator and Developer look at the profile form divider and separate Chat target card (dark)
+- evidence/profile-390.png route /Profile principal Administrator and Developer look at the profile form divider and separate Chat target card (light 390px)
+- evidence/profile-dark-390.png route /Profile principal Administrator and Developer look at the profile form divider and separate Chat target card (dark 390px)
+- evidence/designsystem-forms.png route /DesignSystem/forms principal Administrator and Developer look at two form parts and the final actions inside one card (light) covers FormsSample, DesignSystemPage, DesignSystemParts
+- evidence/designsystem-forms-dark.png route /DesignSystem/forms principal Administrator and Developer look at two form parts and the final actions inside one card (dark)
+- evidence/designsystem-forms-390.png route /DesignSystem/forms principal Administrator and Developer look at two form parts and the final actions inside one card (light 390px)
+- evidence/designsystem-forms-dark-390.png route /DesignSystem/forms principal Administrator and Developer look at two form parts and the final actions inside one card (dark 390px)
+- evidence/todoitems-11111111-1111-1111-1111-111111111111.png route /todoitems/11111111-1111-1111-1111-111111111111 principal Administrator and Developer look at a single card with unchanged FormContainer spacing (light) covers TodoItemPage
+- evidence/todoitems-11111111-1111-1111-1111-111111111111-dark.png route /todoitems/11111111-1111-1111-1111-111111111111 principal Administrator and Developer look at a single card with unchanged FormContainer spacing (dark)
+- evidence/todoitems-11111111-1111-1111-1111-111111111111-390.png route /todoitems/11111111-1111-1111-1111-111111111111 principal Administrator and Developer look at a single card with unchanged FormContainer spacing (light 390px)
+- evidence/todoitems-11111111-1111-1111-1111-111111111111-dark-390.png route /todoitems/11111111-1111-1111-1111-111111111111 principal Administrator and Developer look at a single card with unchanged FormContainer spacing (dark 390px)
