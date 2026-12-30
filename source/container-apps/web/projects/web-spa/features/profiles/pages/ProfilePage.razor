@@ -277,79 +277,77 @@
         </div>
       </div>
     </Section>
-    <Section Title="Profile" LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
-      <HeaderContent />
-      <ChildContent>
-        <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
-          <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
-            <FluentValidator Validator="@ProfileValidator" />
+    <Section Title="Profile" Description="How you appear on this account."
+             LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
+      <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
+        <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
+          <FluentValidator Validator="@ProfileValidator" />
 
-            <FormSection Title="Profile" Description="How you appear on this account.">
-              <FormGrid>
-                <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
-                  <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
-                  <ValidationMessage For="@(() => Details.DisplayName)" />
-                </FormField>
-                <FormField Label="Email (optional)" Field="@nameof(IProfileDetails.Email)">
-                  <FluentTextInput @bind-Value=Details.Email Name="Email" AriaLabel="Email (optional)" data-qa="ProfileEmail" Width="100%" />
-                  <ValidationMessage For="@(() => Details.Email)" />
-                </FormField>
-              </FormGrid>
-            </FormSection>
+          <FormSection>
+            <FormGrid>
+              <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
+                <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
+                <ValidationMessage For="@(() => Details.DisplayName)" />
+              </FormField>
+              <FormField Label="Email (optional)" Field="@nameof(IProfileDetails.Email)">
+                <FluentTextInput @bind-Value=Details.Email Name="Email" AriaLabel="Email (optional)" data-qa="ProfileEmail" Width="100%" />
+                <ValidationMessage For="@(() => Details.Email)" />
+              </FormField>
+            </FormGrid>
+          </FormSection>
 
-            <FormSection Title="Preferences" Description="Language, region, theme, and notifications.">
-              <FormGrid>
-                <FormField Label="Language" Field="@nameof(IProfileDetails.Language)">
-                  <FluentCombobox TOption="string" TValue="string"
-                    Items="@ProfileCatalog.LanguageCodes"
-                    OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Languages, code))"
-                    @bind-Value="Details.Language"
-                    Name="Language"
-                    AriaLabel="Language"
-                    Placeholder="Search languages"
-                    Width="100%"
-                    Height="20rem"
-                    data-qa="ProfileLanguage" />
-                  <ValidationMessage For="@(() => Details.Language)" />
-                </FormField>
-                <FormField Label="Region" Field="@nameof(IProfileDetails.Region)">
-                  <FluentCombobox TOption="string" TValue="string"
-                    Items="@ProfileCatalog.RegionCodes"
-                    OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Regions, code))"
-                    @bind-Value="Details.Region"
-                    Name="Region"
-                    AriaLabel="Region"
-                    Placeholder="Search regions"
-                    Width="100%"
-                    Height="20rem"
-                    data-qa="ProfileRegion" />
-                  <ValidationMessage For="@(() => Details.Region)" />
-                </FormField>
-                <FormField Label="Theme" Field="@nameof(IProfileDetails.Theme)">
-                  <FluentSelect TOption="ProfileCatalog.Entry" TValue="string"
-                    Items="@ProfileCatalog.Themes"
-                    OptionValue="@(static entry => entry?.Code)"
-                    OptionText="@(static entry => entry?.Label ?? string.Empty)"
-                    @bind-Value="Details.Theme"
-                    Name="Theme"
-                    AriaLabel="Theme"
-                    Width="100%"
-                    data-qa="ProfileTheme" />
-                  <ValidationMessage For="@(() => Details.Theme)" />
-                </FormField>
-                <CheckboxField @bind-Value=Details.Notifications
-                               Label="Notifications"
-                               Field="@nameof(IProfileDetails.Notifications)" />
-              </FormGrid>
-            </FormSection>
+          <FormSection Title="Preferences" Description="Language, region, theme, and notifications.">
+            <FormGrid>
+              <FormField Label="Language" Field="@nameof(IProfileDetails.Language)">
+                <FluentCombobox TOption="string" TValue="string"
+                  Items="@ProfileCatalog.LanguageCodes"
+                  OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Languages, code))"
+                  @bind-Value="Details.Language"
+                  Name="Language"
+                  AriaLabel="Language"
+                  Placeholder="Search languages"
+                  Width="100%"
+                  Height="20rem"
+                  data-qa="ProfileLanguage" />
+                <ValidationMessage For="@(() => Details.Language)" />
+              </FormField>
+              <FormField Label="Region" Field="@nameof(IProfileDetails.Region)">
+                <FluentCombobox TOption="string" TValue="string"
+                  Items="@ProfileCatalog.RegionCodes"
+                  OptionText="@(static code => ProfileCatalog.LabelFor(ProfileCatalog.Regions, code))"
+                  @bind-Value="Details.Region"
+                  Name="Region"
+                  AriaLabel="Region"
+                  Placeholder="Search regions"
+                  Width="100%"
+                  Height="20rem"
+                  data-qa="ProfileRegion" />
+                <ValidationMessage For="@(() => Details.Region)" />
+              </FormField>
+              <FormField Label="Theme" Field="@nameof(IProfileDetails.Theme)">
+                <FluentSelect TOption="ProfileCatalog.Entry" TValue="string"
+                  Items="@ProfileCatalog.Themes"
+                  OptionValue="@(static entry => entry?.Code)"
+                  OptionText="@(static entry => entry?.Label ?? string.Empty)"
+                  @bind-Value="Details.Theme"
+                  Name="Theme"
+                  AriaLabel="Theme"
+                  Width="100%"
+                  data-qa="ProfileTheme" />
+                <ValidationMessage For="@(() => Details.Theme)" />
+              </FormField>
+              <CheckboxField @bind-Value=Details.Notifications
+                             Label="Notifications"
+                             Field="@nameof(IProfileDetails.Notifications)" />
+            </FormGrid>
+          </FormSection>
 
-            <FormActions>
-              <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy OnClick=HandleCancel data-qa="ProfileCancel">Cancel</FluentButton>
-              <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled=@IsBusy data-qa="ProfileSave">Save</FluentButton>
-            </FormActions>
-          </EditForm>
-        </FormPrefillScope>
-      </ChildContent>
+          <FormActions>
+            <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Subtle Disabled=@IsBusy OnClick=HandleCancel data-qa="ProfileCancel">Cancel</FluentButton>
+            <FluentButton Type=ButtonType.Submit Appearance=ButtonAppearance.Primary Disabled=@IsBusy data-qa="ProfileSave">Save</FluentButton>
+          </FormActions>
+        </EditForm>
+      </FormPrefillScope>
     </Section>
     @if (UserChatTargetState.Visible)
     {

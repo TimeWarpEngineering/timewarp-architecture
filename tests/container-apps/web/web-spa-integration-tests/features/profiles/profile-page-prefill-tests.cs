@@ -157,6 +157,9 @@ internal class ProfilePage_Should_
     if (duringHold is not null)
     {
       ProfilePage loadingProfilePage = pageCapture.ProfilePage ?? throw new InvalidOperationException("ProfilePage did not render while loading.");
+      string loadingHtml = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(htmlRootComponent.ToHtmlString);
+      loadingHtml.ShouldContain("twe-section__loading");
+      loadingHtml.ShouldContain(">Profile</h2>");
       await duringHold(loadingProfilePage, () => AfterRenderAsync(profileSpa, loadingProfilePage));
       profileSpa.ScriptedProfileApi.ProfileGateTaskCompletionSource.TrySetResult();
     }

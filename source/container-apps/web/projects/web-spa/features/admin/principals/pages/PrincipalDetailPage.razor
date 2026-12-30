@@ -425,21 +425,25 @@
         <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
           <Authorized>
             <Section Title="Roles" LoadingActionType="typeof(PrincipalState.SetPrincipalRolesActionSet.Action)">
-              <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
-                @foreach (RoleId roleId in RoleIds.All)
-                {
-                  <FluentCheckbox
-                    Label="@RoleIds.GetRoleName(roleId)"
-                    Value="@RoleDraft.Contains(roleId)"
-                    ValueChanged="@(value => OnRoleSelected(roleId, value))" />
-                }
-              </FluentStack>
-              <FluentButton
-                Appearance="ButtonAppearance.Primary"
-                data-qa="SavePrincipalRoles"
-                OnClick="@(async () => await OnSave(current.PrincipalId))">
-                Save
-              </FluentButton>
+              <FormSection>
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                  @foreach (RoleId roleId in RoleIds.All)
+                  {
+                    <FluentCheckbox
+                      Label="@RoleIds.GetRoleName(roleId)"
+                      Value="@RoleDraft.Contains(roleId)"
+                      ValueChanged="@(value => OnRoleSelected(roleId, value))" />
+                  }
+                </FluentStack>
+              </FormSection>
+              <FormActions>
+                <FluentButton
+                  Appearance="ButtonAppearance.Primary"
+                  data-qa="SavePrincipalRoles"
+                  OnClick="@(async () => await OnSave(current.PrincipalId))">
+                  Save
+                </FluentButton>
+              </FormActions>
             </Section>
           </Authorized>
         </AuthorizeView>
@@ -462,28 +466,32 @@
         <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
           <Authorized>
             <Section Title="Principal agent scopes">
-              <p class="ds-subtitle">
-                Grants on this principal, on top of its roles. <code>identity:read</code> stays
-                allowed even when it is not checked here. A change applies at the next token issuance.
-              </p>
-              <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
-                @foreach (string scope in AgentScopes.All)
-                {
-                  <div data-qa="@($"PrincipalAgentScope-{scope}")">
-                    <FluentCheckbox
-                      Label="@scope"
-                      Value="@ScopeDraft.Contains(scope)"
-                      ValueChanged="@(value => OnAgentScopeSelected(scope, value))" />
-                  </div>
-                }
-              </FluentStack>
-              <FluentButton
-                Appearance="ButtonAppearance.Primary"
-                data-qa="SavePrincipalAgentScopes"
-                Disabled="IsSavingAgentScopes"
-                OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
-                Save agent scopes
-              </FluentButton>
+              <FormSection>
+                <p class="ds-subtitle">
+                  Grants on this principal, on top of its roles. <code>identity:read</code> stays
+                  allowed even when it is not checked here. A change applies at the next token issuance.
+                </p>
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                  @foreach (string scope in AgentScopes.All)
+                  {
+                    <div data-qa="@($"PrincipalAgentScope-{scope}")">
+                      <FluentCheckbox
+                        Label="@scope"
+                        Value="@ScopeDraft.Contains(scope)"
+                        ValueChanged="@(value => OnAgentScopeSelected(scope, value))" />
+                    </div>
+                  }
+                </FluentStack>
+              </FormSection>
+              <FormActions>
+                <FluentButton
+                  Appearance="ButtonAppearance.Primary"
+                  data-qa="SavePrincipalAgentScopes"
+                  Disabled="IsSavingAgentScopes"
+                  OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
+                  Save agent scopes
+                </FluentButton>
+              </FormActions>
             </Section>
           </Authorized>
         </AuthorizeView>

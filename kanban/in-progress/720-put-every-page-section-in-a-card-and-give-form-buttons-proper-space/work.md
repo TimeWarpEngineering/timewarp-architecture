@@ -78,6 +78,8 @@ pages again, and commit.
 
 ## Session
 
+- Round 1 fix pass, 2026-12-30. Preserve secret redaction in Ask tags, separate role permissions, align Profile headings through loading, correct spacing documentation and check principal and feedback actions.
+
 2026-12-30 · Task 720 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T02:59:28Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T03:00:16Z
@@ -89,13 +91,18 @@ pages again, and commit.
 
 ### Page inventory and later build check
 
-I checked the routed TimeWarpPage views and followed the form components into their callers. New Role and Role detail use RoleForm and RoleEditForm. Both put FormActions immediately after FormSection in a card, as does Feedback. The shared selector covers those three and Profile. Todo Item had an extra Card around TodoItemFormContainer, which already uses the card in FormContainer. Removing the outer card leaves the container's 24px column gap intact. Setup now uses Card for the guide and checklist. The other pages already use cards for their content sections.
+I checked the routed TimeWarpPage views and followed the form components into their callers. New Role and Role detail use RoleForm and RoleEditForm. Both put FormActions immediately after FormSection in a card, as does Feedback. The shared selector covers those three and Profile. Todo Item had an extra Card around TodoItemFormContainer, which already uses the card in FormContainer. Removing the outer card leaves the container's 24px column gap intact. Setup now uses Card for the guide and checklist. The initial inventory missed independent actions inside those cards. Round 1 corrections follow.
 
-A future Razor check could follow child fragments through EditForm, FormPrefillScope, authorization and conditionals. Flag section content outside Card or Section, nested cards, FormActions inside a FormSection, and a submit row outside its form's card. Test the computed divider and gap in a browser. Allow FormContainer's main wrapper and column gap (Todo Item), the catalog and usage panel on Design System, page introductions such as New Role, and inline controls such as Profile picture, Setup checklist items and Footer links row commands. The AI status banner is an IntegrationCard, not another section. A tag-only scan would miss the dynamic Design System samples and misreport Todo Item.
+- M1. Ask Tag now applies the page surface secret marker to visible text and heading labels. The browser test picks Chat target on both Admin AI and Profile with a saved key.
+- M2. Role detail now gives Permissions a section separate from RoleEditForm. Permissions and Agent scopes each use FormSection and FormActions.
+- M3–M5. Section aligns descriptions with FormSection. Profile uses its Section title during loading and after the fetch. The held-fetch render test checks the heading and loading indicator. The token comment now describes both sides of the divider.
+- M6. PrincipalDetailPage uses action rows for Roles and Principal agent scopes. FeedbackAdminItemPage uses them for Reply to filer and Internal note. FeedbackItemPage uses one for Reply. All five keep their original callbacks and authorization boundaries.
+
+A future Razor check could follow child fragments through EditForm, FormPrefillScope, authorization and conditionals. Flag section content outside Card or Section, nested cards, FormActions inside a FormSection, and a submit or save button outside FormActions or its form's card. Include the role trees, both principal editors and all three feedback text areas as positive cases. They need no exception. Distinguish compact inline commands such as Feedback admin's status selector from a separate reply editor. Test the computed divider and gap in a browser. Allow FormContainer's main wrapper and column gap (Todo Item), the catalog and usage panel on Design System, page introductions such as New Role, and inline controls such as Profile picture, Setup checklist items and Footer links row commands. The AI status banner is an IntegrationCard, not another section. A tag-only scan would miss the dynamic Design System samples and misreport Todo Item.
 
 ## Results
 
-AI, Authentication, Footer links, Profile and Setup now use shared cards. FormSection draws a divider only before another form part or its actions, with 24px on each side. Each Answer scope editor keeps its own save row. Todo Item uses the single card already provided by FormContainer. Profile picture has its own loading card. Answer scope uses the same title spacing as the other AI cards. The Blazor skill, component guidance and two-part Forms sample show the same rule.
+AI, Authentication, Footer links, Profile and Setup now use shared cards. FormSection draws a divider only before another form part or its actions, with 24px on each side. Each Answer scope editor keeps its own save row. Todo Item uses the single card already provided by FormContainer. Profile picture has its own loading card and Profile retains its heading during loading. Role permissions have a separate card. Role, principal and feedback editors use shared action rows. Ask redacts secret text when someone tags a card. Answer scope uses the same title spacing as the other AI cards. The Blazor skill, component guidance and two-part Forms sample show the same rule.
 
 ### How to validate
 
@@ -113,12 +120,17 @@ On resume, check that Profile picture and Profile have separate cards and that o
 - `/Admin/Authentication` [light](evidence/admin-authentication.png), [dark](evidence/admin-authentication-dark.png), [light 390px](evidence/admin-authentication-390.png), [dark 390px](evidence/admin-authentication-dark-390.png)
 - `/Admin/FooterLinks` [light](evidence/admin-footerlinks.png), [dark](evidence/admin-footerlinks-dark.png), [light 390px](evidence/admin-footerlinks-390.png), [dark 390px](evidence/admin-footerlinks-dark-390.png)
 - `/Admin/Setup` [light](evidence/admin-setup.png), [dark](evidence/admin-setup-dark.png), [light 390px](evidence/admin-setup-390.png), [dark 390px](evidence/admin-setup-dark-390.png)
-- `/Profile` [light](evidence/profile.png), [dark](evidence/profile-dark.png), [light 390px](evidence/profile-390.png), [dark 390px](evidence/profile-dark-390.png)
 - `/DesignSystem/forms` [light](evidence/designsystem-forms.png), [dark](evidence/designsystem-forms-dark.png), [light 390px](evidence/designsystem-forms-390.png), [dark 390px](evidence/designsystem-forms-dark-390.png)
 - `/todoitems/11111111-1111-1111-1111-111111111111` [light](evidence/todoitems-11111111-1111-1111-1111-111111111111.png), [dark](evidence/todoitems-11111111-1111-1111-1111-111111111111-dark.png), [light 390px](evidence/todoitems-11111111-1111-1111-1111-111111111111-390.png), [dark 390px](evidence/todoitems-11111111-1111-1111-1111-111111111111-dark-390.png)
 - `/Admin/Roles/New` [light desktop](evidence/admin-roles-new.png)
-- `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc` [light desktop](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc.png)
 - `/Feedback` [light desktop](evidence/feedback.png)
+
+- `/Profile` [light desktop](evidence/profile.png) · [dark desktop](evidence/profile-dark.png) · [light 390px](evidence/profile-390.png) · [dark 390px](evidence/profile-dark-390.png)
+- `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc` [light desktop](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc.png) · [dark desktop](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc-dark.png) · [light 390px](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc-390.png) · [dark 390px](evidence/admin-roles-834b9073-d5ff-40b3-938a-968c23fa76cc-dark-390.png)
+- `/Admin/Principals/01a2c4f9-f0c1-75f1-b454-ed67d9440904` [light desktop](evidence/admin-principals-01a2c4f9-f0c1-75f1-b454-ed67d9440904.png) · [dark desktop](evidence/admin-principals-01a2c4f9-f0c1-75f1-b454-ed67d9440904-dark.png) · [light 390px](evidence/admin-principals-01a2c4f9-f0c1-75f1-b454-ed67d9440904-390.png) · [dark 390px](evidence/admin-principals-01a2c4f9-f0c1-75f1-b454-ed67d9440904-dark-390.png)
+- `/Feedback/01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19` [light desktop](evidence/feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19.png) · [dark desktop](evidence/feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-dark.png) · [light 390px](evidence/feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-390.png) · [dark 390px](evidence/feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-dark-390.png)
+- `/Admin/Feedback/01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19` [light desktop](evidence/admin-feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19.png) · [dark desktop](evidence/admin-feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-dark.png) · [light 390px](evidence/admin-feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-390.png) · [dark 390px](evidence/admin-feedback-01a2c4fa-d6f0-7e87-a51b-0b775b2d9a19-dark-390.png)
+- [Ask Tag on Profile](evidence/ask-tag.png)
 
 [Evidence notes](evidence/readme.md)
 
@@ -152,6 +164,23 @@ On resume, check that Profile picture and Profile have separate cards and that o
   - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` passed.
   - `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths with 45 unmatched paths).
+
+#### Round 1 fix gates
+
+Smoke — With the first Administrator on the disposable database, open Profile, an editable role and the principal detail. File feedback and follow its permalink as both filer and administrator. Use Ask Tag on Chat target. The redaction test supplies stored test keys without contacting a provider.
+
+Expect — Each independent role editor has its own card. The principal, role and feedback actions follow the fields they save. The Profile title stays visible while loading. Both tags contain [redacted] and omit the suffix.
+
+I inspected the 20 light and dark page captures at 1360px and 390px and the Ask Tag highlight. Playwright measured 8px above and 24px below both Profile section descriptions, 24px after each 1px action divider and no nested cards or action overflow.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test` ran these four project files together using the files parameter. All four groups passed.
+  - `tests/container-apps/web/web-spa-playwright-tests/role-pages-playwright-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` passed.
+
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths with 42 unmatched paths).
 
 ## Review
 

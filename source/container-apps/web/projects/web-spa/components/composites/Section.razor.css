@@ -3,12 +3,20 @@
   width: 100%;
 }
 
+.twe-section ::deep .twe-card__title:has(+ .twe-card__body > .twe-section__description:first-child) {
+  margin-bottom: var(--twe-space-2);
+}
+
 .twe-section__description,
 .twe-section__tip {
   margin: 0 0 var(--twe-space-3);
   color: var(--twe-muted);
   font-size: var(--twe-text-body);
   line-height: 1.55;
+}
+
+.twe-section__description {
+  margin-bottom: var(--twe-space-6);
 }
 
 .twe-section__loading {

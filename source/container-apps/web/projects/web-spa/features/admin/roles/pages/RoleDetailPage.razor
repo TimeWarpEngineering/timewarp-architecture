@@ -22,7 +22,7 @@
   The shell location breadcrumb is Home / Roles / this role's name (Title, once loaded).
   No per-page Back button. Document title comes from TimeWarpPage Title via TwPageTitle.
   A read-only description is a DefinitionList item when it is not blank. A blank description
-  is omitted. The list and the permission editor sit in twe-stack.
+  is omitted. Each independently saved set has its own section and action row.
   Task 544: each set also notes a session draft under its dirty key plus this role id. A reload
   restores it when the principal and the server set still match, and leaves the set dirty.
   That restore calls StateHasChanged. OnAfterRenderAsync does not render again on its own,
@@ -332,17 +332,22 @@
       }
       else
       {
-        <div class="twe-stack">
-          @if (CanManage)
-          {
-            <RoleEditForm Role="Role" />
-          }
-          else if (!string.IsNullOrWhiteSpace(Role.Description))
-          {
-            <DefinitionList data-qa="RoleFacts">
-              <DefinitionItem Term="Description">@Role.Description</DefinitionItem>
-            </DefinitionList>
-          }
+        @if (CanManage)
+        {
+          <RoleEditForm Role="Role" />
+        }
+        else if (!string.IsNullOrWhiteSpace(Role.Description))
+        {
+          <DefinitionList data-qa="RoleFacts">
+            <DefinitionItem Term="Description">@Role.Description</DefinitionItem>
+          </DefinitionList>
+        }
+      }
+    </Section>
+    <Section Title="Permissions" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
+      @if (Role is not null)
+      {
+        <FormSection>
           <PermissionTree
             Groups="RoleMembershipTrees.Permissions"
             Selected="PermissionDraft"
@@ -351,23 +356,25 @@
             Disabled="@(!CanManage)"
             AriaLabel="Permissions"
             data-qa="RolePermissionEditor" />
-        </div>
+        </FormSection>
         @if (CanManage)
         {
-          <FluentButton
-            Appearance="ButtonAppearance.Primary"
-            data-qa="SaveRolePermissions"
-            Disabled="IsSaving"
-            OnClick="OnSave">
-            Save
-          </FluentButton>
+          <FormActions>
+            <FluentButton
+              Appearance="ButtonAppearance.Primary"
+              data-qa="SaveRolePermissions"
+              Disabled="IsSaving"
+              OnClick="OnSave">
+              Save
+            </FluentButton>
+          </FormActions>
         }
       }
     </Section>
     <Section Title="Agent scopes" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
       @if (Role is not null)
       {
-        <div class="twe-stack">
+        <FormSection>
           <p class="ds-subtitle">
             Scopes an agent may request when this role is assigned. Human permissions above
             do not flow onto an agent token. <code>identity:read</code> is always allowed at issuance.
@@ -389,8 +396,10 @@
             ItemQaPrefix="AgentScope"
             AriaLabel="Agent scopes"
             data-qa="RoleAgentScopeEditor" />
-          @if (CanManage)
-          {
+        </FormSection>
+        @if (CanManage)
+        {
+          <FormActions>
             <FluentButton
               Appearance="ButtonAppearance.Primary"
               data-qa="SaveRoleAgentScopes"
@@ -398,8 +407,8 @@
               OnClick="OnSaveAgentScopes">
               Save agent scopes
             </FluentButton>
-          }
-        </div>
+          </FormActions>
+        }
       }
     </Section>
   </div>

@@ -98,10 +98,14 @@
           }
         </ul>
       }
-      <TextArea @bind-Value="ReplyDraft" AriaLabel="Reply" data-qa="FeedbackReply" />
-      <FluentButton Appearance="ButtonAppearance.Primary"
-        data-qa="FeedbackSendReply"
-        OnClick="@(() => SendReplyAsync(item.FeedbackItemId))">Send reply</FluentButton>
+      <FormSection>
+        <TextArea @bind-Value="ReplyDraft" AriaLabel="Reply" data-qa="FeedbackReply" />
+      </FormSection>
+      <FormActions>
+        <FluentButton Appearance="ButtonAppearance.Primary"
+          data-qa="FeedbackSendReply"
+          OnClick="@(() => SendReplyAsync(item.FeedbackItemId))">Send reply</FluentButton>
+      </FormActions>
     }
   </Section>
 </TimeWarpPage>

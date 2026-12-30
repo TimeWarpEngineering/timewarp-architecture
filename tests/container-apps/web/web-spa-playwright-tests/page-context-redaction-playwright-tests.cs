@@ -239,6 +239,7 @@ async () => {
     ai.ShouldNotContain(KeySuffix);
     ai.ShouldContain(Redacted);
     ai.ShouldContain("Chat target");
+    await AssertChatTagAsync(page, KeySuffix);
 
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
     ILocator emailLocator = page.Locator("[data-qa=ProfileEmail] input");
@@ -267,6 +268,7 @@ async () => {
     string keySection = await SummarizeAsync(page, "[data-qa=UserChatTargetSettings]");
     keySection.ShouldContain($"ends in … {Redacted} .");
     keySection.ShouldNotContain(PersonalKeySuffix);
+    await AssertChatTagAsync(page, PersonalKeySuffix);
 
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Principals");
     await Assertions.Expect(page.Locator("[data-qa=AdminPrincipalRowEmail]").First).ToContainTextAsync(
@@ -296,6 +298,28 @@ async () => {
     principal.ShouldNotContain(Email);
     principal.ShouldContain("Email");
     principal.ShouldContain(Redacted);
+  }
+
+  private static async Task AssertChatTagAsync(IPage page, string suffix)
+  {
+    await page.EvaluateAsync(
+"""
+async () => {
+  const tag = await import(new URL("./js/features/ask-tag.js", document.baseURI).href);
+  if (!tag.Start("body", "redaction")) throw new Error("Tag pick did not start");
+}
+""");
+    await page.GetByRole(AriaRole.Heading, new() { Name = "Chat target", Exact = true }).ClickAsync();
+    string payload = await page.EvaluateAsync<string>(
+"""
+async () => {
+  const tag = await import(new URL("./js/features/ask-tag.js", document.baseURI).href);
+  return await tag.Answer("redaction");
+}
+""");
+    payload.ShouldContain("Chat target");
+    payload.ShouldContain(Redacted);
+    payload.ShouldNotContain(suffix);
   }
 
   private static async Task<string> PageContextAsync(IPage page, string path, string? fingerprint = null)

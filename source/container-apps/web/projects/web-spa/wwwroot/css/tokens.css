@@ -117,10 +117,9 @@
   --nav-bg-color: transparent;
 
   /* Spacing — form rhythm (FormSection / FormField / FormGrid / FormActions).
-     Map from the Tailwind UI stacked form (rhythm only; we do not use Tailwind):
-     mt-2 (8px) → --twe-space-2; gap-y-8 (32px) → --twe-space-6 at 24px
-     (Fluent recommends 24px between fields; 24 is the pick); pb-12 / space-y-12
-     (48px) → --twe-space-12; action gap → --twe-space-3.
+     Titles and descriptions use --twe-space-2. Fields and each side of a
+     FormSection divider use --twe-space-6. Action buttons use --twe-space-3.
+     Reserve --twe-space-12 for larger blocks such as EmptyState.
      --twe-space-1 (4px) is the compact step: catalog rows and the breadcrumb focus ring. */
   --twe-space-1: 4px;
   --twe-space-2: 8px;
