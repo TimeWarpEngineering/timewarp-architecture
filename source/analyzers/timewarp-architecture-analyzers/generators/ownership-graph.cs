@@ -6,15 +6,19 @@
 // Task 724. End 1 of a composition or aggregation is the whole. The part-to-whole multiplicity is
 // exactly 1, so the foreign key is required and cannot be nulled. Same-type ownership is refused:
 // a tree would need a lock that re-reads under SELECT FOR UPDATE in id order, and this cut does
-// not generate that. Composition of an «Entity» is refused until a trigger can reject an update of
-// the owner column. Aggregation and plain associations keep both ends non-navigable, so the whole
-// does not gain a collection of another aggregate. The foreign key of a plain association sits on
-// the single-valued end; when both ends are single-valued it sits on end 1.
+// not generate that. Composition of an «Entity» is refused. The owner-column trigger covers an
+// EF-owned value object only. An entity composition foreign key is not EF-owned, and the version
+// walk does not see it. Aggregation and plain associations keep both ends non-navigable, so the
+// whole does not gain a collection of another aggregate. The foreign key of a plain association
+// sits on the single-valued end. When both ends are single-valued it sits on end 1 and the mapping
+// is one-to-one, so the emitter writes WithOne and that foreign key is unique.
 // A «Delete» tag may only repeat the matrix. Aggregation is Restrict. A required association emits
 // NoAction and an optional one emits ClientNoAction, because NoAction and Restrict null a tracked
 // optional foreign key. Explicit Restrict is kept only when the foreign key is required. A
 // value-object composition stays OwnsMany; its cascade is the EF ownership convention, origin
-// Convention, and the emitter does not call OnDelete. RowForeignKey is not an ownership edge.
+// Convention, and the emitter does not call OnDelete. A strict model also emits a BEFORE UPDATE
+// trigger that rejects a change to the owner column. A non-strict model does not. RowForeignKey
+// is not an ownership edge.
 // Every class except an «ApplicationRoot» aggregate has one owner, and following owners reaches
 // that root without a repeat. why: task 724.
 #endregion
@@ -166,7 +170,8 @@ internal static partial class OwnershipGraph
       MatrixBehavior: "Cascade",
       EfDeleteBehavior: "",
       DomainPolicyOrigin.Convention,
-      PartIsValueObject: true
+      PartIsValueObject: true,
+      OneToOne: false
     ));
   }
 
@@ -246,7 +251,8 @@ internal static partial class OwnershipGraph
       MatrixBehavior: "Restrict",
       EfDeleteBehavior: "Restrict",
       deleteBehavior is null ? DomainPolicyOrigin.Default : DomainPolicyOrigin.Explicit,
-      PartIsValueObject: false
+      PartIsValueObject: false,
+      OneToOne: false
     ));
   }
 
@@ -375,7 +381,8 @@ internal static partial class OwnershipGraph
       matrixBehavior,
       efDeleteBehavior,
       domainPolicyOrigin,
-      PartIsValueObject: false
+      PartIsValueObject: false,
+      OneToOne: end1Single && end2Single
     ));
   }
 

@@ -54,7 +54,8 @@
 // One resolved composition, aggregation or plain association. MatrixBehavior is the matrix name.
 // EfDeleteBehavior is the EF enum the mapping emitter writes, or empty when a value-object
 // composition cascades by the EF ownership convention (Origin Convention). Dependent is the type
-// that holds the foreign key. Task 724.
+// that holds the foreign key. OneToOne is true when both ends of an association are single-valued,
+// so the mapping emitter writes WithOne and the foreign key is unique. Task 724.
 //
 // DomainModelDiagnostic:
 // One TWE021 or TWE022 message and where to report it. DiagnosticId selects the descriptor.
@@ -158,7 +159,8 @@ internal sealed record DomainRelationship
   string MatrixBehavior,
   string EfDeleteBehavior,
   DomainPolicyOrigin DomainPolicyOrigin,
-  bool PartIsValueObject
+  bool PartIsValueObject,
+  bool OneToOne
 );
 
 internal sealed record DomainClass

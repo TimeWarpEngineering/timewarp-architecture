@@ -1,19 +1,24 @@
 #region Purpose
-// Compares Restrict, NoAction, ClientNoAction and ClientSetNull on one PostgreSQL database, including
-// the owned-collection cascade the generator leaves to EF's convention.
+// Compares Restrict, NoAction, ClientNoAction and ClientSetNull on PostgreSQL, including the owned
+// collection cascade and the composition owner trigger the generator emits for a strict model.
 #endregion
 
 #region Design
-// Task 724. These types mirror the generated mapping. They are not product aggregates. Restrict emits
-// ON DELETE RESTRICT. NoAction, ClientNoAction and ClientSetNull omit the clause and store PostgreSQL's
-// default, confdeltype a. A required tracked delete throws InvalidOperationException inside Remove
-// when the dependent is loaded, before SaveChanges. ExecuteDelete and direct SQL throw
-// PostgresException with SqlState 23503; Npgsql does not wrap that failure in DbUpdateException.
-// An optional ClientNoAction delete throws DbUpdateException and leaves the foreign key. Optional
-// NoAction and ClientSetNull null the tracked foreign key and the save succeeds, which is why the
-// generator does not emit them for an association. Direct SQL that points an aggregation foreign key
-// at a missing owner rolls back. A status write does not delete a row. Entity-composition reparent
-// is not asserted here: that shape is TWE022 until a trigger rejects the update.
+// The teaching Tenant, Order, Customer and Line rows use the generated types and the generated
+// configurations, so typed-id conversions and relationship cardinality cannot drift from the emitter.
+// OrdersOwnershipGuards.Apply installs the BEFORE UPDATE trigger after EnsureCreated, because EF's
+// create script does not emit triggers. A fresh context that loads only the principal, then Remove
+// and SaveChanges, is the unloaded tracked delete. ExecuteDelete stays a separate case. Both must
+// fail at the database and leave the principal, the dependent, the owned line and the foreign keys.
+// Direct SQL that changes Line.OrderId to another existing order fails at the trigger, and the
+// original row keeps its owner. A hand-written context remains for optional NoAction, ClientSetNull
+// and ClientNoAction. The generator does not emit the first two. ClientNoAction text stays pinned
+// by the generator test, and this context keeps that behavior beside the two excluded ones.
+// The self-association context uses the generated one-to-one configuration. A second non-null
+// reference to the same tenant is inserted with SQL, because tracking would move the existing
+// reference instead of writing a duplicate. The unique index rejects it. Several null references
+// are allowed.
+// Entity composition stays unmapped. That shape is TWE022.
 #endregion
 
 namespace Ownership_Delete_Behavior_;
@@ -29,256 +34,409 @@ internal sealed class Restrict_And_NoAction
   public static async Task Script_Should_EmitRestrictAndOmitNoAction()
   {
     string connectionString = await CreateDatabaseAsync();
-    await using OwnershipDeleteContext ownershipDeleteContext = Create(connectionString);
-    await ownershipDeleteContext.Database.EnsureCreatedAsync();
-    string script = ownershipDeleteContext.Database.GenerateCreateScript();
+    await using TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
+    await teachingOrdersContext.Database.EnsureCreatedAsync();
+    string script = teachingOrdersContext.Database.GenerateCreateScript();
     script.ShouldContain("ON DELETE RESTRICT");
     script.ShouldContain("ON DELETE CASCADE");
     script.ShouldNotContain("ON DELETE NO ACTION");
     script.ShouldNotContain("ON DELETE SET NULL");
+    script.ShouldNotContain("Line_owner_immutable");
 
-    List<string> definitions = await ForeignKeysAsync(ownershipDeleteContext);
-    definitions.Count(definition => definition.Contains("ON DELETE RESTRICT", StringComparison.Ordinal)).ShouldBe(1);
+    List<string> definitions = await ForeignKeysAsync(teachingOrdersContext);
+    definitions.Count(definition => definition.Contains("ON DELETE RESTRICT", StringComparison.Ordinal)).ShouldBe(2);
     definitions.Count(definition => definition.Contains("ON DELETE CASCADE", StringComparison.Ordinal)).ShouldBe(1);
     definitions.Any(definition => definition.Contains("ON DELETE NO ACTION", StringComparison.Ordinal)).ShouldBeFalse();
     definitions.Any(definition => definition.Contains("ON DELETE SET NULL", StringComparison.Ordinal)).ShouldBeFalse();
-    definitions.Count(definition => definition.Contains("REFERENCES targets", StringComparison.Ordinal) && !definition.Contains("ON DELETE", StringComparison.Ordinal)).ShouldBeGreaterThan(0);
+    definitions.Any(definition => definition.Contains("REFERENCES \"Customer\"", StringComparison.Ordinal) && !definition.Contains("ON DELETE", StringComparison.Ordinal)).ShouldBeTrue();
+    (await TriggerNamesAsync(teachingOrdersContext)).ShouldNotContain("Line_owner_immutable");
+
+    TeachingInfrastructure.OrdersOwnershipGuards.Apply(teachingOrdersContext.Database);
+    (await TriggerNamesAsync(teachingOrdersContext)).ShouldContain("Line_owner_immutable");
   }
 
   public static async Task LoadedRestrict_Should_ThrowAndKeepRows()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid ownerId = Guid.NewGuid();
-    Guid targetId = Guid.NewGuid();
-    Guid orderId = Guid.NewGuid();
-    await SeedAsync(connectionString, ownerId, targetId, orderId);
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      SampleOwner sampleOwner = await ownershipDeleteContext.SampleOwnersDbSet.SingleAsync();
-      _ = await ownershipDeleteContext.SampleOrdersDbSet.ToListAsync();
-      Should.Throw<InvalidOperationException>(() => ownershipDeleteContext.Remove(sampleOwner));
+      Teaching.Tenant tenant = await teachingOrdersContext.Set<Teaching.Tenant>().SingleAsync();
+      _ = await teachingOrdersContext.Set<Teaching.Order>().ToListAsync();
+      _ = await teachingOrdersContext.Set<Teaching.Customer>().ToListAsync();
+      Should.Throw<InvalidOperationException>(() => teachingOrdersContext.Remove(tenant));
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.SampleOwnersDbSet.CountAsync()).ShouldBe(1);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.CountAsync()).ShouldBe(1);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.SingleAsync()).OwnerId.ShouldBe(ownerId);
+    await AssertTeachingSurvivesAsync(connectionString, tenantId, customerId, orderId);
   }
 
-  public static async Task UnloadedDelete_Should_RejectAndKeepTheOrder()
+  public static async Task UnloadedTrackedDelete_Should_RejectAndKeepTheOrder()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid ownerId = Guid.NewGuid();
-    await SeedAsync(connectionString, ownerId, Guid.NewGuid(), Guid.NewGuid());
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
+
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
+    {
+      Teaching.Tenant tenant = await teachingOrdersContext.Set<Teaching.Tenant>().SingleAsync();
+      teachingOrdersContext.Remove(tenant);
+      Exception exception = await Should.ThrowAsync<Exception>(() => teachingOrdersContext.SaveChangesAsync());
+      Postgres(exception).SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
+    }
+
+    await AssertTeachingSurvivesAsync(connectionString, tenantId, customerId, orderId);
+  }
+
+  public static async Task ExecuteDelete_Should_RejectAndKeepTheOrder()
+  {
+    string connectionString = await CreateDatabaseAsync();
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
+
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
       PostgresException postgresException = await Should.ThrowAsync<PostgresException>(() =>
-        ownershipDeleteContext.SampleOwnersDbSet.ExecuteDeleteAsync());
+        teachingOrdersContext.Set<Teaching.Tenant>().ExecuteDeleteAsync());
       postgresException.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.CountAsync()).ShouldBe(1);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.SingleAsync()).OwnerId.ShouldBe(ownerId);
+    await AssertTeachingSurvivesAsync(connectionString, tenantId, customerId, orderId);
   }
 
   public static async Task ReverseDelete_Should_RejectForRequiredNoAction()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid targetId = Guid.NewGuid();
-    await SeedAsync(connectionString, Guid.NewGuid(), targetId, Guid.NewGuid());
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      SampleTarget sampleTarget = await ownershipDeleteContext.SampleTargetsDbSet.SingleAsync();
-      _ = await ownershipDeleteContext.SampleOrdersDbSet.ToListAsync();
-      Should.Throw<InvalidOperationException>(() => ownershipDeleteContext.Remove(sampleTarget));
+      Teaching.Customer customer = await teachingOrdersContext.Set<Teaching.Customer>().SingleAsync();
+      _ = await teachingOrdersContext.Set<Teaching.Order>().ToListAsync();
+      Should.Throw<InvalidOperationException>(() => teachingOrdersContext.Remove(customer));
     }
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
       PostgresException postgresException = await Should.ThrowAsync<PostgresException>(() =>
-        ownershipDeleteContext.SampleTargetsDbSet.ExecuteDeleteAsync());
+        teachingOrdersContext.Set<Teaching.Customer>().ExecuteDeleteAsync());
       postgresException.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.SampleTargetsDbSet.CountAsync()).ShouldBe(1);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.SingleAsync()).TargetId.ShouldBe(targetId);
+    await AssertTeachingSurvivesAsync(connectionString, tenantId, customerId, orderId);
   }
 
   public static async Task OptionalClientNoAction_Should_KeepTheForeignKey()
   {
     string connectionString = await CreateDatabaseAsync();
     Guid targetId = Guid.NewGuid();
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (OptionalDeleteContext optionalDeleteContext = CreateOptional(connectionString))
     {
-      await ownershipDeleteContext.Database.EnsureCreatedAsync();
-      ownershipDeleteContext.SampleTargetsDbSet.Add(new SampleTarget { Id = targetId });
-      ownershipDeleteContext.OptionalClientNoActionOrdersDbSet.Add(new OptionalClientNoActionOrder { Id = Guid.NewGuid(), TargetId = targetId });
-      await ownershipDeleteContext.SaveChangesAsync();
+      await optionalDeleteContext.Database.EnsureCreatedAsync();
+      optionalDeleteContext.SampleTargetsDbSet.Add(new SampleTarget { Id = targetId });
+      optionalDeleteContext.OptionalClientNoActionOrdersDbSet.Add(new OptionalClientNoActionOrder { Id = Guid.NewGuid(), TargetId = targetId });
+      await optionalDeleteContext.SaveChangesAsync();
     }
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (OptionalDeleteContext optionalDeleteContext = CreateOptional(connectionString))
     {
-      SampleTarget sampleTarget = await ownershipDeleteContext.SampleTargetsDbSet.SingleAsync();
-      _ = await ownershipDeleteContext.OptionalClientNoActionOrdersDbSet.ToListAsync();
-      ownershipDeleteContext.Remove(sampleTarget);
-      await Should.ThrowAsync<DbUpdateException>(() => ownershipDeleteContext.SaveChangesAsync());
+      SampleTarget sampleTarget = await optionalDeleteContext.SampleTargetsDbSet.SingleAsync();
+      _ = await optionalDeleteContext.OptionalClientNoActionOrdersDbSet.ToListAsync();
+      optionalDeleteContext.Remove(sampleTarget);
+      await Should.ThrowAsync<DbUpdateException>(() => optionalDeleteContext.SaveChangesAsync());
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.OptionalClientNoActionOrdersDbSet.SingleAsync()).TargetId.ShouldBe(targetId);
-    (await checkOwnershipDeleteContext.SampleTargetsDbSet.CountAsync()).ShouldBe(1);
+    await using OptionalDeleteContext checkOptionalDeleteContext = CreateOptional(connectionString);
+    (await checkOptionalDeleteContext.OptionalClientNoActionOrdersDbSet.SingleAsync()).TargetId.ShouldBe(targetId);
+    (await checkOptionalDeleteContext.SampleTargetsDbSet.CountAsync()).ShouldBe(1);
   }
 
   public static async Task OptionalNoActionAndClientSetNull_Should_NullTheForeignKey()
   {
     string connectionString = await CreateDatabaseAsync();
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (OptionalDeleteContext optionalDeleteContext = CreateOptional(connectionString))
     {
-      await ownershipDeleteContext.Database.EnsureCreatedAsync();
+      await optionalDeleteContext.Database.EnsureCreatedAsync();
       SampleTarget noActionSampleTarget = new() { Id = Guid.NewGuid() };
       SampleTarget setNullSampleTarget = new() { Id = Guid.NewGuid() };
-      ownershipDeleteContext.SampleTargetsDbSet.Add(noActionSampleTarget);
-      ownershipDeleteContext.SampleTargetsDbSet.Add(setNullSampleTarget);
-      ownershipDeleteContext.OptionalNoActionOrdersDbSet.Add(new OptionalNoActionOrder { Id = Guid.NewGuid(), TargetId = noActionSampleTarget.Id });
-      ownershipDeleteContext.OptionalClientSetNullOrdersDbSet.Add(new OptionalClientSetNullOrder { Id = Guid.NewGuid(), TargetId = setNullSampleTarget.Id });
-      await ownershipDeleteContext.SaveChangesAsync();
-      ownershipDeleteContext.ChangeTracker.Clear();
-      SampleTarget trackedNoActionSampleTarget = await ownershipDeleteContext.SampleTargetsDbSet.SingleAsync(sampleTarget => sampleTarget.Id == noActionSampleTarget.Id);
-      _ = await ownershipDeleteContext.OptionalNoActionOrdersDbSet.ToListAsync();
-      ownershipDeleteContext.Remove(trackedNoActionSampleTarget);
-      await ownershipDeleteContext.SaveChangesAsync();
-      (await ownershipDeleteContext.OptionalNoActionOrdersDbSet.SingleAsync()).TargetId.ShouldBeNull();
+      optionalDeleteContext.SampleTargetsDbSet.Add(noActionSampleTarget);
+      optionalDeleteContext.SampleTargetsDbSet.Add(setNullSampleTarget);
+      optionalDeleteContext.OptionalNoActionOrdersDbSet.Add(new OptionalNoActionOrder { Id = Guid.NewGuid(), TargetId = noActionSampleTarget.Id });
+      optionalDeleteContext.OptionalClientSetNullOrdersDbSet.Add(new OptionalClientSetNullOrder { Id = Guid.NewGuid(), TargetId = setNullSampleTarget.Id });
+      await optionalDeleteContext.SaveChangesAsync();
+      optionalDeleteContext.ChangeTracker.Clear();
+      SampleTarget trackedNoActionSampleTarget = await optionalDeleteContext.SampleTargetsDbSet.SingleAsync(sampleTarget => sampleTarget.Id == noActionSampleTarget.Id);
+      _ = await optionalDeleteContext.OptionalNoActionOrdersDbSet.ToListAsync();
+      optionalDeleteContext.Remove(trackedNoActionSampleTarget);
+      await optionalDeleteContext.SaveChangesAsync();
+      (await optionalDeleteContext.OptionalNoActionOrdersDbSet.SingleAsync()).TargetId.ShouldBeNull();
     }
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (OptionalDeleteContext optionalDeleteContext = CreateOptional(connectionString))
     {
-      OptionalClientSetNullOrder optionalClientSetNullOrder = await ownershipDeleteContext.OptionalClientSetNullOrdersDbSet.SingleAsync();
-      SampleTarget sampleTarget = await ownershipDeleteContext.SampleTargetsDbSet.SingleAsync(trackedSampleTarget => trackedSampleTarget.Id == optionalClientSetNullOrder.TargetId);
-      ownershipDeleteContext.Remove(sampleTarget);
-      await ownershipDeleteContext.SaveChangesAsync();
-      (await ownershipDeleteContext.OptionalClientSetNullOrdersDbSet.SingleAsync()).TargetId.ShouldBeNull();
+      OptionalClientSetNullOrder optionalClientSetNullOrder = await optionalDeleteContext.OptionalClientSetNullOrdersDbSet.SingleAsync();
+      SampleTarget sampleTarget = await optionalDeleteContext.SampleTargetsDbSet.SingleAsync(trackedSampleTarget => trackedSampleTarget.Id == optionalClientSetNullOrder.TargetId);
+      optionalDeleteContext.Remove(sampleTarget);
+      await optionalDeleteContext.SaveChangesAsync();
+      (await optionalDeleteContext.OptionalClientSetNullOrdersDbSet.SingleAsync()).TargetId.ShouldBeNull();
     }
   }
 
   public static async Task OwnedLine_Should_DeleteOnRemoval_AndOwnerDeleteCascadesTheLine()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid orderId = Guid.NewGuid();
-    await SeedAsync(connectionString, Guid.NewGuid(), Guid.NewGuid(), orderId);
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      SampleOrder sampleOrder = await ownershipDeleteContext.SampleOrdersDbSet.SingleAsync();
-      sampleOrder.Lines.Remove(sampleOrder.Lines.Single());
-      await ownershipDeleteContext.SaveChangesAsync();
+      Teaching.Order order = await teachingOrdersContext.Set<Teaching.Order>().Include(trackedOrder => trackedOrder.Lines).SingleAsync();
+      order.RemoveLine(order.Lines.Single());
+      await teachingOrdersContext.SaveChangesAsync();
     }
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      SampleOrder sampleOrder = await ownershipDeleteContext.SampleOrdersDbSet.SingleAsync();
-      sampleOrder.Lines.ShouldBeEmpty();
-      sampleOrder.Lines.Add(new SampleLine { Sku = "again" });
-      await ownershipDeleteContext.SaveChangesAsync();
-      ownershipDeleteContext.Remove(sampleOrder);
-      await ownershipDeleteContext.SaveChangesAsync();
+      Teaching.Order order = await teachingOrdersContext.Set<Teaching.Order>().Include(trackedOrder => trackedOrder.Lines).SingleAsync();
+      order.Lines.ShouldBeEmpty();
+      order.AddLine(new Teaching.Line("again"));
+      await teachingOrdersContext.SaveChangesAsync();
+      teachingOrdersContext.Remove(order);
+      await teachingOrdersContext.SaveChangesAsync();
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.CountAsync()).ShouldBe(0);
-    (await checkOwnershipDeleteContext.SampleOwnersDbSet.CountAsync()).ShouldBe(1);
+    await using TeachingOrdersContext checkTeachingOrdersContext = CreateTeaching(connectionString);
+    (await checkTeachingOrdersContext.Set<Teaching.Order>().CountAsync()).ShouldBe(0);
+    (await checkTeachingOrdersContext.Set<Teaching.Tenant>().CountAsync()).ShouldBe(1);
+    (await LineCountAsync(checkTeachingOrdersContext)).ShouldBe(0);
   }
 
   public static async Task Move_Should_ReassignOrRollBack()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid ownerId = Guid.NewGuid();
-    Guid orderId = Guid.NewGuid();
-    Guid otherOwnerId = Guid.NewGuid();
-    await SeedAsync(connectionString, ownerId, Guid.NewGuid(), orderId);
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.TenantId otherTenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      ownershipDeleteContext.SampleOwnersDbSet.Add(new SampleOwner { Id = otherOwnerId, Note = "other" });
-      await ownershipDeleteContext.SaveChangesAsync();
-      await ownershipDeleteContext.Database.ExecuteSqlAsync($"UPDATE orders SET \"OwnerId\" = {otherOwnerId} WHERE \"Id\" = {orderId}");
+      teachingOrdersContext.Add(Teaching.Tenant.Create(otherTenantId, "other"));
+      await teachingOrdersContext.SaveChangesAsync();
+      await teachingOrdersContext.Database.ExecuteSqlAsync(
+        $"UPDATE \"Order\" SET \"TenantId\" = {otherTenantId.Value} WHERE \"Id\" = {orderId.Value}");
     }
 
-    await using (OwnershipDeleteContext ownershipDeleteContext = Create(connectionString))
+    await using (TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString))
     {
-      (await ownershipDeleteContext.SampleOrdersDbSet.SingleAsync()).OwnerId.ShouldBe(otherOwnerId);
+      (await teachingOrdersContext.Set<Teaching.Order>().SingleAsync()).TenantId.ShouldBe(otherTenantId);
       await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction dbContextTransaction =
-        await ownershipDeleteContext.Database.BeginTransactionAsync();
-      Guid missingOwnerId = Guid.NewGuid();
+        await teachingOrdersContext.Database.BeginTransactionAsync();
+      Guid missingTenantId = Guid.NewGuid();
       await Should.ThrowAsync<PostgresException>(() =>
-        ownershipDeleteContext.Database.ExecuteSqlAsync($"UPDATE orders SET \"OwnerId\" = {missingOwnerId} WHERE \"Id\" = {orderId}"));
+        teachingOrdersContext.Database.ExecuteSqlAsync(
+          $"UPDATE \"Order\" SET \"TenantId\" = {missingTenantId} WHERE \"Id\" = {orderId.Value}"));
       await dbContextTransaction.RollbackAsync();
     }
 
-    await using OwnershipDeleteContext checkOwnershipDeleteContext = Create(connectionString);
-    (await checkOwnershipDeleteContext.SampleOrdersDbSet.SingleAsync()).OwnerId.ShouldBe(otherOwnerId);
+    await using TeachingOrdersContext checkTeachingOrdersContext = CreateTeaching(connectionString);
+    (await checkTeachingOrdersContext.Set<Teaching.Order>().SingleAsync()).TenantId.ShouldBe(otherTenantId);
+    (await LineOwnerAsync(checkTeachingOrdersContext, "sku")).ShouldBe(orderId.Value);
   }
 
   public static async Task DirectOwnerDelete_Should_LeaveTheOrder()
   {
     string connectionString = await CreateDatabaseAsync();
-    Guid ownerId = Guid.NewGuid();
-    await SeedAsync(connectionString, ownerId, Guid.NewGuid(), Guid.NewGuid());
-    await using OwnershipDeleteContext ownershipDeleteContext = Create(connectionString);
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
+    await using TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
     await Should.ThrowAsync<PostgresException>(() =>
-      ownershipDeleteContext.Database.ExecuteSqlAsync($"DELETE FROM owners WHERE \"Id\" = {ownerId}"));
-    (await ownershipDeleteContext.SampleOwnersDbSet.CountAsync()).ShouldBe(1);
-    (await ownershipDeleteContext.SampleOrdersDbSet.CountAsync()).ShouldBe(1);
+      teachingOrdersContext.Database.ExecuteSqlAsync($"DELETE FROM \"Tenant\" WHERE \"Id\" = {tenantId.Value}"));
+    await AssertTeachingSurvivesAsync(connectionString, tenantId, customerId, orderId);
   }
 
   public static async Task Status_Should_NotDelete()
   {
     string connectionString = await CreateDatabaseAsync();
-    await SeedAsync(connectionString, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-    await using OwnershipDeleteContext ownershipDeleteContext = Create(connectionString);
-    SampleOrder sampleOrder = await ownershipDeleteContext.SampleOrdersDbSet.SingleAsync();
-    sampleOrder.Note = "held";
-    await ownershipDeleteContext.SaveChangesAsync();
-    (await ownershipDeleteContext.SampleOrdersDbSet.CountAsync()).ShouldBe(1);
-    (await ownershipDeleteContext.SampleOrdersDbSet.SingleAsync()).Note.ShouldBe("held");
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    await SeedAsync(connectionString, tenantId, customerId, orderId);
+    await using TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
+    Teaching.Order order = await teachingOrdersContext.Set<Teaching.Order>().SingleAsync();
+    teachingOrdersContext.Entry(order).Property(trackedOrder => trackedOrder.Note).CurrentValue = "held";
+    await teachingOrdersContext.SaveChangesAsync();
+    (await teachingOrdersContext.Set<Teaching.Order>().CountAsync()).ShouldBe(1);
+    (await teachingOrdersContext.Set<Teaching.Order>().SingleAsync()).Note.ShouldBe("held");
+    (await LineOwnerAsync(teachingOrdersContext, "sku")).ShouldBe(orderId.Value);
+  }
+
+  public static async Task Reparent_Should_RejectAndKeepTheLine()
+  {
+    string connectionString = await CreateDatabaseAsync();
+    TeachingIds.TenantId tenantId = TeachingIds.TenantId.New();
+    TeachingIds.CustomerId customerId = TeachingIds.CustomerId.New();
+    TeachingIds.OrderId orderId = TeachingIds.OrderId.New();
+    TeachingIds.OrderId otherOrderId = TeachingIds.OrderId.New();
+    await using (TeachingOrdersContext teachingOrdersContext = await OpenTeachingAsync(connectionString))
+    {
+      teachingOrdersContext.Add(Teaching.Tenant.Create(tenantId, "open"));
+      teachingOrdersContext.Add(Teaching.Customer.Create(customerId, tenantId, "ada"));
+      teachingOrdersContext.Add(Teaching.Order.Create(orderId, tenantId, customerId, "open", new Teaching.Line("sku")));
+      teachingOrdersContext.Add(Teaching.Order.Create(otherOrderId, tenantId, customerId, "other", new Teaching.Line("other")));
+      await teachingOrdersContext.SaveChangesAsync();
+      await teachingOrdersContext.Database.ExecuteSqlAsync($"UPDATE \"Line\" SET \"Sku\" = {"next"} WHERE \"Sku\" = {"sku"}");
+      (await LineOwnerAsync(teachingOrdersContext, "next")).ShouldBe(orderId.Value);
+      PostgresException postgresException = await Should.ThrowAsync<PostgresException>(() =>
+        teachingOrdersContext.Database.ExecuteSqlAsync(
+          $"UPDATE \"Line\" SET \"OrderId\" = {otherOrderId.Value} WHERE \"Sku\" = {"next"}"));
+      postgresException.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+      postgresException.MessageText.ShouldContain("composition owner is immutable");
+      (await LineOwnerAsync(teachingOrdersContext, "next")).ShouldBe(orderId.Value);
+    }
+
+    await using TeachingOrdersContext checkTeachingOrdersContext = CreateTeaching(connectionString);
+    (await checkTeachingOrdersContext.Set<Teaching.Order>().CountAsync()).ShouldBe(2);
+    (await LineOwnerAsync(checkTeachingOrdersContext, "next")).ShouldBe(orderId.Value);
+    (await LineOwnerAsync(checkTeachingOrdersContext, "other")).ShouldBe(otherOrderId.Value);
+  }
+
+  public static async Task SelfAssociation_Should_RejectADuplicateReference()
+  {
+    string connectionString = await CreateDatabaseAsync();
+    SelfIds.SelfTenantId principalSelfTenantId = SelfIds.SelfTenantId.New();
+    SelfIds.SelfTenantId referencedSelfTenantId = SelfIds.SelfTenantId.New();
+    SelfIds.SelfTenantId unreferencedSelfTenantId = SelfIds.SelfTenantId.New();
+    SelfIds.SelfTenantId duplicateSelfTenantId = SelfIds.SelfTenantId.New();
+    await using (SelfAssociationContext selfAssociationContext = await OpenSelfAsync(connectionString))
+    {
+      selfAssociationContext.Add(SelfTenants.Tenant.Create(principalSelfTenantId, "a", null));
+      selfAssociationContext.Add(SelfTenants.Tenant.Create(referencedSelfTenantId, "b", principalSelfTenantId));
+      selfAssociationContext.Add(SelfTenants.Tenant.Create(unreferencedSelfTenantId, "d", null));
+      await selfAssociationContext.SaveChangesAsync();
+      PostgresException postgresException = await Should.ThrowAsync<PostgresException>(() =>
+        selfAssociationContext.Database.ExecuteSqlAsync(
+          $"INSERT INTO \"Tenant\" (\"Id\", \"TenantId\", \"Name\", \"Version\") VALUES ({duplicateSelfTenantId.Value}, {principalSelfTenantId.Value}, {"c"}, {0})"));
+      postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
+    }
+
+    await using SelfAssociationContext checkSelfAssociationContext = CreateSelf(connectionString);
+    (await checkSelfAssociationContext.Set<SelfTenants.Tenant>().CountAsync()).ShouldBe(3);
+    SelfTenants.Tenant principalTenant = await checkSelfAssociationContext.Set<SelfTenants.Tenant>().SingleAsync(tenant => tenant.Id == principalSelfTenantId);
+    principalTenant.TenantId.ShouldBeNull();
+    SelfTenants.Tenant dependentTenant = await checkSelfAssociationContext.Set<SelfTenants.Tenant>().SingleAsync(tenant => tenant.Id == referencedSelfTenantId);
+    dependentTenant.TenantId.ShouldBe(principalSelfTenantId);
+    (await checkSelfAssociationContext.Set<SelfTenants.Tenant>().SingleAsync(tenant => tenant.Id == unreferencedSelfTenantId)).TenantId.ShouldBeNull();
+    (await checkSelfAssociationContext.Set<SelfTenants.Tenant>().AnyAsync(tenant => tenant.Id == duplicateSelfTenantId)).ShouldBeFalse();
   }
 
   private static async Task SeedAsync(
     string connectionString,
-    [ExternalId("The test mints the owner key. It is not a product aggregate.")] Guid ownerId,
-    [ExternalId("The test mints the target key. It is not a product aggregate.")] Guid targetId,
-    [ExternalId("The test mints the order key. It is not a product aggregate.")] Guid orderId)
+    TeachingIds.TenantId tenantId,
+    TeachingIds.CustomerId customerId,
+    TeachingIds.OrderId orderId)
   {
-    await using OwnershipDeleteContext ownershipDeleteContext = Create(connectionString);
-    await ownershipDeleteContext.Database.EnsureCreatedAsync();
-    ownershipDeleteContext.SampleOwnersDbSet.Add(new SampleOwner { Id = ownerId, Note = "open" });
-    ownershipDeleteContext.SampleTargetsDbSet.Add(new SampleTarget { Id = targetId });
-    ownershipDeleteContext.SampleOrdersDbSet.Add(new SampleOrder
-    {
-      Id = orderId,
-      OwnerId = ownerId,
-      TargetId = targetId,
-      Note = "open",
-      Lines = { new SampleLine { Sku = "sku" } },
-    });
-    await ownershipDeleteContext.SaveChangesAsync();
+    await using TeachingOrdersContext teachingOrdersContext = await OpenTeachingAsync(connectionString);
+    teachingOrdersContext.Add(Teaching.Tenant.Create(tenantId, "open"));
+    teachingOrdersContext.Add(Teaching.Customer.Create(customerId, tenantId, "ada"));
+    teachingOrdersContext.Add(Teaching.Order.Create(orderId, tenantId, customerId, "open", new Teaching.Line("sku")));
+    await teachingOrdersContext.SaveChangesAsync();
   }
 
-  private static async Task<List<string>> ForeignKeysAsync(OwnershipDeleteContext ownershipDeleteContext) =>
-    await ownershipDeleteContext.Database
+  private static async Task AssertTeachingSurvivesAsync(
+    string connectionString,
+    TeachingIds.TenantId tenantId,
+    TeachingIds.CustomerId customerId,
+    TeachingIds.OrderId orderId)
+  {
+    await using TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
+    (await teachingOrdersContext.Set<Teaching.Tenant>().CountAsync()).ShouldBe(1);
+    (await teachingOrdersContext.Set<Teaching.Customer>().CountAsync()).ShouldBe(1);
+    Teaching.Order order = await teachingOrdersContext.Set<Teaching.Order>().SingleAsync();
+    order.Id.ShouldBe(orderId);
+    order.TenantId.ShouldBe(tenantId);
+    order.CustomerId.ShouldBe(customerId);
+    (await teachingOrdersContext.Set<Teaching.Customer>().SingleAsync()).TenantId.ShouldBe(tenantId);
+    (await LineOwnerAsync(teachingOrdersContext, "sku")).ShouldBe(orderId.Value);
+  }
+
+  private static async Task<Guid> LineOwnerAsync(TeachingOrdersContext teachingOrdersContext, string sku)
+  {
+    List<Guid> values = await teachingOrdersContext.Database
+      .SqlQuery<Guid>($"SELECT \"OrderId\" AS \"Value\" FROM \"Line\" WHERE \"Sku\" = {sku}")
+      .ToListAsync();
+    values.Count.ShouldBe(1);
+    return values[0];
+  }
+
+  private static async Task<int> LineCountAsync(TeachingOrdersContext teachingOrdersContext)
+  {
+    List<int> values = await teachingOrdersContext.Database
+      .SqlQuery<int>($"SELECT COUNT(*)::int AS \"Value\" FROM \"Line\"")
+      .ToListAsync();
+    return values.Single();
+  }
+
+  private static async Task<List<string>> ForeignKeysAsync(TeachingOrdersContext teachingOrdersContext) =>
+    await teachingOrdersContext.Database
       .SqlQuery<string>($"SELECT pg_get_constraintdef(oid) AS \"Value\" FROM pg_constraint WHERE contype = 'f'")
       .ToListAsync();
+
+  private static async Task<List<string>> TriggerNamesAsync(TeachingOrdersContext teachingOrdersContext) =>
+    await teachingOrdersContext.Database
+      .SqlQuery<string>($"SELECT tgname::text AS \"Value\" FROM pg_trigger WHERE NOT tgisinternal")
+      .ToListAsync();
+
+  private static PostgresException Postgres(Exception exception)
+  {
+    for (Exception? currentException = exception; currentException is not null; currentException = currentException.InnerException)
+    {
+      if (currentException is PostgresException postgresException)
+      {
+        return postgresException;
+      }
+    }
+
+    throw new InvalidOperationException("Expected a PostgresException.", exception);
+  }
+
+  private static async Task<TeachingOrdersContext> OpenTeachingAsync(string connectionString)
+  {
+    TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
+    await teachingOrdersContext.Database.EnsureCreatedAsync();
+    TeachingInfrastructure.OrdersOwnershipGuards.Apply(teachingOrdersContext.Database);
+    return teachingOrdersContext;
+  }
+
+  private static async Task<SelfAssociationContext> OpenSelfAsync(string connectionString)
+  {
+    SelfAssociationContext selfAssociationContext = CreateSelf(connectionString);
+    await selfAssociationContext.Database.EnsureCreatedAsync();
+    return selfAssociationContext;
+  }
 
   private static async Task<string> CreateDatabaseAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
     string databaseName = "own_" + Guid.NewGuid().ToString("N");
     string createDatabase = "CREATE DATABASE \"" + databaseName + "\"";
-    await using (OwnershipDeleteContext adminOwnershipDeleteContext = Create(postgresTestAvailability.AdminConnectionString))
+    await using (OwnershipAdminContext ownershipAdminContext = new(new DbContextOptionsBuilder<OwnershipAdminContext>().UseNpgsql(postgresTestAvailability.AdminConnectionString).Options))
     {
-      await adminOwnershipDeleteContext.Database.ExecuteSqlRawAsync(createDatabase);
+      await ownershipAdminContext.Database.ExecuteSqlRawAsync(createDatabase);
     }
 
     return new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
@@ -288,142 +446,44 @@ internal sealed class Restrict_And_NoAction
     }.ConnectionString;
   }
 
-  private static OwnershipDeleteContext Create(string connectionString) =>
-    new(new DbContextOptionsBuilder<OwnershipDeleteContext>().UseNpgsql(connectionString).Options);
+  private static TeachingOrdersContext CreateTeaching(string connectionString) =>
+    new(new DbContextOptionsBuilder<TeachingOrdersContext>().UseNpgsql(connectionString).Options);
+
+  private static SelfAssociationContext CreateSelf(string connectionString) =>
+    new(new DbContextOptionsBuilder<SelfAssociationContext>().UseNpgsql(connectionString).Options);
+
+  private static OptionalDeleteContext CreateOptional(string connectionString) =>
+    new(new DbContextOptionsBuilder<OptionalDeleteContext>().UseNpgsql(connectionString).Options);
 }
 
-internal sealed class OwnershipDeleteContext : DbContext
+internal sealed class OwnershipAdminContext : DbContext
 {
-  public OwnershipDeleteContext(DbContextOptions<OwnershipDeleteContext> dbContextOptions) : base(dbContextOptions) { }
+  public OwnershipAdminContext(DbContextOptions<OwnershipAdminContext> dbContextOptions) : base(dbContextOptions) { }
+}
 
-  public DbSet<SampleOwner> SampleOwnersDbSet => Set<SampleOwner>();
-
-  public DbSet<SampleTarget> SampleTargetsDbSet => Set<SampleTarget>();
-
-  public DbSet<SampleOrder> SampleOrdersDbSet => Set<SampleOrder>();
-
-  public DbSet<OptionalNoActionOrder> OptionalNoActionOrdersDbSet => Set<OptionalNoActionOrder>();
-
-  public DbSet<OptionalClientNoActionOrder> OptionalClientNoActionOrdersDbSet => Set<OptionalClientNoActionOrder>();
-
-  public DbSet<OptionalClientSetNullOrder> OptionalClientSetNullOrdersDbSet => Set<OptionalClientSetNullOrder>();
+internal sealed class TeachingOrdersContext : DbContext
+{
+  public TeachingOrdersContext(DbContextOptions<TeachingOrdersContext> dbContextOptions) : base(dbContextOptions) { }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     ArgumentNullException.ThrowIfNull(modelBuilder);
     base.OnModelCreating(modelBuilder);
-    modelBuilder.Entity<SampleOwner>(sampleOwnerEntityTypeBuilder =>
-    {
-      sampleOwnerEntityTypeBuilder.ToTable("owners");
-      sampleOwnerEntityTypeBuilder.HasKey(sampleOwner => sampleOwner.Id);
-      sampleOwnerEntityTypeBuilder.Property(sampleOwner => sampleOwner.Id).ValueGeneratedNever();
-    });
-    modelBuilder.Entity<SampleTarget>(sampleTargetEntityTypeBuilder =>
-    {
-      sampleTargetEntityTypeBuilder.ToTable("targets");
-      sampleTargetEntityTypeBuilder.HasKey(sampleTarget => sampleTarget.Id);
-      sampleTargetEntityTypeBuilder.Property(sampleTarget => sampleTarget.Id).ValueGeneratedNever();
-    });
-    modelBuilder.Entity<SampleOrder>(sampleOrderEntityTypeBuilder =>
-    {
-      sampleOrderEntityTypeBuilder.ToTable("orders");
-      sampleOrderEntityTypeBuilder.HasKey(sampleOrder => sampleOrder.Id);
-      sampleOrderEntityTypeBuilder.Property(sampleOrder => sampleOrder.Id).ValueGeneratedNever();
-      sampleOrderEntityTypeBuilder.HasOne<SampleOwner>().WithMany().HasForeignKey(sampleOrder => sampleOrder.OwnerId).IsRequired().OnDelete(DeleteBehavior.Restrict);
-      sampleOrderEntityTypeBuilder.HasOne<SampleTarget>().WithMany().HasForeignKey(sampleOrder => sampleOrder.TargetId).IsRequired().OnDelete(DeleteBehavior.NoAction);
-      sampleOrderEntityTypeBuilder.OwnsMany(sampleOrder => sampleOrder.Lines, sampleLineOwnedNavigationBuilder =>
-      {
-        sampleLineOwnedNavigationBuilder.ToTable("lines");
-        sampleLineOwnedNavigationBuilder.WithOwner().HasForeignKey("OrderId");
-        sampleLineOwnedNavigationBuilder.Property<Guid>("OrderId");
-        sampleLineOwnedNavigationBuilder.HasKey("OrderId", nameof(SampleLine.Sku));
-      });
-    });
-    MapOptional<OptionalNoActionOrder>(modelBuilder, "optional_no_action", DeleteBehavior.NoAction);
-    MapOptional<OptionalClientNoActionOrder>(modelBuilder, "optional_client_no_action", DeleteBehavior.ClientNoAction);
-    MapOptional<OptionalClientSetNullOrder>(modelBuilder, "optional_client_set_null", DeleteBehavior.ClientSetNull);
+    modelBuilder.ApplyConfiguration(new TeachingInfrastructure.TenantEntityTypeConfiguration());
+    modelBuilder.ApplyConfiguration(new TeachingInfrastructure.CustomerEntityTypeConfiguration());
+    modelBuilder.ApplyConfiguration(new TeachingInfrastructure.OrderEntityTypeConfiguration());
   }
+}
 
-  private static void MapOptional<TOrder>(ModelBuilder modelBuilder, string table, DeleteBehavior deleteBehavior)
-    where TOrder : class, IOptionalOrder
+internal sealed class SelfAssociationContext : DbContext
+{
+  public SelfAssociationContext(DbContextOptions<SelfAssociationContext> dbContextOptions) : base(dbContextOptions) { }
+
+  protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
-    modelBuilder.Entity<TOrder>(tOrderEntityTypeBuilder =>
-    {
-      tOrderEntityTypeBuilder.ToTable(table);
-      tOrderEntityTypeBuilder.HasKey(tOrder => tOrder.Id);
-      tOrderEntityTypeBuilder.Property(tOrder => tOrder.Id).ValueGeneratedNever();
-      tOrderEntityTypeBuilder.HasOne<SampleTarget>().WithMany().HasForeignKey(tOrder => tOrder.TargetId).IsRequired(false).OnDelete(deleteBehavior);
-    });
+    ArgumentNullException.ThrowIfNull(modelBuilder);
+    base.OnModelCreating(modelBuilder);
+    modelBuilder.ApplyConfiguration(new SelfInfrastructure.TenantEntityTypeConfiguration());
   }
 }
 
-internal interface IOptionalOrder
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  Guid Id { get; }
-
-  [ExternalId("The test mints the target key. It is not a product aggregate.")]
-  Guid? TargetId { get; }
-}
-
-internal sealed class SampleOwner
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-
-  public string Note { get; set; } = "";
-}
-
-internal sealed class SampleTarget
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-}
-
-internal sealed class SampleLine
-{
-  public string Sku { get; set; } = "";
-}
-
-internal sealed class SampleOrder
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-
-  [ExternalId("The test mints the owner key. It is not a product aggregate.")]
-  public Guid OwnerId { get; set; }
-
-  [ExternalId("The test mints the target key. It is not a product aggregate.")]
-  public Guid TargetId { get; set; }
-
-  public string Note { get; set; } = "";
-
-  public List<SampleLine> Lines { get; } = [];
-}
-
-internal sealed class OptionalNoActionOrder : IOptionalOrder
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-
-  [ExternalId("The test mints the target key. It is not a product aggregate.")]
-  public Guid? TargetId { get; set; }
-}
-
-internal sealed class OptionalClientNoActionOrder : IOptionalOrder
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-
-  [ExternalId("The test mints the target key. It is not a product aggregate.")]
-  public Guid? TargetId { get; set; }
-}
-
-internal sealed class OptionalClientSetNullOrder : IOptionalOrder
-{
-  [ExternalId("The test mints the key. It is not a product aggregate.")]
-  public Guid Id { get; set; }
-
-  [ExternalId("The test mints the target key. It is not a product aggregate.")]
-  public Guid? TargetId { get; set; }
-}

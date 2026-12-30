@@ -4,9 +4,12 @@
 #endregion
 
 #region Design
-// Task 724. The throwaway ids TenantId, OrderId and CustomerId live in the fixture's id assembly,
-// beside WidgetId. These models are not added to ModelSources, so the value-object goldens stay
-// the non-strict first cut. A legacy run of those sources must not emit an ownership document.
+// Task 724. The throwaway ids TenantId, OrderId and CustomerId live beside WidgetId, and again
+// in the Orders and SelfTenants namespaces. Those two sets are separate id assemblies: the EF
+// converter name is the simple type name, so one compilation cannot hold both. The teaching and
+// self-association models are the files the ownership teaching library compiles. They are not added to
+// ModelSources, so the value-object goldens stay the non-strict first cut. A legacy run of those
+// sources must not emit an ownership document.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -18,32 +21,41 @@ internal class DomainModelOwnership_Given_StrictModel
 
   public static Task TeachingModel_Should_EmitIdsPoliciesAndConventionCascade()
   {
-    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = Run(TeachingModel);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = Run(ReadModel("orders/orders-model.cs"));
     generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
     DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
     SortedDictionary<string, string> generated = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
 
-    string order = generated["TimeWarp.Architecture.DomainModel.Widgets.Domain.Order.g.cs"];
-    order.ShouldContain("public global::TimeWarp.Architecture.DomainModel.Widgets.TenantId TenantId { get; private set; }");
-    order.ShouldContain("public global::TimeWarp.Architecture.DomainModel.Widgets.CustomerId CustomerId { get; private set; }");
+    string order = generated["TimeWarp.Architecture.DomainModel.Orders.Domain.Order.g.cs"];
+    order.ShouldContain("public global::TimeWarp.Architecture.DomainModel.Orders.TenantId TenantId { get; private set; }");
+    order.ShouldContain("public global::TimeWarp.Architecture.DomainModel.Orders.CustomerId CustomerId { get; private set; }");
     order.ShouldContain("IReadOnlyList<Line> Lines");
     order.ShouldNotContain("IReadOnlyList<Order>");
     order.ShouldContain("TenantId tenantId");
     order.ShouldContain("CustomerId customerId");
-    generated["TimeWarp.Architecture.DomainModel.Widgets.Domain.Tenant.g.cs"].ShouldNotContain("IReadOnlyList<Order>");
-    generated["TimeWarp.Architecture.DomainModel.Widgets.Domain.Customer.g.cs"].ShouldContain("TenantId TenantId { get; private set; }");
-    generated["TimeWarp.Architecture.DomainModel.Widgets.Domain.Line.g.cs"].ShouldNotContain("OrderId");
+    generated["TimeWarp.Architecture.DomainModel.Orders.Domain.Tenant.g.cs"].ShouldNotContain("IReadOnlyList<Order>");
+    generated["TimeWarp.Architecture.DomainModel.Orders.Domain.Customer.g.cs"].ShouldContain("TenantId TenantId { get; private set; }");
+    generated["TimeWarp.Architecture.DomainModel.Orders.Domain.Line.g.cs"].ShouldNotContain("OrderId");
 
-    string configuration = generated["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.OrderEntityTypeConfiguration.g.cs"];
+    string configuration = generated["TimeWarp.Architecture.DomainModel.Orders.Infrastructure.OrderEntityTypeConfiguration.g.cs"];
     configuration.ShouldContain(".OnDelete(global::Microsoft.EntityFrameworkCore.DeleteBehavior.Restrict)");
     configuration.ShouldContain(".OnDelete(global::Microsoft.EntityFrameworkCore.DeleteBehavior.NoAction)");
     configuration.ShouldContain("OwnsMany");
+    configuration.ShouldContain(".WithMany()");
+    configuration.ShouldNotContain(".WithOne()");
     configuration.ShouldNotContain("ClientSetNull");
     configuration.ShouldNotContain("ClientNoAction");
     int onDelete = Count(configuration, ".OnDelete(");
     onDelete.ShouldBe(2);
 
-    string ownership = generated["TimeWarp.Architecture.DomainModel.Widgets.Domain.OrdersOwnership.g.cs"];
+    string guards = generated["TimeWarp.Architecture.DomainModel.Orders.Infrastructure.OrdersOwnershipGuards.g.cs"];
+    guards.ShouldContain("BEFORE UPDATE OF");
+    guards.ShouldContain("OrderId");
+    guards.ShouldContain("IS DISTINCT FROM");
+    guards.ShouldContain("composition owner is immutable");
+    guards.ShouldContain("public static class");
+
+    string ownership = generated["TimeWarp.Architecture.DomainModel.Orders.Domain.OrdersOwnership.g.cs"];
     ownership.ShouldContain("TenantClassification = \"ApplicationRoot\"");
     ownership.ShouldContain("OrderClassification = \"Aggregation\"");
     ownership.ShouldContain("OrderOwner = \"Tenant\"");
@@ -77,12 +89,20 @@ internal class DomainModelOwnership_Given_StrictModel
 
   public static Task SelfAssociation_Should_StayAReference()
   {
-    (GeneratorDriverRunResult generatorDriverRunResult, _) = Run(SelfAssociationModel);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = Run(ReadModel("self/self-tenants-model.cs"));
     generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
-    string ownership = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Domain.OrdersOwnership.g.cs"];
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generated = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    string configuration = generated["TimeWarp.Architecture.DomainModel.SelfTenants.Infrastructure.TenantEntityTypeConfiguration.g.cs"];
+    configuration.ShouldContain(".WithOne()");
+    configuration.ShouldNotContain(".WithMany()");
+    configuration.ShouldContain(".IsRequired(false)");
+    configuration.ShouldContain(".OnDelete(global::Microsoft.EntityFrameworkCore.DeleteBehavior.ClientNoAction)");
+    string ownership = generated["TimeWarp.Architecture.DomainModel.SelfTenants.Domain.SelfTenantsOwnership.g.cs"];
     ownership.ShouldContain("TenantClassification = \"ApplicationRoot\"");
     ownership.ShouldContain("TenantTenantEf = \"ClientNoAction\"");
     ownership.ShouldNotContain("does not reach");
+    generated.Keys.Any(hint => hint.Contains("OwnershipGuards", StringComparison.Ordinal)).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -147,6 +167,12 @@ internal class DomainModelOwnership_Given_StrictModel
     return Task.CompletedTask;
   }
 
+  private static string ReadModel(string relativePath) =>
+    File.ReadAllText(Path.Combine(
+      DomainModelGeneratorTestFixture.RepoRoot(),
+      "tests/container-apps/web/ownership-teaching",
+      relativePath));
+
   private static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) Run(string model) =>
     DomainModelGeneratorTestFixture.Run
     (
@@ -200,33 +226,10 @@ internal class DomainModelOwnership_Given_StrictModel
           .Attribute("Note", "string"))
     """;
 
-  private const string Line = """
-        .Class("Line", static line => line
-          .Apply(new DomainProfile.ValueObject())
-          .Attribute("Sku", "string"))
-    """;
-
   private const string QuietEnds = """
         wholeEnd: static end => end.NonNavigable(),
         partEnd: static end => end.NonNavigable()
     """;
-
-  private static readonly string TeachingModel = Model("OrdersModel", Tenant + Customer + Order + Line + """
-        .Aggregation("Tenant", "Orders", "0..*", "Order", "Tenant", "1",
-    """ + QuietEnds + """
-        )
-        .Aggregation("Tenant", "Customers", "0..*", "Customer", "Tenant", "1",
-    """ + QuietEnds + """
-        )
-        .Association(
-          "Order", "Customer", "1", "Customer", "Orders", "0..*",
-          end1: static end => end.NonNavigable(),
-          end2: static end => end.NonNavigable())
-        .Composition(
-          "Order", "Lines", "0..*", "Line", "Order", "1",
-          wholeEnd: static end => end.Apply(new DomainProfile.Owned()),
-          partEnd: static end => end.NonNavigable())
-    """);
 
   private static readonly string OptionalModel = Model("OptionalModel", Tenant + Customer + Order + """
         .Aggregation("Tenant", "Orders", "0..*", "Order", "Tenant", "1",
@@ -237,13 +240,6 @@ internal class DomainModelOwnership_Given_StrictModel
         )
         .Association(
           "Order", "Customer", "0..1", "Customer", "Orders", "0..*",
-          end1: static end => end.NonNavigable(),
-          end2: static end => end.NonNavigable())
-    """);
-
-  private static readonly string SelfAssociationModel = Model("SelfModel", Tenant + """
-        .Association(
-          "Tenant", "Other", "0..1", "Tenant", "Others", "0..1",
           end1: static end => end.NonNavigable(),
           end2: static end => end.NonNavigable())
     """);

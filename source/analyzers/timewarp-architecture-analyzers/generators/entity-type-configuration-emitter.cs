@@ -32,6 +32,12 @@
 // owner id column and its converter. HasKey combines that id with the marked columns or, by
 // default, all required stored attributes. The aggregate supplies the owned key values.
 // ValueGeneratedNever prevents Npgsql from inferring an identity for an integer key member.
+// A one-to-one association, both ends single-valued, calls WithOne and names the dependent on
+// HasForeignKey, so a self-reference compiles and EF's unique index rejects a second dependent
+// that points at the same principal. Every other association calls WithMany.
+// A strict model with an owned collection also emits an OwnershipGuards type. Apply runs a
+// BEFORE UPDATE trigger on each owner column. PostgreSQL would otherwise allow an update of
+// that primary-key column. A non-strict model does not emit the trigger.
 // Explicit Property calls also map non-key members even without facets. Navigation uses
 // HasField on the backing list and field access. Last, the Profile exemplar's Version pin
 // (IsConcurrencyToken stays with AggregateVersionConvention).
@@ -66,7 +72,71 @@ internal static class EntityTypeConfigurationEmitter
         SourceText.From(source, Encoding.UTF8)
       );
     }
+
+    if (!domainModel.Strict || domainModel.OwnedCollectionsEquatableArray.Count == 0)
+    {
+      return;
+    }
+
+    string guardTypeName = GuardTypeName(domainModel.ModelName);
+    sourceProductionContext.AddSource
+    (
+      domainModel.HolderNamespace + ".Infrastructure." + guardTypeName + ".g.cs",
+      SourceText.From(EmitGuards(domainModel, guardTypeName), Encoding.UTF8)
+    );
   }
+
+  private static string GuardTypeName(string modelName) =>
+    (modelName.Length == 0 ? "Model" : char.ToUpperInvariant(modelName[0]) + modelName[1..]) + "OwnershipGuards";
+
+  private static string EmitGuards(DomainModel domainModel, string guardTypeName)
+  {
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "composition owner guards"));
+    stringBuilder.Append("namespace ").Append(domainModel.HolderNamespace).Append(".Infrastructure;\n\n");
+    stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
+    stringBuilder.Append("public static class ").Append(guardTypeName).Append("\n{\n");
+    stringBuilder.Append("  internal const string Sql = ").Append(Literal(GuardSql(domainModel))).Append(";\n\n");
+    stringBuilder.Append("  public static void Apply(global::Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade databaseFacade)\n");
+    stringBuilder.Append("  {\n");
+    stringBuilder.Append("    global::System.ArgumentNullException.ThrowIfNull(databaseFacade);\n");
+    stringBuilder.Append("    databaseFacade.ExecuteSqlRaw(Sql);\n");
+    stringBuilder.Append("  }\n}\n");
+    return stringBuilder.ToString();
+  }
+
+  private static string GuardSql(DomainModel domainModel)
+  {
+    StringBuilder guardSqlStringBuilder = new();
+    foreach (DomainOwnedCollection domainOwnedCollection in domainModel.OwnedCollectionsEquatableArray)
+    {
+      DomainClass ownerDomainClass = domainModel.ClassesEquatableArray.First(domainClass => domainClass.Name == domainOwnedCollection.Owner);
+      string table = Qualify(ownerDomainClass.Schema, domainOwnedCollection.Table);
+      string function = Qualify(ownerDomainClass.Schema, domainOwnedCollection.Table + "_reject_owner_reparent");
+      string trigger = Quote(domainOwnedCollection.Table + "_owner_immutable");
+      string column = Quote(domainOwnedCollection.Owner + "Id");
+      if (guardSqlStringBuilder.Length > 0)
+      {
+        guardSqlStringBuilder.Append(' ');
+      }
+
+      guardSqlStringBuilder.Append("CREATE OR REPLACE FUNCTION ").Append(function)
+        .Append("() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN IF NEW.").Append(column)
+        .Append(" IS DISTINCT FROM OLD.").Append(column)
+        .Append(" THEN RAISE EXCEPTION 'composition owner is immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END; $fn$; ");
+      guardSqlStringBuilder.Append("DROP TRIGGER IF EXISTS ").Append(trigger).Append(" ON ").Append(table).Append("; ");
+      guardSqlStringBuilder.Append("CREATE TRIGGER ").Append(trigger)
+        .Append(" BEFORE UPDATE OF ").Append(column).Append(" ON ").Append(table)
+        .Append(" FOR EACH ROW EXECUTE FUNCTION ").Append(function).Append("();");
+    }
+
+    return guardSqlStringBuilder.ToString();
+  }
+
+  private static string Qualify(string? schema, string name) =>
+    schema is null ? Quote(name) : Quote(schema) + "." + Quote(name);
+
+  private static string Quote(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
   private static string EmitConfiguration(DomainModel domainModel, DomainClass domainClass)
   {
@@ -163,7 +233,7 @@ internal static class EntityTypeConfigurationEmitter
 
     if (domainClass.DomainClassKind == DomainClassKind.AggregateRoot)
     {
-      EmitForeignKeys(stringBuilder, domainModel, domainClass, root);
+      EmitForeignKeys(stringBuilder, domainModel, domainClass, entityType, root);
     }
 
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
@@ -326,7 +396,7 @@ internal static class EntityTypeConfigurationEmitter
     return stringBuilder.ToString();
   }
 
-  private static void EmitForeignKeys(StringBuilder stringBuilder, DomainModel domainModel, DomainClass domainClass, string root)
+  private static void EmitForeignKeys(StringBuilder stringBuilder, DomainModel domainModel, DomainClass domainClass, string entityType, string root)
   {
     foreach (DomainRelationship domainRelationship in domainModel.RelationshipsEquatableArray)
     {
@@ -349,9 +419,19 @@ internal static class EntityTypeConfigurationEmitter
       }
 
       stringBuilder.Append(";\n");
-      stringBuilder.Append("    builder.HasOne<").Append(principalType).Append(">()\n")
-        .Append("      .WithMany()\n")
-        .Append("      .HasForeignKey(").Append(root).Append(" => ").Append(root).Append('.').Append(domainRelationship.ForeignKeyName).Append(")\n")
+      stringBuilder.Append("    builder.HasOne<").Append(principalType).Append(">()\n");
+      if (domainRelationship.OneToOne)
+      {
+        stringBuilder.Append("      .WithOne()\n")
+          .Append("      .HasForeignKey<").Append(entityType).Append(">(").Append(root).Append(" => ").Append(root).Append('.').Append(domainRelationship.ForeignKeyName).Append(")\n");
+      }
+      else
+      {
+        stringBuilder.Append("      .WithMany()\n")
+          .Append("      .HasForeignKey(").Append(root).Append(" => ").Append(root).Append('.').Append(domainRelationship.ForeignKeyName).Append(")\n");
+      }
+
+      stringBuilder
         .Append(domainRelationship.ForeignKeyRequired ? "      .IsRequired()\n" : "      .IsRequired(false)\n")
         .Append("      .OnDelete(").Append(EntityFrameworkCore).Append(".DeleteBehavior.").Append(domainRelationship.EfDeleteBehavior).Append(");\n");
     }

@@ -62,23 +62,44 @@ internal static class DomainModelGeneratorTestFixture
     global using System.Threading.Tasks;
     """;
 
-  private const string IdsSource = """
-    namespace TimeWarp.Architecture.DomainModel.Widgets;
+  private const string WidgetIdsSource = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets
+    {
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct WidgetId;
 
-    [TimeWarp.Architecture.TypedId]
-    public readonly partial record struct WidgetId;
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct GadgetId;
 
-    [TimeWarp.Architecture.TypedId]
-    public readonly partial record struct GadgetId;
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct TenantId;
 
-    [TimeWarp.Architecture.TypedId]
-    public readonly partial record struct TenantId;
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct OrderId;
 
-    [TimeWarp.Architecture.TypedId]
-    public readonly partial record struct OrderId;
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct CustomerId;
+    }
+    """;
 
-    [TimeWarp.Architecture.TypedId]
-    public readonly partial record struct CustomerId;
+  private const string TeachingIdsSource = """
+    namespace TimeWarp.Architecture.DomainModel.Orders
+    {
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct TenantId;
+
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct OrderId;
+
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct CustomerId;
+    }
+
+    namespace TimeWarp.Architecture.DomainModel.SelfTenants
+    {
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct SelfTenantId;
+    }
     """;
 
   private static readonly Lazy<MetadataReference[]> ModelReferencesLazy = new(CreateModelReferencesLazy);
@@ -209,7 +230,10 @@ internal static class DomainModelGeneratorTestFixture
         .Select(static path => (MetadataReference)MetadataReference.CreateFromFile(path)),
     ];
     references.Add(CompileFoundationDomain([.. references]));
-    references.Add(CompileIds([.. references]));
+    MetadataReference widgetIdsMetadataReference = CompileIds("Test.DomainModel.WidgetIds", WidgetIdsSource, [.. references]);
+    MetadataReference teachingIdsMetadataReference = CompileIds("Test.DomainModel.TeachingIds", TeachingIdsSource, [.. references]);
+    references.Add(widgetIdsMetadataReference);
+    references.Add(teachingIdsMetadataReference);
     return [.. references];
   }
 
@@ -242,17 +266,17 @@ internal static class DomainModelGeneratorTestFixture
     return MetadataReference.CreateFromImage(peMemoryStream.ToArray());
   }
 
-  private static MetadataReference CompileIds(MetadataReference[] references)
+  private static MetadataReference CompileIds(string assemblyName, string source, MetadataReference[] references)
   {
     CSharpCompilation csharpCompilation = CSharpCompilation.Create
     (
-      "Test.DomainModel.Ids",
-      [CSharpSyntaxTree.ParseText(IdsSource)],
+      assemblyName,
+      [CSharpSyntaxTree.ParseText(source)],
       references,
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
     GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TypedIdSourceGenerator().AsSourceGenerator());
     _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation idsCompilation, out _);
-    return Emit("Test.DomainModel.Ids", idsCompilation);
+    return Emit(assemblyName, idsCompilation);
   }
 }
