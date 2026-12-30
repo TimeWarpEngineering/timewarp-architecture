@@ -19,6 +19,8 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 ## Session
 
+- Round 3 review, Codex general, effort 1. The record helper checked the task and validation notes read-only. The host records session identifiers.
+
 - Round 2 review, Codex general, effort 3, uncapped. Trace assisted with read-only EF mapping and test inspection. The host records session identifiers.
 
 - Round 1 review, Codex general, effort 3, with read-only persistence tracing by trace. The host records the session identifiers.
@@ -34,6 +36,7 @@ Define how Architecture generates domain operations and EF mappings from the UML
 
 - Round 1: Changes requested — M1, M2, M3, M4, M5. Fixed on the implement-fix-2 pass.
 - Round 2: Blocked — open M6. Fixed on the implement-fix-3 pass.
+- Round 3: Done
 ## Notes
 
 - Working RFC: `rfc/rfc.md`. Ballots are sidecars under `rfc/` and are copied into the Reviewer opinions section without rewriting them.
@@ -54,6 +57,8 @@ Define how Architecture generates domain operations and EF mappings from the UML
 A both-ends-single association emits `WithOne`, so PostgreSQL unique-indexes that foreign key. A second non-null self-reference inserted with SQL is rejected, and several null references stay allowed. A strict value-object composition emits a `BEFORE UPDATE` trigger that rejects a change to the owner column once it is installed, and the row keeps its owner. `EnsureCreated` and an EF migration scaffold leave that trigger absent. After the owned tables exist and before writes, tests call `{Model}OwnershipGuards.Apply(context.Database)`, and a product migration runs `migrationBuilder.Sql({Model}OwnershipGuards.Sql)`. Entity composition stays TWE022. The PostgreSQL suite applies the generated teaching configuration, typed ids, and cardinality. An unloaded tracked `Remove` and `ExecuteDelete` are separate cases, and both leave the principal, the dependent, and the owned line in place. Optional `NoAction`, `ClientSetNull`, and `ClientNoAction` stay on hand-written comparison fixtures.
 
 ### Review disposition
+
+Round 3 (general, effort 1) closed the review as clean. Across three rounds, five bugs (M1–M5) and one suggestion (M6) are fixed, with no open findings or accepted exceptions. The installation guidance matches the generated guard and the PostgreSQL fixture. The review checked recorded validation without rerunning gates. See the [framework](review/review-framework.md), [merged review](review/round-3/merged.md) and [verdict](review/round-3/verdict.json).
 
 Round 2 (general, effort 3) requested changes. Five bugs fixed (M1–M5) and one suggestion (M6) fixed on this pass. The shipped guidance now says to call `{Model}OwnershipGuards.Apply(context.Database)` after table creation and before writes, and to install the same `Sql` from the migration that creates the owned table. The before-and-after trigger assertions in `Script_Should_EmitRestrictAndOmitNoAction` were left in place. See the [framework](review/review-framework.md), [round 2 review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
 
