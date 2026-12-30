@@ -12,7 +12,8 @@
 // Developer so every NavGroup has permitted destinations, navigates from Home to /SiteMap by
 // clicking the footer "Site map" RouteLink, verifies group order (Main, Account, Admin, Demos,
 // Developer, Footer) and reader-facing headings (General, Account, Admin, Demos, Developer, Resources),
-// verifies every PageRegistry.All destination appears once with title and description (Feedback under
+// verifies every available destination appears once. This host has no Entra configuration, so
+// directory sync stays hidden. The remaining entries have titles and descriptions (Feedback under
 // Account only, Site map under Resources), expands viewport height to fit the full scrolled shell
 // content so site-map-page.png captures every section plus the footer, and clicks Counter to prove
 // RouteState.ChangeRoute navigation.
@@ -70,7 +71,9 @@ internal partial class SiteMap_Given_Principals
 
     string[] signedInRoutes = await page.Locator("[data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(
       "els => els.map(e => e.getAttribute('data-route') ?? '')");
-    signedInRoutes.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    signedInRoutes.ShouldBe(
+      [.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)
+        .Where(static url => url != MicrosoftAdministration.DirectoryRoute)]);
     signedInRoutes.ShouldBeUnique();
 
     string[] footerGroupRoutes = await page.Locator("[data-qa=SiteMapGroup][data-sitemap-group=Footer] [data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(

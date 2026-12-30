@@ -14,7 +14,7 @@
 // modules + identity) into a local feed. TimeWarp.Contracts restores from nuget.org at the
 // Directory.Packages.props pin. Published nuget.org pins lag monorepo API surface; smoke validates
 // "this branch's template + this branch's packages".
-// Task 375: the loop runs SmokeDefault alone unless --matrix selects every entry.
+// Task 722: the nightly matrix includes both PR builds and all remaining flag combinations.
 // PlatformPackageProjects packs identity and TimeWarp.402 because generated apps
 // take them as packages. Without that pack, the published identity floor collides
 // with the smoke pins. ExcludedFamilies is what a flag-off tier asserts absent.
@@ -49,10 +49,15 @@ internal static class TemplateSmokeMatrix
     "source/libraries/timewarp-402/timewarp-402.csproj",
   ];
 
-  public static readonly (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] SmokeMatrix =
+  public static readonly (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] PullRequestVariants =
   [
     ("SmokeDefault", [], []),
     ("SmokeNoPostgres", ["--postgres", "false"], []),
+  ];
+
+  public static readonly (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] SmokeMatrix =
+  [
+    .. PullRequestVariants,
     ("SmokeNoApi", ["--api", "false"], ["api"]),
     ("SmokeNoWeb", ["--web", "false"], ["web"]),
     ("SmokeNoGrpc", ["--grpc", "false"], ["grpc"]),

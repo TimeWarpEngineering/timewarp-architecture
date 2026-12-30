@@ -20,7 +20,8 @@
 // fast group (or no group) builds what `dev build` builds beyond the .slnx (TestGroups.RunsFullBuild);
 // the other legs build the .slnx alone (BuildCommand.Handler.SolutionOnly, task 548). Release mode
 // accepts no --phase/--group. The playwright group is not in the pull request matrix (task 501).
-// It runs nightly through `template-smoke --matrix --app-tests` (task 502); locally
+// The separate template-smoke job builds SmokeDefault and SmokeNoPostgres on PRs and pushes.
+// Playwright runs nightly through `template-smoke --matrix --app-tests` (task 502); locally
 // `dev test --group playwright` or `dev test <file>` runs it.
 // The test step runs `dev test --no-build`, and publish runs `dev publish all --no-build` (every
 // target, their safety suites in one aspire-tests run, then helm lint), against the Release build

@@ -507,7 +507,7 @@ jobs:
           dev-certs: 'true'
           aspire-cli: 'true'
 
-      # Nightly: every flag-off variant plus each generated app's tests. Otherwise SmokeDefault only.
+      # Nightly: every flag-off variant plus each generated app's tests. PRs and pushes build SmokeDefault and SmokeNoPostgres.
       - name: Template smoke (pack → install → generate → build)
         env:
           NIGHTLY: ${{ github.event_name == 'schedule' || inputs.mode == 'nightly' }}
