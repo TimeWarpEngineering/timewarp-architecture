@@ -45,12 +45,12 @@ template-only
 
 ## Checklist
 
-- [ ] The failure is reproduced from the current master before the fix, with the command in `work.md`
-- [ ] `--postgres false` app builds and its tests pass
-- [ ] Directory sync services resolve in that app
-- [ ] Pull request template smoke covers `SmokeNoPostgres`; shown to fail when the using is put back
-- [ ] Job time before and after recorded
-- [ ] Comments and guides agree with what runs
+- [x] The failure is reproduced from the current master before the fix, with the command in `work.md`
+- [x] `--postgres false` app builds and its tests pass
+- [x] Directory sync services resolve in that app
+- [x] Pull request template smoke covers `SmokeNoPostgres`; shown to fail when the using is put back
+- [x] Job time before and after recorded
+- [x] Comments and guides agree with what runs
 
 ## Out of scope
 

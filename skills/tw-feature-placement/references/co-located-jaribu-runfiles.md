@@ -130,8 +130,9 @@ namespace Your.Slice.Namespace
   `failed == 0`, `total > 0`, and `total == succeeded + skipped`. That guards silent
   zero-discovery (co-located files excluded by template config). New family aggregators
   still need a `JaribuFamilyAggregators` entry (`RequiredFamilies` + `RelativeProjectDir`).
-- `dev template-smoke` smokes the `SmokeDefault` variant only, which is the PR and push CI gate.
-  `--matrix` adds every flag-off variant (`SmokeNoPostgres`, `SmokeNoApi`, `SmokeNoWeb`,
+- On PRs and pushes, `dev template-smoke` runs all three tiers on `SmokeDefault` and builds the
+  `SmokeNoPostgres` solution with the same packages (why: task 722, a missing import escaped to release).
+  `--matrix` runs all tiers on both and adds the remaining flag-off variants (`SmokeNoApi`, `SmokeNoWeb`,
   `SmokeNoGrpc`, `SmokeNoYarp`), `SmokeNoApiNoGrpc` (api and grpc off, yarp and web on;
   why: task 623, an instance keeps yarp and turns api and grpc off), and
   `SmokeWebOnly` (api, grpc and yarp off); run it locally when

@@ -6,7 +6,7 @@
 // 2.0.0-smoke, local feed NuGet.config, CPM pin rewrite, and package-mode checks (no vendored trees /
 // removed symbols). Shared rewrite asserts and the generate/restore/build skeleton live in
 // the types TemplateSmokeHarness composes (task 131-003 / F-007).
-// Task 135: SmokeOneAsync runs co-located-Jaribu tiers per matrix entry - tier 1
+// Task 135: Full smoke runs co-located-Jaribu tiers per matrix entry - tier 1
 // (AssertCoLocatedTestFilesSurviveGeneration, inside afterGenerateAsync, before restore/build) and
 // tier 2 (AssertCoLocatedTestFilesRunAsync, after the solution build succeeds). Both are necessary:
 // the ordinary solution build never compiles these files (they're a registered-unrouted "tests"
@@ -27,16 +27,16 @@
 // Task 373: a web-off entry skips AssertMockAuthFailClosedSurfaces.
 // Task 513: the generate-only Contoso.Shop output also takes a configuration-only rebrand
 // (TemplateSmokeBrandSurfaces) and fails on any template brand left in its brand surfaces.
-// Task 375: the shared pack, install and dotted-name asserts run once; the SmokeMatrix loop runs
-// SmokeDefault alone unless --matrix selects every entry. Each flag adds a variant and minutes, so
-// PR/push CI runs SmokeDefault only and a nightly CI run (schedule, or workflow_dispatch mode nightly)
-// runs `--matrix --app-tests`. Local default matches the PR gate; pass --matrix when a change touches
+// Task 722: PRs and pushes build SmokeDefault and SmokeNoPostgres with one pack, install and
+// package folder. The extra app stops after its solution build to keep the PR gate short.
+// Explicit --variant, --matrix and --app-tests runs keep all tiers for each selected app.
+// Nightly runs `--matrix --app-tests`. Local default matches the PR gate. Pass --matrix when a change touches
 // `#if flag` regions or template.json symbols. --app-tests adds AssertGeneratedAppTestSuitesAsync per
 // variant (needs Docker). The loop runs every selected variant even after one fails and reports them
 // together, so one nightly names every broken flag.
 // Task 528: --variant <name> runs one matrix entry, so a change aimed at one combination is proved
 // locally without paying for every variant. An unknown name fails before packing.
-// Task 530: every variant asserts the dev CLI shipped (after generate) and runs it from its runfile
+// Task 530: every variant asserts the dev CLI shipped. Full smoke runs it from its runfile
 // after the solution build: `--help` lists the app commands, then `dev build` passes.
 // Task 531: every variant asserts the app's CI workflow and setup-ci shipped (after generate).
 // HasFlagOff is true when the extra arguments set that template flag to false.
@@ -165,13 +165,14 @@ internal sealed class TemplateSmokeRunner
 
     Terminal.WriteLine(
       $"Variants: {string.Join(", ", variants.Select(v => v.Name))}" +
-      (Matrix || variant is not null ? "" : " (--matrix adds each flag off and the multi-flag shapes)") +
+      (Matrix || variant is not null ? "" : " (--matrix adds the remaining flag-off variants and the multi-flag shapes)") +
       (AppTests ? "; generated-app test projects included" : ""));
 
     List<string> failedVariants = [];
     foreach ((string name, string[] extraArgs, string[] excludedFamilies) in variants)
     {
-      if (!await SmokeOneAsync(name, extraArgs, excludedFamilies))
+      bool buildOnly = !Matrix && variant is null && !AppTests && extraArgs.Length > 0;
+      if (!await SmokeOneAsync(name, extraArgs, excludedFamilies, buildOnly))
       {
         Terminal.WriteErrorLine($"\nTemplate smoke FAILED — {name}".Red());
         failedVariants.Add(name);
@@ -203,7 +204,7 @@ internal sealed class TemplateSmokeRunner
     if (variant is not null)
       return [.. SmokeMatrix.Where(entry => string.Equals(entry.Name, variant, StringComparison.OrdinalIgnoreCase))];
 
-    return Matrix ? SmokeMatrix : [.. SmokeMatrix.Where(entry => entry.ExtraArgs.Length == 0)];
+    return Matrix ? SmokeMatrix : PullRequestVariants;
   }
 
   private bool FindRepoRoot()
@@ -303,7 +304,7 @@ internal sealed class TemplateSmokeRunner
     return false;
   }
 
-  private async Task<bool> SmokeOneAsync(string name, string[] extraArgs, string[] excludedFamilies)
+  private async Task<bool> SmokeOneAsync(string name, string[] extraArgs, string[] excludedFamilies, bool buildOnly)
   {
     string? outputDirForTier2 = null;
     bool dbExpected = !HasFlagOff(extraArgs, "postgres") && !HasFlagOff(extraArgs, "web");
@@ -372,8 +373,8 @@ internal sealed class TemplateSmokeRunner
       restoreNarration: " (local TimeWarp.* feed)",
       generateEnvironment: TemplateSmokePackaging.TemplateHiveEnvironment);
 
-    if (!buildOk)
-      return false;
+    if (!buildOk || buildOnly)
+      return buildOk;
 
     if (outputDirForTier2 is null)
       return false;
