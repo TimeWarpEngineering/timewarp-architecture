@@ -5,7 +5,8 @@
 #region Design
 // Fan-out for decoupled observation after an action finishes. IPipelineBehavior so the
 // generated mediator weaves it via [assembly: MediatorBehavior]. Parameter must be named
-// next. Public because generated closed types reference this type by name.
+// next. ResetStore cancels the outgoing state lifetime during next. Its observers load
+// public data into the new store and must not inherit the cancelled token.
 #endregion
 
 namespace TimeWarp.Architecture.Pipeline.NotificationPostProcessor;
@@ -42,7 +43,10 @@ internal class PostPipelineNotificationRequestPostProcessor<TRequest, TResponse>
     };
 
     Logger.LogDebug("PostPipelineNotificationRequestPostProcessor");
-    await Publisher.Publish(postPipelineNotification, cancellationToken);
+    CancellationToken notificationCancellationToken = request is ApplicationState.ResetStoreActionSet.Action
+      ? CancellationToken.None
+      : cancellationToken;
+    await Publisher.Publish(postPipelineNotification, notificationCancellationToken);
     return response;
   }
 }

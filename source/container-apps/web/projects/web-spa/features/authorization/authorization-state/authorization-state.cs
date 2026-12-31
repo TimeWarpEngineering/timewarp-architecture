@@ -23,7 +23,7 @@ public sealed partial class AuthorizationState : BaseCacheableState<Authorizatio
   public IReadOnlyList<RoleId>? Roles => RolesList?.AsReadOnly();
   public IReadOnlyList<string>? Permissions => PermissionsList?.AsReadOnly();
 
-  public override void Initialize()
+  protected override void InitializeState()
   {
     RolesList = null;
     PermissionsList = null;

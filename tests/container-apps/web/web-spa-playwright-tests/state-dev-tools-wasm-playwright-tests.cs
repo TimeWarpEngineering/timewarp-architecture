@@ -68,9 +68,9 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
       if (IsWebSpaDebugBuild())
       {
         ActionLogEntry actionLogEntry = await WaitForWasmEntryAsync(statePluginHost.InspectorLog, TimeSpan.FromSeconds(30));
-        Console.WriteLine($"[597] wasm entry in the State plugin: {actionLogEntry.ActionName} {actionLogEntry.StateTypeName} render={actionLogEntry.Render}");
+        Console.WriteLine($"[597] wasm entry in the State plugin: {actionLogEntry.ActionName} {actionLogEntry.StateTypeName} render={actionLogEntry.RenderKind}");
         actionLogEntry.ActionName.ShouldNotBeNullOrWhiteSpace();
-        actionLogEntry.Render.ShouldBe("interactive");
+        actionLogEntry.RenderKind.ShouldBe(TimeWarp.DevTools.State.Features.Inspector.RenderKind.Interactive);
         requestUrlsConcurrentQueue.ShouldContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal));
       }
       else
