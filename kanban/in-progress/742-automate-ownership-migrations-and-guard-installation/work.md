@@ -1,0 +1,39 @@
+## Goal (implementer restatement)
+
+Close the migration automation deferral in RFC 724 (kanban/done/724-rfc-model-driven-ownership-orphan-prevention-and-delete-behavior/rfc/rfc.md:460). Generate reproducible PostgreSQL migrations from strict ownership metadata so applications need no manual SQL insertion for value-object composition, owned entities (735) or recursive aggregation (741). Preserve the existing ownership and delete rules.
+- Integrate with the existing migration workflow. Derive deterministic, schema-qualified Up and Down operations from versioned ownership metadata. Preserve historical migrations when the current model changes or disappears. A second scaffold without changes emits no guard churn.
+- Create functions and triggers after dependencies exist and before writes resume. Handle guard-only changes, renamed or moved tables, changed columns and removed ownership. Drop triggers before functions and dependent objects before tables. Restore prior definitions on rollback. Leave unrelated objects and legacy non-strict models untouched.
+- Compare expected policy with PostgreSQL catalog state. Detect missing, disabled, misbound or outdated triggers and functions even when names match. Report schema, table, affected guard and corrective action. Verify an upgrade repairs drift and a clean check passes.
+- For populated tables, preserve identities and old mappings. Require explicit authoritative input for missing ownership. Reject ambiguous mappings, null or dangling owners, multiple owners, self-links, cycles and paths without a root. Give actionable diagnostics without guessing owners or discarding rows.
+- Lock all affected tables against writers in a consistent order within one transaction. Recheck data under lock, backfill, enforce constraints and guards, then verify row counts, paths and guard state before commit. Abort atomically on failure. Protect Down equivalently and refuse lossy rollback if the old schema cannot represent current data.
+- Run generated migrations on disposable fresh and populated PostgreSQL schemas, including non-default schemas. Test upgrade, drift, removal, Down and replay, bad input, mid-migration failure and a competing connection attempting writes. Assert preserved rows and prior guards after failure. Prove direct SQL reparenting of composed parts and recursive cycles fail while valid organizational moves succeed.
+- Update the ownership guidance for scaffolding, input, verification and rollback. Distinguish non-migration provisioning. Record generator and PostgreSQL test results, clean build, template smoke and skill lint.
+724, 735 and 741 are merged. No cross-repository prerequisite. Keep existing applications opt-in. Use isolated test databases only and exclude production rollout and package release.
+
+## Session
+
+2026-12-31 — Implementing task 742 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:42:53Z
+
+## Notes
+
+- The design-time factory decorates Npgsql's differ. The existing add-migration and init commands both use this factory. A strict dependent's v1 annotation carries the owner column and installation SQL through EF's model snapshot. The generated Up and Down contain ordinary EF operations and frozen SQL. Non-strict models have no policy.
+- PostgreSQL input uses transaction-local timewarp.ownership JSON keyed by the original primary key. Supply it on the migration connection for populated tables with missing links. A rollback that would drop rows, populated owner columns or nested links refuses to proceed. Review generated EF renames and retain all identity columns.
+- Tests use the design-time differ and Npgsql migration SQL generator directly against disposable databases. The schema round trip exposed Npgsql treating a null destination schema as no move. Transfers back to public now name it explicitly.
+- The active Node installation lacked Vally. The existing Node 26.15.0 installation supplied the pinned Vally 0.19.0.
+
+## Results
+
+Strict ownership models now scaffold PostgreSQL guard installation and rollback through EF. Migrations lock affected tables, validate authoritative backfill input, preserve existing identities and links, and check the resulting paths and catalog definitions before commit. The ownership guide covers migration input, drift repair, rollback and provisioning outside migrations.
+
+### How to validate
+
+- Smoke — Run `dev db add-migration AddOwnership` on a strict model and apply the migration to a disposable database. Scaffold again without model changes. Disable a trigger, run the guide's verification query, scaffold with `TIMEWARP_REPAIR_OWNERSHIP=1`, apply and verify again.
+- Expect — The second scaffold emits no guard operations. Verification names the disabled guard and passes after repair. Invalid links and lossy rollback fail atomically. Composition rejects SQL reparenting. Recursive moves accept rooted paths and reject cycles.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ownership-migration-tests.cs tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-ownership-tests.cs` passed in one invocation. Both files are project-based Jaribu suites.
+- `ownership-migration-tests.cs` passed all 4 PostgreSQL tests with no skips, including fresh creation, populated backfill, drift and repair, schema move, removal, Down, replay, competing writes and failure recovery.
+- `domain-model-ownership-tests.cs` passed all 24 generator tests with no skips.
+- `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed all 17 skills and both eval specs.
+- `./bin/dev template-smoke` passed SmokeDefault and SmokeNoPostgres, including the generated CLI checks and standalone tests.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
