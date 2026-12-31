@@ -13,6 +13,8 @@
 ## Session
 
 - RFC oracle: Grok 4.7 (2026-12-31)
+- Review round 1 (2026-12-31), Codex general reviewer, effort 2, uncapped harness. A read-only helper traced the feedback callers.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-31T06:28:53Z
 
 ## Results
 
@@ -54,9 +56,16 @@ This walk: `./bin/dev build` passed with 0 warnings and 0 errors. The two test f
 
 **Not in scope:** a live Resend or SMTP send, the fence directory, and the unsubscribe endpoint. Those are the child tasks.
 
+### Review disposition
+
+Round 1 reviewed `c7533136b930737953b96fe1e2f448b9abf7755c` against the task and matching restatement. The general reviewer requested a fix pass. Three bugs and two suggestions remain open, with no nits, fixes, or exceptions. M1 covers recipient validation, M2 covers required unsubscribe headers, and M3 covers missing template smoke evidence. M4 and M5 cover the RFC paths and package stamping guidance. The reviewer inspected the recorded gates without rerunning them. See `review/review-framework.md` and the host-generated `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Checklist additions
 
 - Deferred: Postmark, SES, Mailgun, Azure Communication Services, and Graph adapters.
 - Deferred: SMTP bounce intake, so unrestricted SMTP stays refused.
 - Deferred: `IEmailOutbox` and scheduled waves until task 728 has a worker.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
