@@ -42,15 +42,23 @@ internal class DomainModelOwnership_Given_StrictModel
     configuration.ShouldContain(".OnDelete(global::Microsoft.EntityFrameworkCore.DeleteBehavior.NoAction)");
     configuration.ShouldContain("OwnsMany");
     configuration.ShouldContain(".WithMany()");
-    configuration.ShouldNotContain(".WithOne()");
+    Count(configuration, ".WithOne()").ShouldBe(1);
     configuration.ShouldNotContain("ClientSetNull");
     configuration.ShouldNotContain("ClientNoAction");
     int onDelete = Count(configuration, ".OnDelete(");
-    onDelete.ShouldBe(2);
+    onDelete.ShouldBe(3);
+    configuration.ShouldContain(".HasForeignKey(part => part.OrderId)");
+    configuration.ShouldContain("DeleteBehavior.Cascade");
+    configuration.ShouldContain("TimeWarp:Composition");
+    string line = generated["TimeWarp.Architecture.DomainModel.Orders.Infrastructure.OrderLineEntityTypeConfiguration.g.cs"];
+    line.ShouldContain(".HasKey(orderLine => orderLine.Id)");
+    line.ShouldContain("OrderLineId.From(value)");
+    line.ShouldContain("OrderId.From(value)");
 
     string guards = generated["TimeWarp.Architecture.DomainModel.Orders.Infrastructure.OrdersOwnershipGuards.g.cs"];
     guards.ShouldContain("BEFORE UPDATE OF");
     guards.ShouldContain("OrderId");
+    guards.ShouldContain("OrderLine_owner_immutable");
     guards.ShouldContain("IS DISTINCT FROM");
     guards.ShouldContain("composition owner is immutable");
     guards.ShouldContain("public static class");
@@ -67,6 +75,9 @@ internal class DomainModelOwnership_Given_StrictModel
     ownership.ShouldContain("LinePolicy = \"Cascade\"");
     ownership.ShouldContain("LineEf = \"\"");
     ownership.ShouldContain("LineOrigin = \"Convention\"");
+    ownership.ShouldContain("OrderLineClassification = \"Composition\"");
+    ownership.ShouldContain("OrderLineOwner = \"Order\"");
+    ownership.ShouldContain("OrderLineEf = \"Cascade\"");
     ownership.ShouldContain("OrderCustomerPolicy = \"NoAction\"");
     ownership.ShouldContain("OrderCustomerEf = \"NoAction\"");
     ownership.ShouldContain("OrderCustomerOrigin = \"Default\"");
@@ -132,8 +143,24 @@ internal class DomainModelOwnership_Given_StrictModel
   public static Task TwoOwners_Should_ReportTwe022() =>
     Refuse(TwoOwnersModel, "has owners");
 
-  public static Task EntityComposition_Should_ReportTwe022() =>
-    Refuse(EntityCompositionModel, "composes an «Entity», which is not generated in this cut");
+  public static Task OptionalEntityOwner_Should_ReportTwe022() =>
+    Refuse(EntityCompositionModel.Replace("\"Tenant\", \"1\"", "\"Tenant\", \"0..1\"", StringComparison.Ordinal), "an owner multiplicity is 1");
+
+  public static Task AggregatePart_Should_ReportTwe022() =>
+    Refuse(EntityCompositionModel.Replace("DomainProfile.Entity()", "DomainProfile.AggregateRoot()", StringComparison.Ordinal), "composes an «AggregateRoot»");
+
+  public static Task RestrictEntityComposition_Should_ReportTwe022() =>
+    Refuse(EntityCompositionModel.Replace("partEnd: static end => end.NonNavigable())",
+      "partEnd: static end => end.NonNavigable(), configure: static association => association.Apply(new DomainProfile.Delete(DomainProfile.DeleteBehavior.Restrict)))",
+      StringComparison.Ordinal), "requires Cascade");
+
+  public static Task InvalidEntityIdentity_Should_RejectGeneration()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = Run(EntityCompositionModel.Replace("OrderId", "string", StringComparison.Ordinal));
+    generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("[TypedId]", StringComparison.Ordinal));
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
 
   public static Task NavigableAssociation_Should_ReportTwe022() =>
     Refuse(NavigableAssociationModel, "both ends non-navigable");

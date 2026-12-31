@@ -18,7 +18,7 @@
 // reference to the same tenant is inserted with SQL, because tracking would move the existing
 // reference instead of writing a duplicate. The unique index rejects it. Several null references
 // are allowed.
-// Entity composition stays unmapped. That shape is TWE022.
+// OrderLine also references Customer so that root resolution must follow the composition.
 #endregion
 
 namespace Ownership_Delete_Behavior_;
@@ -45,14 +45,16 @@ internal sealed class Restrict_And_NoAction
 
     List<string> definitions = await ForeignKeysAsync(teachingOrdersContext);
     definitions.Count(definition => definition.Contains("ON DELETE RESTRICT", StringComparison.Ordinal)).ShouldBe(2);
-    definitions.Count(definition => definition.Contains("ON DELETE CASCADE", StringComparison.Ordinal)).ShouldBe(1);
+    definitions.Count(definition => definition.Contains("ON DELETE CASCADE", StringComparison.Ordinal)).ShouldBe(2);
     definitions.Any(definition => definition.Contains("ON DELETE NO ACTION", StringComparison.Ordinal)).ShouldBeFalse();
     definitions.Any(definition => definition.Contains("ON DELETE SET NULL", StringComparison.Ordinal)).ShouldBeFalse();
     definitions.Any(definition => definition.Contains("REFERENCES \"Customer\"", StringComparison.Ordinal) && !definition.Contains("ON DELETE", StringComparison.Ordinal)).ShouldBeTrue();
     (await TriggerNamesAsync(teachingOrdersContext)).ShouldNotContain("Line_owner_immutable");
+    (await TriggerNamesAsync(teachingOrdersContext)).ShouldNotContain("OrderLine_owner_immutable");
 
     TeachingInfrastructure.OrdersOwnershipGuards.Apply(teachingOrdersContext.Database);
     (await TriggerNamesAsync(teachingOrdersContext)).ShouldContain("Line_owner_immutable");
+    (await TriggerNamesAsync(teachingOrdersContext)).ShouldContain("OrderLine_owner_immutable");
   }
 
   public static async Task LoadedRestrict_Should_ThrowAndKeepRows()
@@ -344,7 +346,7 @@ internal sealed class Restrict_And_NoAction
     (await checkSelfAssociationContext.Set<SelfTenants.Tenant>().AnyAsync(tenant => tenant.Id == duplicateSelfTenantId)).ShouldBeFalse();
   }
 
-  private static async Task SeedAsync(
+  internal static async Task SeedAsync(
     string connectionString,
     TeachingIds.TenantId tenantId,
     TeachingIds.CustomerId customerId,
@@ -414,7 +416,7 @@ internal sealed class Restrict_And_NoAction
     throw new InvalidOperationException("Expected a PostgresException.", exception);
   }
 
-  private static async Task<TeachingOrdersContext> OpenTeachingAsync(string connectionString)
+  internal static async Task<TeachingOrdersContext> OpenTeachingAsync(string connectionString)
   {
     TeachingOrdersContext teachingOrdersContext = CreateTeaching(connectionString);
     await teachingOrdersContext.Database.EnsureCreatedAsync();
@@ -429,7 +431,7 @@ internal sealed class Restrict_And_NoAction
     return selfAssociationContext;
   }
 
-  private static async Task<string> CreateDatabaseAsync()
+  internal static async Task<string> CreateDatabaseAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
     string databaseName = "own_" + Guid.NewGuid().ToString("N");
@@ -446,7 +448,7 @@ internal sealed class Restrict_And_NoAction
     }.ConnectionString;
   }
 
-  private static TeachingOrdersContext CreateTeaching(string connectionString) =>
+  internal static TeachingOrdersContext CreateTeaching(string connectionString) =>
     new(new DbContextOptionsBuilder<TeachingOrdersContext>().UseNpgsql(connectionString).Options);
 
   private static SelfAssociationContext CreateSelf(string connectionString) =>
@@ -461,7 +463,7 @@ internal sealed class OwnershipAdminContext : DbContext
   public OwnershipAdminContext(DbContextOptions<OwnershipAdminContext> dbContextOptions) : base(dbContextOptions) { }
 }
 
-internal sealed class TeachingOrdersContext : DbContext
+internal sealed class TeachingOrdersContext : TimeWarp.Foundation.Persistence.AggregateDbContext
 {
   public TeachingOrdersContext(DbContextOptions<TeachingOrdersContext> dbContextOptions) : base(dbContextOptions) { }
 
@@ -472,6 +474,7 @@ internal sealed class TeachingOrdersContext : DbContext
     modelBuilder.ApplyConfiguration(new TeachingInfrastructure.TenantEntityTypeConfiguration());
     modelBuilder.ApplyConfiguration(new TeachingInfrastructure.CustomerEntityTypeConfiguration());
     modelBuilder.ApplyConfiguration(new TeachingInfrastructure.OrderEntityTypeConfiguration());
+    modelBuilder.ApplyConfiguration(new TeachingInfrastructure.OrderLineEntityTypeConfiguration());
   }
 }
 

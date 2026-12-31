@@ -48,10 +48,29 @@ public sealed partial class Order
     LinesList.Remove(line);
   }
 
+  public IEnumerable<OrderLine> InPositionOrder() => OrderLines.OrderBy(orderLine => orderLine.Position);
+
+  public void AddOrderLine(OrderLineId orderLineId, string sku, int position)
+  {
+    if (OrderLinesList.Any(orderLine => orderLine.Id == orderLineId))
+    {
+      throw new InvalidOperationException("Duplicate OrderLineId.");
+    }
+
+    OrderLinesList.Add(OrderLine.Create(this, orderLineId, sku, position));
+  }
+
+  public void EditOrderLine(OrderLineId orderLineId, string sku, int position) =>
+    OrderLinesList.Single(orderLine => orderLine.Id == orderLineId).Edit(sku, position);
+
+  public void RemoveOrderLine(OrderLineId orderLineId) =>
+    OrderLinesList.Remove(OrderLinesList.Single(orderLine => orderLine.Id == orderLineId));
+
   private sealed class Invariants : AbstractValidator<Order>
   {
     public Invariants()
     {
+      RuleForEach(order => order.OrderLines).Must(orderLine => !string.IsNullOrWhiteSpace(orderLine.Sku));
       RuleFor(order => order.Note).NotEmpty();
     }
   }

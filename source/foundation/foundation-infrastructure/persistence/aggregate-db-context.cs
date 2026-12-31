@@ -46,7 +46,9 @@
 // concurrency convention is always registered first and cannot be skipped.
 // ChangedAggregateRootEntries materializes before any State writes: setting a root to Modified
 // mutates the change-tracker map and would invalidate a live Entries enumerator.
-// TryResolveOwnerEntry: Preferred path: EF ownership metadata (OwnsOne / OwnsMany).
+// An explicitly marked composition FK takes precedence over every other principal. Missing
+// tracked owners and changes to the persisted owner fail before the save reaches the store.
+// TryResolveOwnerEntry: Preferred legacy path: EF ownership metadata (OwnsOne / OwnsMany).
 // TryResolveOwnerEntry: Non-owned children: walk FK principal end when present.
 // TryResolveOwnerEntry: Last resort: a reference navigation already pointing at a tracked
 // IAggregateRoot.
@@ -159,6 +161,20 @@ public abstract class AggregateDbContext : DbContext
 
   private static EntityEntry? TryResolveOwnerEntry(EntityEntry entityEntry)
   {
+    IForeignKey? compositionForeignKey = entityEntry.Metadata.GetForeignKeys()
+      .SingleOrDefault(foreignKey => foreignKey["TimeWarp:Composition"] is true);
+    if (compositionForeignKey is not null)
+    {
+      PropertyEntry ownerIdPropertyEntry = entityEntry.Property(compositionForeignKey.Properties.Single().Name);
+      if (entityEntry.State != EntityState.Added && !Equals(ownerIdPropertyEntry.CurrentValue, ownerIdPropertyEntry.OriginalValue))
+      {
+        throw new InvalidOperationException($"Composition owner {ownerIdPropertyEntry.Metadata.Name} is immutable.");
+      }
+
+      return ResolvePrincipalEntry(entityEntry, compositionForeignKey)
+        ?? throw new InvalidOperationException($"Track the owning {compositionForeignKey.PrincipalEntityType.ClrType.Name} before saving {entityEntry.Metadata.ClrType.Name}.");
+    }
+
     IForeignKey? ownershipForeignKey = entityEntry.Metadata.FindOwnership();
     if (ownershipForeignKey is not null)
     {

@@ -1,6 +1,6 @@
 #region Purpose
 // Teaching class model for strict ownership: Tenant aggregates Orders and Customers, Order
-// references Customer, and Order composes Line.
+// references Customer, and Order composes Line values and OrderLine entities.
 #endregion
 
 #region Design
@@ -36,6 +36,19 @@ internal static class OrdersModel
       .Class("Line", static lineClassBuilder => lineClassBuilder
         .Apply(new DomainProfile.ValueObject())
         .Attribute("Sku", "string"))
+      .Class("OrderLine", static lineClassBuilder => lineClassBuilder
+        .Apply(new DomainProfile.Entity())
+        .Attribute("Id", "OrderLineId", static attributeBuilder => attributeBuilder.Apply(new DomainProfile.Id()))
+        .Attribute("Sku", "string")
+        .Attribute("Position", "int"))
+      .Composition(
+        "Order", "OrderLines", "0..*", "OrderLine", "Order", "1",
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new DomainProfile.Owned()),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable())
+      .Association(
+        "OrderLine", "Customer", "1", "Customer", "OrderLines", "0..*",
+        end1: static associationEndBuilder => associationEndBuilder.NonNavigable(),
+        end2: static associationEndBuilder => associationEndBuilder.NonNavigable())
       .Aggregation(
         "Tenant", "Orders", "0..*", "Order", "Tenant", "1",
         wholeEnd: static associationEndBuilder => associationEndBuilder.NonNavigable(),

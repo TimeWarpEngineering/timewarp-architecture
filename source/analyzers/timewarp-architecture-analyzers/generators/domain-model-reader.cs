@@ -316,9 +316,10 @@ internal static class DomainModelReader
 
     bool wholeIsEntity = kindByClass.TryGetValue(classModelAssociation.Type1, out DomainClassKind wholeDomainClassKind) && wholeDomainClassKind is DomainClassKind.Entity or DomainClassKind.AggregateRoot;
     bool partIsValueObject = kindByClass.TryGetValue(classModelAssociation.Type2, out DomainClassKind partDomainClassKind) && partDomainClassKind == DomainClassKind.ValueObject;
-    if (!wholeIsEntity || !partIsValueObject)
+    bool entityComposition = wholeDomainClassKind == DomainClassKind.AggregateRoot && partDomainClassKind == DomainClassKind.Entity;
+    if (!wholeIsEntity || (!partIsValueObject && !entityComposition))
     {
-      errors.Add(label + " must compose a «ValueObject» part into an «AggregateRoot» or «Entity» whole");
+      errors.Add(label + " must compose a «ValueObject» into an aggregate or entity, or an «Entity» into an «AggregateRoot»");
       return null;
     }
 

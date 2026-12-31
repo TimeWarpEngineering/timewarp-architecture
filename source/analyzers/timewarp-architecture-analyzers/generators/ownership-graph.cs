@@ -6,9 +6,8 @@
 // Task 724. End 1 of a composition or aggregation is the whole. The part-to-whole multiplicity is
 // exactly 1, so the foreign key is required and cannot be nulled. Same-type ownership is refused:
 // a tree would need a lock that re-reads under SELECT FOR UPDATE in id order, and this cut does
-// not generate that. Composition of an «Entity» is refused. The owner-column trigger covers an
-// EF-owned value object only. An entity composition foreign key is not EF-owned, and the version
-// walk does not see it. Aggregation and plain associations keep both ends non-navigable, so the
+// not generate that. Entity composition uses a marked, required FK for root resolution.
+// Aggregation and plain associations keep both ends non-navigable, so the
 // whole does not gain a collection of another aggregate. The foreign key of a plain association
 // sits on the single-valued end. When both ends are single-valued it sits on end 1 and the mapping
 // is one-to-one, so the emitter writes WithOne and that foreign key is unique.
@@ -112,27 +111,28 @@ internal static partial class OwnershipGraph
       return;
     }
 
-    if (partDomainClassKind == DomainClassKind.Entity)
+    bool entityPart = partDomainClassKind == DomainClassKind.Entity;
+    if (entityPart && classByName[classModelAssociation.Type2].IdTypeName is null)
     {
-      ownershipErrors.Add(label + " composes an «Entity», which is not generated in this cut");
+      ownershipErrors.Add(label + " needs a typed «Id» on the composed «Entity»");
       return;
     }
 
     if (partDomainClassKind == DomainClassKind.AggregateRoot)
     {
-      ownershipErrors.Add(label + " composes an «AggregateRoot»; a composition part is a «ValueObject»");
+      ownershipErrors.Add(label + " composes an «AggregateRoot»; compose an «Entity» or «ValueObject»");
       return;
     }
 
     if (partDomainClassKind == DomainClassKind.Row)
     {
-      ownershipErrors.Add(label + " composes a «Row»; a composition part is a «ValueObject»");
+      ownershipErrors.Add(label + " composes a «Row»; compose an «Entity» or «ValueObject»");
       return;
     }
 
     if (deleteBehavior is not (null or "Cascade"))
     {
-      ownershipErrors.Add(label + " is a value-object composition; its cascade is a convention and «Delete» " + deleteBehavior + " is not allowed");
+      ownershipErrors.Add(label + " requires Cascade, so «Delete» " + deleteBehavior + " is not allowed");
       return;
     }
 
@@ -168,9 +168,9 @@ internal static partial class OwnershipGraph
       idTypeName,
       ForeignKeyRequired: true,
       MatrixBehavior: "Cascade",
-      EfDeleteBehavior: "",
-      DomainPolicyOrigin.Convention,
-      PartIsValueObject: true,
+      EfDeleteBehavior: entityPart ? "Cascade" : "",
+      entityPart ? (deleteBehavior is null ? DomainPolicyOrigin.Default : DomainPolicyOrigin.Explicit) : DomainPolicyOrigin.Convention,
+      PartIsValueObject: !entityPart,
       OneToOne: false
     ));
   }
@@ -323,12 +323,6 @@ internal static partial class OwnershipGraph
     else
     {
       ownershipErrors.Add(label + " has both ends many-valued, so the foreign key has no single-valued end");
-      return;
-    }
-
-    if (dependentDomainClass.DomainClassKind != DomainClassKind.AggregateRoot)
-    {
-      ownershipErrors.Add(label + " foreign key would sit on «" + dependentDomainClass.DomainClassKind + "» '" + dependentDomainClass.Name + "'; this cut configures foreign keys on aggregate roots only");
       return;
     }
 

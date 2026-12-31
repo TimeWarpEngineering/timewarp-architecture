@@ -86,6 +86,9 @@ internal static class DomainModelGeneratorTestFixture
     namespace TimeWarp.Architecture.DomainModel.Orders
     {
       [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct OrderLineId;
+
+      [TimeWarp.Architecture.TypedId]
       public readonly partial record struct TenantId;
 
       [TimeWarp.Architecture.TypedId]
