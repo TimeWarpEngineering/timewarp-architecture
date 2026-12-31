@@ -1,4 +1,4 @@
-# RFC: Production Email & Communications (platform/mail)
+# RFC: Production Email
 
 ## Description
 
