@@ -14,6 +14,7 @@ Keep this independent of recursive ownership. Document the Ramani boundary and h
 - 2026-12-31, implement oracle in the claimed task 740 worktree.
 - Ramani validates each definition independently. Architecture reads «Reference» from the dependent property after resolving the local models. The identity library exports the typed key in assembly metadata. No CM009 suppression or recursive ownership change.
 - The existing migration already cascades the nullable attachment FK. Keep owner references logical because the stores accept missing principals and deletion must preserve their ids. No schema tightening or production database access. The guidance includes a deployment inventory query.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T08:54:50Z
 
 ## Results
 
