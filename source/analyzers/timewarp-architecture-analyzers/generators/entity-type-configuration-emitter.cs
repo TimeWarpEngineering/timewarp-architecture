@@ -141,13 +141,6 @@ internal static class EntityTypeConfigurationEmitter
 
   private static string EmitConfiguration(DomainModel domainModel, DomainClass domainClass)
   {
-    if (domainClass.DomainClassKind == DomainClassKind.Entity)
-    {
-      DomainOwnedCollection domainOwnedCollection = domainModel.OwnedCollectionsEquatableArray.Single(candidateDomainOwnedCollection => candidateDomainOwnedCollection.Part == domainClass.Name);
-      DomainClass ownerDomainClass = domainModel.ClassesEquatableArray.Single(candidateDomainClass => candidateDomainClass.Name == domainOwnedCollection.Owner);
-      domainClass = domainClass with { Table = domainOwnedCollection.Table, Schema = ownerDomainClass.Schema };
-    }
-
     string entityType = "global::" + domainModel.TypeNamespace(domainClass) + "." + domainClass.Name;
     string? idType = domainClass.IdTypeName;
     string root = DomainModelEmitter.Identifier(domainClass.Name);

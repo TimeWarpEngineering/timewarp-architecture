@@ -20,7 +20,7 @@ Complete the entity-composition deferral in [RFC 724](../../done/724-rfc-model-d
 
 ## Results
 
-Strict aggregate models can now compose entities with a stable typed key and a required cascading owner FK. The generated mapping marks that FK so AggregateDbContext validates and versions the owning root once even when a line references another tracked aggregate. PostgreSQL coverage verifies immutable ownership, rollback of stale saves and downward deletion. The aggregate skill documents guard installation and migration of populated tables.
+Strict aggregate models can now compose entities with a stable typed key and a required cascading owner FK. The generated mapping marks that FK so AggregateDbContext validates and versions the owning root once even when a line references another tracked aggregate. PostgreSQL coverage verifies immutable ownership, rollback of stale saves and downward deletion. EF mappings and owner guards share the root schema for composed entities and their nested value objects. TWE022 rejects Table or Schema on a composed entity and identifies where to set them. The aggregate skill documents guard installation and migration of populated tables.
 
 ### How to validate
 
@@ -35,6 +35,13 @@ Strict aggregate models can now compose entities with a stable typed key and a r
 - `./bin/dev lint-skills` passed 17 skills and both evals with the pinned Vally 0.19.0 installed under /tmp because the existing shim reported no version.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
 - `./bin/dev check-version` passed for 2.0.0-beta.54.
+
+#### Round 1 fixes for M1 and M2
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors after fixing TWA0023 and IDE1006 naming violations.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-ownership-tests.cs` passed all 22 tests in the registered suite.
+- Expect both the order_lines and Note mappings, trigger targets and functions to use sales. Setting either Table or Schema directly on the composed entity produces TWE022 and no generated sources.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
 
 ### Review
 

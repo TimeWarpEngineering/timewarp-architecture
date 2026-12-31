@@ -52,6 +52,28 @@ internal static partial class OwnershipGraph
 
     ReportCollisions(relationships, classByName, ownershipErrors);
     ReportGraph(domainClasses, relationships, classByName, ownershipErrors);
+    if (ownershipErrors.Count > 0)
+    {
+      return;
+    }
+
+    for (int index = 0; index < domainClasses.Count; index++)
+    {
+      DomainClass domainClass = domainClasses[index];
+      if (domainClass.DomainClassKind != DomainClassKind.Entity)
+      {
+        continue;
+      }
+
+      DomainOwnedCollection domainOwnedCollection = ownedCollections.Single(candidateDomainOwnedCollection => candidateDomainOwnedCollection.Part == domainClass.Name);
+      if (domainClass.Table is not null || domainClass.Schema is not null)
+      {
+        ownershipErrors.Add("composed «Entity» '" + domainClass.Name + "' cannot specify Table or Schema. Set «Owned» Table on the whole end '" + domainOwnedCollection.Owner + "." + domainOwnedCollection.Role + "' and Schema on the «AggregateRoot»");
+        continue;
+      }
+
+      domainClasses[index] = domainClass with { Table = domainOwnedCollection.Table, Schema = classByName[domainOwnedCollection.Owner].Schema };
+    }
   }
 
   private static void MapAssociation

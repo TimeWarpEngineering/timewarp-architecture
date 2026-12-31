@@ -32,8 +32,9 @@
 // key with the principal without navigations. CheckConstraint carries SQL for a row or root table.
 //
 // Entity:
-// A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
-// Schema name its EF table. A null Table takes the class name, EF Core's own default.
+// A class with identity: one «Id» attribute, private-set attributes, owned collections. An aggregate
+// root names its EF table with Table and Schema. A composed entity inherits the root schema
+// and takes Table from «Owned» on the whole end. Omitted table names default to the class name.
 //
 // UseHolderNamespace on any entity selects the holder namespace for the whole model, including
 // value objects and enums. Otherwise domain types use the .Domain suffix.
@@ -105,7 +106,8 @@
 // full name in both would conflict. Keep the namespace line as it is: the target replaces that
 // exact text and fails the build when it is missing. The library runs the domain model generator
 // only; its entities' EF mapping stays in the web app.
-// A non-root «Entity» gets a structural partial and no generated EF configuration.
+// A non-root «Entity» gets a structural partial. Only strict composition also generates its
+// EF configuration. Setting Table or Schema on the composed «Entity» reports TWE022.
 #endregion
 
 namespace TimeWarp.Architecture.DomainModel;

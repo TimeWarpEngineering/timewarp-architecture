@@ -143,6 +143,51 @@ internal class DomainModelOwnership_Given_StrictModel
   public static Task TwoOwners_Should_ReportTwe022() =>
     Refuse(TwoOwnersModel, "has owners");
 
+  public static Task NestedValueObject_Should_ShareRootSchemaWithEntityAndBothGuards()
+  {
+    string model = Model("NestedModel", Tenant.Replace("AggregateRoot()", "AggregateRoot(Schema: \"sales\")", StringComparison.Ordinal) + """
+        .Class("Line", static line => line
+          .Apply(new DomainProfile.Entity())
+          .Attribute("Id", "OrderId", static id => id.Apply(new DomainProfile.Id()))
+          .Attribute("Sku", "string"))
+        .Class("Note", static note => note
+          .Apply(new DomainProfile.ValueObject())
+          .Attribute("Text", "string"))
+        .Composition(
+          "Tenant", "Lines", "0..*", "Line", "Tenant", "1",
+          wholeEnd: static end => end.Apply(new DomainProfile.Owned(Table: "order_lines")),
+          partEnd: static end => end.NonNavigable())
+        .Composition(
+          "Line", "Notes", "0..*", "Note", "Line", "1",
+          partEnd: static end => end.NonNavigable())
+    """);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = Run(model);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generated = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    const string infrastructure = "TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.";
+    string configuration = generated[infrastructure + "LineEntityTypeConfiguration.g.cs"];
+    configuration.ShouldContain("SchemaName = \"sales\"");
+    configuration.ShouldContain("TableName = \"order_lines\"");
+    configuration.ShouldContain("NotesTableName = \"Note\"");
+    configuration.ShouldContain("builder.ToTable(TableName, SchemaName)");
+    configuration.ShouldContain("notesBuilder.ToTable(NotesTableName, SchemaName)");
+    string guards = generated[infrastructure + "OrdersOwnershipGuards.g.cs"].Replace("\\\"", "\"", StringComparison.Ordinal);
+    foreach (string table in new[] { "order_lines", "Note" })
+    {
+      guards.ShouldContain($"CREATE OR REPLACE FUNCTION \"sales\".\"{table}_reject_owner_reparent\"()");
+      guards.ShouldContain($"ON \"sales\".\"{table}\" FOR EACH ROW EXECUTE FUNCTION \"sales\".\"{table}_reject_owner_reparent\"()");
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task EntityTable_Should_ReportTwe022() =>
+    Refuse(EntityCompositionModel.Replace("Entity()", "Entity(Table: \"order_lines\")", StringComparison.Ordinal), "Set «Owned» Table on the whole end 'Tenant.Lines'");
+
+  public static Task EntitySchema_Should_ReportTwe022() =>
+    Refuse(EntityCompositionModel.Replace("Entity()", "Entity(Schema: \"sales\")", StringComparison.Ordinal), "Schema on the «AggregateRoot»");
+
   public static Task OptionalEntityOwner_Should_ReportTwe022() =>
     Refuse(EntityCompositionModel.Replace("\"Tenant\", \"1\"", "\"Tenant\", \"0..1\"", StringComparison.Ordinal), "an owner multiplicity is 1");
 
