@@ -38,6 +38,7 @@ public sealed class PostgresDbContextDesignTimeFactory : IDesignTimeDbContextFac
 
     DbContextOptionsBuilder<PostgresDbContext> dbContextOptionsBuilder = new();
     dbContextOptionsBuilder.UseNpgsql(connectionString);
+    dbContextOptionsBuilder.UseInternalServiceProvider(OwnershipMigrations.ServiceProvider);
     return new PostgresDbContext(dbContextOptionsBuilder.Options);
   }
 

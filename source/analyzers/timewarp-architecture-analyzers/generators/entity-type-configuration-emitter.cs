@@ -110,64 +110,6 @@ internal static partial class EntityTypeConfigurationEmitter
     );
   }
 
-  private static string GuardTypeName(string modelName) =>
-    (modelName.Length == 0 ? "Model" : char.ToUpperInvariant(modelName[0]) + modelName[1..]) + "OwnershipGuards";
-
-  private static string EmitGuards(DomainModel domainModel, string guardTypeName)
-  {
-    StringBuilder stringBuilder = new();
-    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "ownership guards"));
-    stringBuilder.Append("namespace ").Append(domainModel.HolderNamespace).Append(".Infrastructure;\n\n");
-    stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
-    stringBuilder.Append("public static class ").Append(guardTypeName).Append("\n{\n");
-    stringBuilder.Append("  internal const string Sql = ").Append(Literal(GuardSql(domainModel))).Append(";\n\n");
-    stringBuilder.Append("  public static void Apply(global::Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade databaseFacade)\n");
-    stringBuilder.Append("  {\n");
-    stringBuilder.Append("    global::System.ArgumentNullException.ThrowIfNull(databaseFacade);\n");
-    stringBuilder.Append("    databaseFacade.ExecuteSqlRaw(Sql);\n");
-    stringBuilder.Append("  }\n}\n");
-    return stringBuilder.ToString();
-  }
-
-  private static string GuardSql(DomainModel domainModel)
-  {
-    StringBuilder guardSqlStringBuilder = new();
-    foreach (DomainOwnedCollection domainOwnedCollection in domainModel.OwnedCollectionsEquatableArray)
-    {
-      DomainClass ownerDomainClass = domainModel.ClassesEquatableArray.First(domainClass => domainClass.Name == domainOwnedCollection.Owner);
-      string table = Qualify(ownerDomainClass.Schema, domainOwnedCollection.Table);
-      string function = Qualify(ownerDomainClass.Schema, domainOwnedCollection.Table + "_reject_owner_reparent");
-      string trigger = Quote(domainOwnedCollection.Table + "_owner_immutable");
-      string column = Quote(domainOwnedCollection.Owner + "Id");
-      if (guardSqlStringBuilder.Length > 0)
-      {
-        guardSqlStringBuilder.Append(' ');
-      }
-
-      guardSqlStringBuilder.Append("CREATE OR REPLACE FUNCTION ").Append(function)
-        .Append("() RETURNS trigger LANGUAGE plpgsql AS $fn$ BEGIN IF NEW.").Append(column)
-        .Append(" IS DISTINCT FROM OLD.").Append(column)
-        .Append(" THEN RAISE EXCEPTION 'composition owner is immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END; $fn$; ");
-      guardSqlStringBuilder.Append("DROP TRIGGER IF EXISTS ").Append(trigger).Append(" ON ").Append(table).Append("; ");
-      guardSqlStringBuilder.Append("CREATE TRIGGER ").Append(trigger)
-        .Append(" BEFORE UPDATE OF ").Append(column).Append(" ON ").Append(table)
-        .Append(" FOR EACH ROW EXECUTE FUNCTION ").Append(function).Append("();");
-    }
-
-    foreach (DomainRelationship parentDomainRelationship in domainModel.RelationshipsEquatableArray.Where(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent))
-    {
-      DomainClass folderDomainClass = domainModel.ClassesEquatableArray.Single(candidateDomainClass => candidateDomainClass.Name == parentDomainRelationship.Part);
-      guardSqlStringBuilder.Append(' ').Append(TreeGuardSql(folderDomainClass));
-    }
-
-    return guardSqlStringBuilder.ToString();
-  }
-
-  private static string Qualify(string? schema, string name) =>
-    schema is null ? Quote(name) : Quote(schema) + "." + Quote(name);
-
-  private static string Quote(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-
   private static string EmitConfiguration(DomainModel domainModel, DomainClass domainClass)
   {
     string entityType = "global::" + domainModel.TypeNamespace(domainClass) + "." + domainClass.Name;
@@ -224,6 +166,18 @@ internal static partial class EntityTypeConfigurationEmitter
     }
 
     stringBuilder.Append(");\n");
+    if (domainModel.Strict)
+    {
+      foreach (DomainRelationship edgeDomainRelationship in domainModel.RelationshipsEquatableArray.Where(edgeDomainRelationship =>
+        edgeDomainRelationship.Part == domainClass.Name && !edgeDomainRelationship.IsRecursiveParent && edgeDomainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association))
+      {
+        string sql = edgeDomainRelationship.DomainRelationshipKind == DomainRelationshipKind.Composition
+          ? CompositionSql(domainClass.Schema ?? "public", domainClass.Table ?? domainClass.Name, edgeDomainRelationship.ForeignKeyName)
+          : edgeDomainRelationship.IsOwnerAlternative ? TreeGuardSql(domainClass, "public") : string.Empty;
+        EmitPolicy(stringBuilder, "builder", edgeDomainRelationship.ForeignKeyName, sql);
+      }
+    }
+
     bool singleRowKey = false;
     if (domainClass.DomainClassKind == DomainClassKind.Row)
     {
@@ -294,6 +248,12 @@ internal static partial class EntityTypeConfigurationEmitter
         stringBuilder.Append("\n    builder.OwnsMany(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role)
           .Append(", ").Append(owned).Append(" =>\n    {\n");
         stringBuilder.Append("      ").Append(owned).Append(".ToTable(").Append(domainOwnedCollection.Role).Append("TableName").Append(tableArguments).Append(");\n");
+        if (domainModel.Strict)
+        {
+          string column = domainClass.Name + "Id";
+          EmitPolicy(stringBuilder, "  " + owned, column, CompositionSql(domainClass.Schema ?? "public", domainOwnedCollection.Table, column));
+        }
+
         stringBuilder.Append("      ").Append(owned).Append(".WithOwner().HasForeignKey(").Append(ownerIdColumn).Append(");\n");
         stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
         stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");

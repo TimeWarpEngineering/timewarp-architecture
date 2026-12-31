@@ -14,7 +14,7 @@ why: task 724.
 
 | Edge | Owner | Delete | What is generated |
 |---|---|---|---|
-| ◆ composition of a «ValueObject» | End 1, part-to-whole exactly `1` | Cascade, origin `Convention` | `OwnsMany`. The emitter does not call `OnDelete`. The owner id is in the key. A strict model also emits a `BEFORE UPDATE` trigger that rejects a change to that column. The trigger is installed by `{Model}OwnershipGuards.Apply` or by the migration that runs its `Sql` |
+| ◆ composition of a «ValueObject» | End 1, part-to-whole exactly `1` | Cascade, origin `Convention` | `OwnsMany`. The emitter does not call `OnDelete`. The owner id is in the key. A strict model also emits a `BEFORE UPDATE` trigger that rejects a change to that column. The migration installs the trigger. Use `{Model}OwnershipGuards.Apply` for non-migration provisioning |
 | ◆ composition of an «Entity» | Aggregate root at end 1, part-to-whole exactly `1` | `Cascade` | Separate entity configuration, typed primary key, required owner FK, `HasMany` and owner trigger |
 | ◇ aggregation | End 1, both ends non-navigable, part and whole are aggregate roots, part-to-whole `1` or two exclusive `0..1` links for recursive ownership | `Restrict` | Required `{Owner}Id` or a nullable container and parent pair with exactly one set. `OnDelete(Restrict)`. No collection on the whole |
 | Plain association | None. The foreign key sits on the single-valued end; when both ends are single-valued it sits on end 1 and the emitter writes `WithOne`, so that foreign key is unique. Both ends non-navigable | Matrix name `NoAction`. Required emits `NoAction`. Optional emits `ClientNoAction` | `{Principal}Id` on the dependent aggregate or composed entity. Explicit `Restrict` only when the foreign key is required |
@@ -42,8 +42,7 @@ Then call `A.MoveTo(null, B.Id)`, save again and commit. Roll back both moves on
 A single tracked save can update A first, creating a temporary cycle that fails with
 `23514`. The two saves work in either ID order.
 
-Install `FoldersOwnershipGuards.Sql` in the migration after creating the tables and before
-writes, or call `FoldersOwnershipGuards.Apply(context.Database)` after `EnsureCreated`.
+The migration installs recursive guards automatically. For non-migration provisioning call `FoldersOwnershipGuards.Apply(context.Database)` after `EnsureCreated`.
 Grant writers SELECT and UPDATE on `"Folder_ownership_mutex"`. Each insert, update or delete
 updates that table's single row before taking folder row locks, serializing even independent
 writers until transaction end. Keep transactions short. A five-second lock timeout aborts
@@ -52,16 +51,6 @@ any wait. At Repeatable Read and Serializable a stale mutex update aborts the tr
 The recursive UNION stops on repeated rows and requires a top-level ancestor. Roll back
 on failure. There are no internal retries.
 
-For existing data, stop writers and lock both tables ACCESS EXCLUSIVE in one transaction.
-Save the old owner mapping. Backfill from authoritative data, validate both foreign keys
-and the exclusive check, then install the guards. Run
-`UPDATE "Folder" SET "ParentId" = "ParentId"` under the lock to validate every path.
-Abort on any failure. Verify row counts and trigger installation before committing.
-For rollback, stop writers and lock again. Reconcile nested rows with the old owner
-mapping and abort if the old schema cannot represent them. Drop triggers
-`validate_path` and `serialize_ownership` before their functions `"Folder_validate_path"()`
-and `"Folder_serialize_ownership"()`. Remove `"Folder_ownership_mutex"` and new constraints, restore
-the previous validated keys and guards, then resume writes.
 why: task 741.
 
 «ApplicationRoot» is not a row and not `SiteSettings`. It cannot also have an owner. A swapped aggregation of two aggregates is not a separate diagnostic: end 1 is the owner either way.
@@ -70,11 +59,60 @@ The generator writes an internal `{Model}Ownership` document (classification, ow
 
 A strict model with owned collections or recursive aggregation emits `{Model}OwnershipGuards` in the holder's Infrastructure namespace. For each recursive table, its `Sql` constant creates the mutex table and installs the serialization and path validation triggers described above.
 
-For each composition owner column, `Sql` installs a `BEFORE UPDATE` trigger using `CREATE OR REPLACE FUNCTION {Table}_reject_owner_reparent`, `DROP TRIGGER IF EXISTS {Table}_owner_immutable`, and `CREATE TRIGGER … BEFORE UPDATE OF "{Owner}Id"`. Generating the type leaves the database without the trigger. `EnsureCreated`, `GenerateCreateScript`, and `dotnet ef migrations add` omit it, because the trigger is raw SQL and not part of the EF model. After the owned tables exist and before any write, install it. Direct SQL that then changes the column fails with `23514`, and the row keeps its owner. Value objects have no property for that column. Entity parts have a private setter.
+### Scaffolding and checking ownership
 
-`{Model}OwnershipGuards.Apply(context.Database)` is the install when the tables were created outside a migration. `Apply` runs `Sql` through `ExecuteSqlRaw`. The teaching fixture does this. `Script_Should_EmitRestrictAndOmitNoAction` asserts `Line_owner_immutable` is absent from the create script and from `pg_trigger` after `EnsureCreated`, then calls `OrdersOwnershipGuards.Apply` and asserts the name is present. Those before-and-after assertions stay. `OpenTeachingAsync` calls `Apply` before `Reparent_Should_RejectAndKeepTheLine` writes.
+Run `dev db add-migration AddOwnership` with the PostgreSQL feature enabled. The
+design-time factory decorates Npgsql's model differ. Commit the migration, designer
+and snapshot together. Each strict dependent carries a `TimeWarp:Ownership:v1`
+annotation with its owner column and frozen guard SQL. Use an explicit mapped
+schema for non-public tables. An unchanged scaffold emits no ownership operations.
+The migration creates guards after EF creates their dependencies. Down uses the
+previous snapshot's definitions even if the model has since been deleted.
 
-The product schema path is the migration, and startup does not call `Apply`. In the infrastructure assembly that compiles the model, the migration that creates the owned table calls `migrationBuilder.Sql({Model}OwnershipGuards.Sql)` in `Up` after `CreateTable`. `Sql` is `internal`, so that migration and the generated type share the assembly. When the table already exists, the next migration runs the same statement, and that migration is applied before writes. `Down` drops `{Table}_owner_immutable` and `{Table}_reject_owner_reparent`. Running `Sql` again replaces the function and recreates the trigger. A migration that scaffolds only the EF model leaves the same gap `EnsureCreated` leaves.
+Apply with `dev db update`. Keep the entire migration in EF's transaction. Never
+split the script or suppress transactions. The migration takes ordered exclusive
+locks, checks existing identities and mappings, backfills missing links, and checks
+paths and catalog definitions before commit. A failure rolls back the DDL and data.
+Before going back to flat ownership, move each nested row to its authoritative
+container. Keep owner columns that still hold mappings. A downgrade that would
+lose mappings or drop a populated guarded table refuses to proceed.
+
+For existing rows, keep their original primary key columns. Supply missing links
+on the migration connection using a transaction-local PostgreSQL setting before
+running the migration SQL in the same transaction. For example, use an EF script
+with an outer transaction and set the following before the first operation.
+
+```sql
+SET LOCAL timewarp.ownership = '[
+  {"schema_name":"public","table_name":"Folder",
+   "identity_key":{"Id":"11111111-1111-1111-1111-111111111111"},
+   "owner_id":"22222222-2222-2222-2222-222222222222"}
+]';
+```
+
+Use the destination schema and table, and all original key names and values.
+Give exactly one record per missing link from an authoritative source. For
+nested rows supply `parent_id` instead of `owner_id`. Existing links stay in
+place. Inspect the reported table, key or constraint on failure. Correct the
+input or repair the old data and retry the whole transaction.
+
+Run the following against the deployed model to check for drift without writing.
+
+```csharp
+var model = context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+await context.Database.ExecuteSqlRawAsync(OwnershipMigrations.VerificationSql(model));
+```
+
+A failed check names the table and guard. With the model otherwise unchanged,
+run `TIMEWARP_REPAIR_OWNERSHIP=1 dev db add-migration RepairOwnership`, apply
+that migration and repeat the check. Reserve generated function, trigger and mutex
+names for the model. Grant mutex access again after recreation.
+
+For non-migration provisioning, `EnsureCreated` and `GenerateCreateScript` alone
+omit the triggers. Call `{Model}OwnershipGuards.Apply(context.Database)` after
+table creation before admitting writers. Direct composition owner updates fail
+with SQLSTATE 23514. Startup does not call Apply on a migrated database.
+why: task 742, automate strict ownership migrations and catalog checks.
 
 A non-strict model does not emit the type, so a first-cut `OwnsMany` can still update the column until the model opts in.
 why: task 724 review round 2 M6.
@@ -96,23 +134,6 @@ A stale save rolls back the line writes in the same transaction. Tracked parent 
 the original version and cascades with or without loaded lines. `ExecuteDelete`, bulk updates
 and direct SQL bypass tracked invariants and version checks. Direct line deletion leaves the
 order and its version alone. Database constraints and installed triggers still apply.
-
-### Migrating existing lines
-
-In `Up`, quiesce writers and hold an `ACCESS EXCLUSIVE` lock on the affected tables in one
-transaction. Add any missing columns as nullable. Preserve existing ids and backfill missing
-ids once, independent of position. Resolve each owner from authoritative data under the lock.
-Abort on ambiguous matches, null or duplicate ids, missing owners, dangling references or
-cycles. Verify row counts and the id-to-owner mapping. Enforce the primary key, `NOT NULL`
-and the required FK with `ON DELETE CASCADE`, then run `migrationBuilder.Sql(OrdersOwnershipGuards.Sql)`
-after all referenced tables exist. Verify the triggers before releasing writers.
-
-In `Down`, stop writes and lock again. Drop each trigger before its function, for example
-`DROP TRIGGER IF EXISTS "OrderLine_owner_immutable" ON "OrderLine"` then
-`DROP FUNCTION IF EXISTS "OrderLine_reject_owner_reparent"()`, qualified with the mapped schema.
-Restore the previous FK, key and nullability, preserving the id mapping for rollback.
-Drop only objects introduced by this migration and restore any prior guards before writes resume.
-why: task 735.
 
 Financial's books model is not edited. Its compositions are lifetime ownership of values. Its associations are not owners. `JournalEntry.Reverses` is a plain self-association, not a cycle. `JournalLine` is not an entity line. Account's path is composition through the chart, not an aggregation. If that model opted in with only `LegalEntity` marked «ApplicationRoot», the unowned classes would be `FiscalPeriod`, `FxRate`, `SourceDocument`, `JournalEntry`, `ReaEvent`, `PostingRule` and `BankAccount`. The `SourceDocument` OR attachment is outside the matrix.
 why: task 724.
