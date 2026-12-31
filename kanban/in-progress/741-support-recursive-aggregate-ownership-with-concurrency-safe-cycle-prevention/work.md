@@ -5,6 +5,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c6c74ad2-c373-4ab2-a5da-d2accffda7a3, max-turns 120, artifacts verdict.json — 2026-12-31T08:56:09Z
 
 - Fix pass 2, 2026-12-31. M1 covers child-first inversions in one transaction for both ID orders. M2 aligns the ownership reference, Design regions and generated guard header.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T09:03:12Z
 
 ## Goal (implementer restatement)
 
