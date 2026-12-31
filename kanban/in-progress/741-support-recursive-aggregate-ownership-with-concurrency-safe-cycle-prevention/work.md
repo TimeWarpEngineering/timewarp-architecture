@@ -2,6 +2,7 @@
 
 - Implementation: Codex, 2026-12-31, uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T08:52:31Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c6c74ad2-c373-4ab2-a5da-d2accffda7a3, max-turns 120, artifacts verdict.json — 2026-12-31T08:56:09Z
 
 ## Goal (implementer restatement)
 
@@ -32,3 +33,13 @@ Smoke the generated folder fixture with the targeted tests below. Expect a block
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
 
 The four csproj test files ran together via the files parameter, followed by a generator-only rerun. They have no standalone JARIBU_MULTI guard. The model, typed IDs, partials, global imports and generator fixture are supporting sources compiled by these projects.
+
+### Review
+
+- Round 1, effort 2, axis general, reviewer claude-opus-5-6, commit 0680dcdec. Two findings open, no disposition yet: M1 suggestion, M2 nit.
+- M1: a tracked save that swaps a parent and its child can be rejected, depending on statement order. M2: the skill and Design regions still state the pre-741 rules.
+- The implementer goal matches the task. No misread recorded.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
