@@ -19,9 +19,15 @@ Version: set <Version> in source/Directory.Build.props from 2.0.0-beta.54 to 2.0
 
 - 2026-12-31 • Implemented the Mediator refresh for wave 20261231T120234Z-bfd3f2.
 
+The initial Mediator build and template smoke passed. The first audit updated package pins in the already modified props file, which the initial record missed. The subsequent build exposed NU1605, then CS0234, CS0239, CS0534 and CS1061. The following dry runs proposed no edits, so the fixes were applied by hand.
+
+- `ganda repo fix NU1605 --dry-run`
+- `ganda repo fix CS0234 CS0239 CS0534 --path source/container-apps/web/projects/web-spa/web-spa.csproj --dry-run`
+- `ganda repo fix CS1061 --path tests/container-apps/web/web-spa-playwright-tests/web-spa-playwright-tests.csproj --dry-run`
+
 ## Results
 
-Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-beta.14 for the 2.0.0-beta.55 template and platform release. The build produced no new diagnostics, so no analyzer fixes were needed. The wave handles publication after merge.
+Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-beta.14 for the 2.0.0-beta.55 template and platform release. The package audit refreshed 19 related pins. Aligned DevTools with Muundo’s minimum dependency, moved the authorization reset to the new State initialization hook, removed the retired developer namespace import and updated the inspector test to compare the typed render kind. The wave handles publication after merge.
 
 ### How to validate
 
@@ -31,5 +37,7 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-be
 - Generated `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6.
 - Generated `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5.
 - Generated `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4.
-- Only package and version properties changed, so no separate production or test source files required a targeted run.
-- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths). No files changed.
+- Ran both project test files together with `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/state-dev-tools-wasm-playwright-tests.cs tests/container-apps/web/web-spa-integration-tests/features/profiles/sign-out-state-tests.cs`. Neither is a standalone JARIBU_MULTI runfile.
+- `sign-out-state-tests.cs` passed, including clearing cached authorization grants.
+- `state-dev-tools-wasm-playwright-tests.cs` initially timed out loading StateLoadedRenderHandler in WebAssembly. After `./bin/dev clean` and the clean build, `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/state-dev-tools-wasm-playwright-tests.cs` passed in Release. Debug export was not exercised.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths). The final audit left the diff unchanged.
