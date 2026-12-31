@@ -32,10 +32,10 @@
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.23" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.23" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.24" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.24" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.11" />
     <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.19 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.2, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
@@ -84,18 +84,18 @@
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
-    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.41" />
-    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.40" />
+    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.43" />
+    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.41" />
     <!-- Model-sourced aggregates (task 585). Classes is compile-only in the layers that compile a
          -model.cs file (web-domain, web-infrastructure) and a normal reference in their tests.
          Generators.Sources is the class-model reader compiled into the architecture generators.
          Pin both at the same version: the reader reads the chain calls of its own release. -->
-    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Ramani.DevTools" Version="1.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.40" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.41" />
+    <PackageVersion Include="TimeWarp.Ramani.DevTools" Version="1.0.0-beta.41" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.41" />
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
-    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.15" />
+    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.16" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
     <!-- Configuration.Abstractions, DependencyInjection.Abstractions, Hosting.Abstractions, and
@@ -210,8 +210,8 @@
          agent-identity-cli handlers are IRequestHandler and return ValueTask (task 486).
          15.0.0-beta.10 adds GeneratedRequestPatternAttribute and TWM013. Additive; no
          call site here declares a generated request (task 498). -->
-    <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.13" />
-    <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.13" />
+    <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.14" />
+    <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.14" />
     <!-- FastEndpoints 9.0.0 is the GA line for net11.0. FastEndpoints.OpenApi 9.0.0 (net11.0)
          depends on Microsoft.AspNetCore.OpenApi >= 11.0.0; the pin below is 11.0.1, on the same
          train as ASP.NET Core (task 592). Microsoft.AspNetCore.OpenApi 11.0.0 depends on
@@ -253,23 +253,23 @@
     <!-- Task 353: CommonMark parser for SafeMarkdown. Raw HTML is off and the SPA renders the AST
          itself, so no HTML string from Markdig reaches the DOM. -->
     <PackageVersion Include="Markdig" Version="1.8.0" />
-    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.26" />
-    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.26" />
-    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.26" />
+    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.28" />
+    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.28" />
+    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.28" />
     <!-- Task 335-001: State DevTools. Telemetry weaves the action-span behavior into web-spa's
          ClientPipeline; Export (web-server, Development) ships those spans to the app's DevTools
          host, which the AppHost starts in run mode (task 597). Same version as the State pins. -->
-    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.26" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.26" />
+    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.28" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.28" />
     <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only. -->
-    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.26" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.28" />
     <!-- The development host and its Aspire integration share one DevTools release. -->
     <PackageVersion Include="TimeWarp.DevTools.Shell" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.DevTools.State" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.DevTools.RepoExplorer" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.DevTools.Diagrams" Version="$(TimeWarpDevToolsVersion)" />
     <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="$(TimeWarpDevToolsVersion)" />
-    <PackageVersion Include="TimeWarp.Muundo.DevTools" Version="1.0.0-beta.15" />
+    <PackageVersion Include="TimeWarp.Muundo.DevTools" Version="1.0.0-beta.16" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.41.0" />
   </ItemGroup>
 
@@ -327,9 +327,9 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.32" />
+    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.33" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.32" />
+    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.33" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.24" />
   </ItemGroup>
 </Project>
