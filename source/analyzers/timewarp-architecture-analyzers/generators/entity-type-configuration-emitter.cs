@@ -35,9 +35,10 @@
 // A one-to-one association, both ends single-valued, calls WithOne and names the dependent on
 // HasForeignKey, so a self-reference compiles and EF's unique index rejects a second dependent
 // that points at the same principal. Every other association calls WithMany.
-// A strict model with an owned collection also emits an OwnershipGuards type. Apply runs a
-// BEFORE UPDATE trigger on each owner column. PostgreSQL would otherwise allow an update of
-// that owner column. A non-strict model does not emit the trigger.
+// A strict model with an owned collection or recursive aggregation emits OwnershipGuards.
+// Apply installs a BEFORE UPDATE trigger per composition owner column to prevent reparenting.
+// Each recursive table gets a mutex table, a BEFORE STATEMENT trigger to serialize writes
+// and an AFTER ROW trigger to check rooted paths after each insert or update.
 // Explicit Property calls also map non-key members even without facets. Navigation uses
 // HasField on the backing list and field access. Last, the Profile exemplar's Version pin
 // (IsConcurrencyToken stays with AggregateVersionConvention).
@@ -52,7 +53,7 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal static class EntityTypeConfigurationEmitter
+internal static partial class EntityTypeConfigurationEmitter
 {
   private const string EntityFrameworkCore = "global::Microsoft.EntityFrameworkCore";
 
@@ -74,7 +75,8 @@ internal static class EntityTypeConfigurationEmitter
       );
     }
 
-    if (!domainModel.Strict || domainModel.OwnedCollectionsEquatableArray.Count == 0)
+    if (!domainModel.Strict || (domainModel.OwnedCollectionsEquatableArray.Count == 0 &&
+        !domainModel.RelationshipsEquatableArray.Any(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent)))
     {
       return;
     }
@@ -93,7 +95,7 @@ internal static class EntityTypeConfigurationEmitter
   private static string EmitGuards(DomainModel domainModel, string guardTypeName)
   {
     StringBuilder stringBuilder = new();
-    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "composition owner guards"));
+    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "ownership guards"));
     stringBuilder.Append("namespace ").Append(domainModel.HolderNamespace).Append(".Infrastructure;\n\n");
     stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
     stringBuilder.Append("public static class ").Append(guardTypeName).Append("\n{\n");
@@ -129,6 +131,12 @@ internal static class EntityTypeConfigurationEmitter
       guardSqlStringBuilder.Append("CREATE TRIGGER ").Append(trigger)
         .Append(" BEFORE UPDATE OF ").Append(column).Append(" ON ").Append(table)
         .Append(" FOR EACH ROW EXECUTE FUNCTION ").Append(function).Append("();");
+    }
+
+    foreach (DomainRelationship parentDomainRelationship in domainModel.RelationshipsEquatableArray.Where(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent))
+    {
+      DomainClass folderDomainClass = domainModel.ClassesEquatableArray.Single(candidateDomainClass => candidateDomainClass.Name == parentDomainRelationship.Part);
+      guardSqlStringBuilder.Append(' ').Append(TreeGuardSql(folderDomainClass));
     }
 
     return guardSqlStringBuilder.ToString();
@@ -180,9 +188,18 @@ internal static class EntityTypeConfigurationEmitter
     stringBuilder.Append("\n  public void Configure(").Append(EntityFrameworkCore).Append(".Metadata.Builders.EntityTypeBuilder<")
       .Append(entityType).Append("> builder)\n  {\n");
     stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments);
+    DomainRelationship? containerDomainRelationship = domainModel.RelationshipsEquatableArray.FirstOrDefault(edgeDomainRelationship =>
+      edgeDomainRelationship.Part == domainClass.Name && edgeDomainRelationship.IsOwnerAlternative && !edgeDomainRelationship.IsRecursiveParent);
     if (domainClass.DomainCheckConstraint is DomainCheckConstraint domainCheckConstraint)
     {
       stringBuilder.Append(", table => table.HasCheckConstraint(").Append(Literal(domainCheckConstraint.Name)).Append(", ").Append(Literal(domainCheckConstraint.Sql)).Append(')');
+    }
+
+    if (containerDomainRelationship is not null)
+    {
+      string check = "(" + Quote(containerDomainRelationship.ForeignKeyName) + " IS NULL) <> (" + Quote("ParentId") + " IS NULL)";
+      stringBuilder.Append(domainClass.DomainCheckConstraint is null ? ", table => table.HasCheckConstraint(" : ");\n    builder.ToTable(TableName" + tableArguments + ", table => table.HasCheckConstraint(").Append(Literal("CK_" + domainClass.Name + "_owner"))
+        .Append(", ").Append(Literal(check)).Append(')');
     }
 
     stringBuilder.Append(");\n");

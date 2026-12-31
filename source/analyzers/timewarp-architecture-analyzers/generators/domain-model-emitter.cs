@@ -4,7 +4,9 @@
 #endregion
 
 #region Design
-// Task 585, task 580 Decision 3 (3C) and the generated-output sketch. Only structure is generated.
+// Task 585, task 580 Decision 3 (3C) and the generated-output sketch. Recursive aggregation generates
+// MoveTo to set the exclusive container and parent IDs together after the same validation as
+// the constructor. Other operations supply their own bodies.
 // Factories, operation bodies, derived members, custom navigation reads and Invariants stay
 // hand-written (Q2 (a), Decision 4B), so an entity is a `public sealed partial class` and the
 // hand-written partial completes it. A derived attribute and a NavigationRead.Custom navigation are
@@ -110,7 +112,7 @@ internal static class DomainModelEmitter
       DomainRelationship? ownershipDomainRelationship = null;
       foreach (DomainRelationship domainRelationship in domainModel.RelationshipsEquatableArray)
       {
-        if (domainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association && domainRelationship.Part == domainClass.Name)
+        if (domainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association && !domainRelationship.IsRecursiveParent && domainRelationship.Part == domainClass.Name)
         {
           ownershipDomainRelationship = domainRelationship;
           break;
@@ -123,6 +125,12 @@ internal static class DomainModelEmitter
           ? "Unreachable"
           : ownershipDomainRelationship.DomainRelationshipKind.ToString();
       string owner = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.Whole;
+      if (ownershipDomainRelationship?.IsOwnerAlternative == true)
+      {
+        classification = "RecursiveAggregation";
+        owner += " or " + domainClass.Name;
+      }
+
       string policy = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.MatrixBehavior;
       string efBehavior = ownershipDomainRelationship is null ? "" : ownershipDomainRelationship.EfDeleteBehavior;
       string origin = domainClass.IsApplicationRoot
@@ -253,7 +261,13 @@ internal static class DomainModelEmitter
     }
 
     stringBuilder.Append("\n  {\n");
-    foreach (DomainRelationship domainRelationship in foreignKeys)
+    DomainRelationship? containerDomainRelationship = foreignKeys.Find(static edgeDomainRelationship => edgeDomainRelationship.IsOwnerAlternative && !edgeDomainRelationship.IsRecursiveParent);
+    if (containerDomainRelationship is not null)
+    {
+      stringBuilder.Append("    MoveTo(").Append(Identifier(containerDomainRelationship.ForeignKeyName)).Append(", parentId);\n");
+    }
+
+    foreach (DomainRelationship domainRelationship in foreignKeys.Where(static edgeDomainRelationship => !edgeDomainRelationship.IsOwnerAlternative))
     {
       stringBuilder.Append("    ").Append(domainRelationship.ForeignKeyName).Append(" = ").Append(Identifier(domainRelationship.ForeignKeyName)).Append(";\n");
     }
@@ -270,6 +284,24 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
       stringBuilder.Append("  public ").Append(ForeignKeyType(domainRelationship)).Append(' ').Append(domainRelationship.ForeignKeyName)
         .Append(" { get; private set; }\n");
+    }
+
+    if (containerDomainRelationship is not null)
+    {
+      stringBuilder.AppendLine(global::System.Globalization.CultureInfo.InvariantCulture, $$"""
+
+          public void MoveTo({{ForeignKeyType(containerDomainRelationship)}} containerId, {{domainClass.IdTypeName}}? parentId)
+          {
+            if (containerId.HasValue == parentId.HasValue || containerId?.IsEmpty == true ||
+                parentId?.IsEmpty == true || parentId == Id)
+            {
+              throw new global::System.ArgumentException("Supply one nonempty container or a different parent.");
+            }
+
+            {{containerDomainRelationship.ForeignKeyName}} = containerId;
+            ParentId = parentId;
+          }
+        """);
     }
 
     foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
