@@ -24,6 +24,7 @@ The initial Mediator build and template smoke passed. The first audit updated pa
 - `ganda repo fix NU1605 --dry-run`
 - `ganda repo fix CS0234 CS0239 CS0534 --path source/container-apps/web/projects/web-spa/web-spa.csproj --dry-run`
 - `ganda repo fix CS1061 --path tests/container-apps/web/web-spa-playwright-tests/web-spa-playwright-tests.csproj --dry-run`
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T16:38:27Z
 
 ## Results
 
