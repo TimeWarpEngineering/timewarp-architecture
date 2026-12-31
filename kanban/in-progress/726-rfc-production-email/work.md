@@ -16,6 +16,7 @@
 - Review round 1 (2026-12-31), Codex general reviewer, effort 2, uncapped harness. A read-only helper traced the feedback callers.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-31T06:28:53Z
 - Fix pass implement-fix-2 (2026-12-31): M1 bare addr-spec, M2 unsubscribe refusal, M3 template smoke, M4 task-id lookup, M5 pin stamp wording.
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2cac9-b745-7373-bfc2-4f6fdabaf731, max-turns 500, Done — 2026-12-31T06:59:43Z
 
 ## Results
 
