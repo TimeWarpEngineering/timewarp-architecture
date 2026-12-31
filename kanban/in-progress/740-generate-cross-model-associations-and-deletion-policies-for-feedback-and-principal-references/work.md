@@ -57,6 +57,20 @@ Smoke the two generator classes together. Expect TWE022 for a local association 
 - `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings, including the live task 741 kitchen notice.
 
+#### Fix pass 3
+
+Merged origin/master at 44ab18f44 into task 740. Kept the TWE021 cross-model reference and export checks and the TWE022 recursive ownership description. Condensed the EF emitter Design region after the combined file exceeded TWA0038 by two lines.
+
+Smoke both generator and PostgreSQL test pairs together. Expect invalid references and recursive ownership to produce their respective diagnostics, linked feedback to cascade and recursive ownership guards to remain effective.
+
+- `./bin/dev build` passed with 0 errors and 0 warnings after the TWA0038 fix.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-{reference,ownership}-tests.cs tests/container-apps/web/web-infrastructure-tests/{feedback-deletion,recursive-ownership}-tests.cs` passed all four project classes. None has a standalone JARIBU_MULTI guard.
+  - `domain-model-reference-tests.cs` passed.
+  - `domain-model-ownership-tests.cs` passed.
+  - `feedback-deletion-tests.cs` passed.
+  - `recursive-ownership-tests.cs` passed.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
 ### Review disposition
 
 - Two rounds, effort 2, roster `general` (reviewer-claude). Outcome: `accepted-exceptions`, 0 open.

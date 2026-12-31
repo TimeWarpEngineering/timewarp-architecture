@@ -4,9 +4,8 @@
 
 #region Design
 // Task 724. End 1 of a composition or aggregation is the whole. The part-to-whole multiplicity is
-// exactly 1, so the foreign key is required and cannot be nulled. Same-type ownership is refused:
-// a tree would need a lock that re-reads under SELECT FOR UPDATE in id order, and this cut does
-// not generate that. Entity composition uses a marked, required FK for root resolution.
+// exactly 1 except for paired 0..1 aggregations to a container and a recursive parent.
+// Entity composition uses a marked, required FK for root resolution.
 // Aggregation and plain associations keep both ends non-navigable, so the
 // whole does not gain a collection of another aggregate. The foreign key of a plain association
 // sits on the single-valued end. When both ends are single-valued it sits on end 1 and the mapping
@@ -208,9 +207,11 @@ internal static partial class OwnershipGraph
     List<string> ownershipErrors
   )
   {
-    if (classModelAssociation.Type1 == classModelAssociation.Type2)
+    bool recursive = classModelAssociation.Type1 == classModelAssociation.Type2;
+    bool alternative = classModelAssociation.SecondClassModelMultiplicity.Text == "0..1";
+    if (recursive && !alternative)
     {
-      ownershipErrors.Add(label + " is same-type ownership, which is not generated in this cut");
+      ownershipErrors.Add(label + " same-type ownership requires a 0..1 parent and a 0..1 container");
       return;
     }
 
@@ -238,7 +239,7 @@ internal static partial class OwnershipGraph
       return;
     }
 
-    if (!DomainModelReader.IsExactlyOne(classModelAssociation.SecondClassModelMultiplicity.Text))
+    if (!alternative && !DomainModelReader.IsExactlyOne(classModelAssociation.SecondClassModelMultiplicity.Text))
     {
       ownershipErrors.Add(label + " has part-to-whole multiplicity '" + classModelAssociation.SecondClassModelMultiplicity.Text + "'; an owner multiplicity is 1");
       return;
@@ -267,9 +268,9 @@ internal static partial class OwnershipGraph
       classModelAssociation.Role2,
       partDomainClass.Name,
       wholeDomainClass.Name,
-      wholeDomainClass.Name + "Id",
+      recursive ? "ParentId" : wholeDomainClass.Name + "Id",
       idTypeName,
-      ForeignKeyRequired: true,
+      ForeignKeyRequired: !alternative,
       MatrixBehavior: "Restrict",
       EfDeleteBehavior: "Restrict",
       deleteBehavior is null ? DomainPolicyOrigin.Default : DomainPolicyOrigin.Explicit,

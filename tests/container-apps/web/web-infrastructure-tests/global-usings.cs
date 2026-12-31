@@ -56,3 +56,6 @@ global using TeachingInfrastructure = TimeWarp.Architecture.DomainModel.Orders.I
 global using SelfTenants = TimeWarp.Architecture.DomainModel.SelfTenants.Domain;
 global using SelfIds = TimeWarp.Architecture.DomainModel.SelfTenants;
 global using SelfInfrastructure = TimeWarp.Architecture.DomainModel.SelfTenants.Infrastructure;
+global using TimeWarp.Architecture.DomainModel.Folders;
+global using TimeWarp.Architecture.DomainModel.Folders.Domain;
+global using TimeWarp.Architecture.DomainModel.Folders.Infrastructure;

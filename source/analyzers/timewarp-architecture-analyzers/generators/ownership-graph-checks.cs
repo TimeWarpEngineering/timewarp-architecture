@@ -4,8 +4,9 @@
 
 #region Design
 // Task 724. A plain association is not an owner. «ApplicationRoot» belongs on an aggregate and
-// cannot also have an owner. Every other class has one owner, and walking owners reaches a root
-// without a repeat. why: task 724.
+// cannot also have an owner. Every other class has one effective owner. A recursive
+// aggregate pairs optional container and self links. Exactly one is set per instance.
+// Walk the container edge for the type graph and check instance paths in PostgreSQL.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -48,10 +49,22 @@ internal static partial class OwnershipGraph
     List<string> ownershipErrors
   )
   {
+    foreach (IGrouping<string, DomainRelationship> alternatives in relationships
+      .Where(static edgeDomainRelationship => edgeDomainRelationship.IsOwnerAlternative).GroupBy(static edgeDomainRelationship => edgeDomainRelationship.Part, StringComparer.Ordinal))
+    {
+      if (alternatives.Count() != 2 || alternatives.Count(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent) != 1 ||
+          alternatives.Any(edgeDomainRelationship => !edgeDomainRelationship.IsRecursiveParent && !classByName[edgeDomainRelationship.Whole].IsApplicationRoot) ||
+          relationships.Any(edgeDomainRelationship => edgeDomainRelationship.Part == alternatives.Key && !edgeDomainRelationship.IsOwnerAlternative &&
+            edgeDomainRelationship.DomainRelationshipKind != DomainRelationshipKind.Association))
+      {
+        ownershipErrors.Add("'" + alternatives.Key + "' needs exactly one optional application root and one optional recursive parent. Otherwise an owner multiplicity is 1");
+      }
+    }
+
     Dictionary<string, List<string>> incoming = new(StringComparer.Ordinal);
     foreach (DomainRelationship domainRelationship in relationships)
     {
-      if (domainRelationship.DomainRelationshipKind == DomainRelationshipKind.Association)
+      if (domainRelationship.DomainRelationshipKind == DomainRelationshipKind.Association || domainRelationship.IsRecursiveParent)
       {
         continue;
       }

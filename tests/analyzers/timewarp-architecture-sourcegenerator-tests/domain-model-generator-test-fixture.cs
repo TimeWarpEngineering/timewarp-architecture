@@ -100,6 +100,15 @@ internal static class DomainModelGeneratorTestFixture
       public readonly partial record struct CustomerId;
     }
 
+    namespace TimeWarp.Architecture.DomainModel.Folders
+    {
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct ContainerId;
+
+      [TimeWarp.Architecture.TypedId]
+      public readonly partial record struct FolderId;
+    }
+
     namespace TimeWarp.Architecture.DomainModel.SelfTenants
     {
       [TimeWarp.Architecture.TypedId]
