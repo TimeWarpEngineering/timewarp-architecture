@@ -17,6 +17,7 @@ Keep this independent of recursive ownership. Document the Ramani boundary and h
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T08:54:50Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ac9d002f-10fe-4446-b91e-fedb1ad66928, max-turns 120, artifacts verdict.json — 2026-12-31T08:57:55Z
 - Fix pass 2 covers duplicate declarations and local FK collisions (M1), exported key resolution and policy tests (M2), and the model and mapping documentation (M3).
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T09:04:03Z
 
 ## Results
 
