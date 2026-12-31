@@ -16,6 +16,7 @@ Complete the entity-composition deferral in [RFC 724](../../done/724-rfc-model-d
 - Implementation in the existing task 735 claim. Extended the existing Orders teaching library so value objects and identified entities exercise the same generated guards. The Customer association on OrderLine deliberately gives the tracker a second principal.
 - EF loads the backing collection through field access. Order exposes read-only lines and orders them by a stored position for display. No live schema migration or recursive composition is included.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T04:40:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43f103c2-cf08-40b3-92bb-b2dd964a5f8f, max-turns 120, artifacts verdict.json — 2026-12-31T04:43:12Z
 
 ## Results
 
@@ -34,3 +35,12 @@ Strict aggregate models can now compose entities with a stable typed key and a r
 - `./bin/dev lint-skills` passed 17 skills and both evals with the pinned Vally 0.19.0 installed under /tmp because the existing shim reported no version.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
 - `./bin/dev check-version` passed for 2.0.0-beta.54.
+
+### Review
+
+- Round 1, effort 2, roster `general`, reviewed 4f3e88dad. One bug (M1) and one suggestion (M2) are open, so disposition waits for the fix pass. Findings are in `review/round-1/`.
+- The implementer restatement matches the task. No misread.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
