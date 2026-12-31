@@ -15,6 +15,7 @@ Complete the entity-composition deferral in [RFC 724](../../done/724-rfc-model-d
 - Created: 01a2c6a5-a76f-7fb2-8701-8b7ca7722aa9 (2026-12-31)
 - Implementation in the existing task 735 claim. Extended the existing Orders teaching library so value objects and identified entities exercise the same generated guards. The Customer association on OrderLine deliberately gives the tracker a second principal.
 - EF loads the backing collection through field access. Order exposes read-only lines and orders them by a stored position for display. No live schema migration or recursive composition is included.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T04:40:12Z
 
 ## Results
 
