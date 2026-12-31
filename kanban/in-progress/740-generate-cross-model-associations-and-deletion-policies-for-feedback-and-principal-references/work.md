@@ -57,6 +57,14 @@ Smoke the two generator classes together. Expect TWE022 for a local association 
 - `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings, including the live task 741 kitchen notice.
 
+### Review disposition
+
+- Two rounds, effort 2, roster `general` (reviewer-claude). Outcome: `accepted-exceptions`, 0 open.
+- Counts: 3 suggestions fixed (M1, M2, M3) and 1 nit wontfix (M4).
+- M4 wontfix: `skills/tw-aggregate-pattern/SKILL.md:352` still says a typed id with no line is not a foreign key, without the «Reference» exception. The matrix it links to and line 155 of the same file state the exception. Decided by the round 2 reviewer.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
