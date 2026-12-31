@@ -59,3 +59,6 @@ global using SelfInfrastructure = TimeWarp.Architecture.DomainModel.SelfTenants.
 global using TimeWarp.Architecture.DomainModel.Folders;
 global using TimeWarp.Architecture.DomainModel.Folders.Domain;
 global using TimeWarp.Architecture.DomainModel.Folders.Infrastructure;
+global using Microsoft.CodeAnalysis.CSharp;
+global using Microsoft.EntityFrameworkCore.Design;
+global using Microsoft.EntityFrameworkCore.Migrations.Design;

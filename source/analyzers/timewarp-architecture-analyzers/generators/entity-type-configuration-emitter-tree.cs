@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// EF indents every line in idempotent scripts. Keep function bodies on one line for exact catalog checks.
 // A statement trigger updates a common row before any folder row lock. A waiting writer
 // sees committed ancestry in the volatile AFTER trigger at Read Committed. A stale snapshot
 // at stronger isolation fails the mutex update. UNION terminates even on cyclic batch inserts.
@@ -12,13 +13,13 @@ namespace TimeWarp.Architecture.Analyzers;
 
 internal static partial class EntityTypeConfigurationEmitter
 {
-  private static string TreeGuardSql(DomainClass folderDomainClass)
+  private static string TreeGuardSql(DomainClass folderDomainClass, string? defaultSchema = null)
   {
     string name = folderDomainClass.Table ?? folderDomainClass.Name;
-    string table = Qualify(folderDomainClass.Schema, name);
-    string mutex = Qualify(folderDomainClass.Schema, name + "_ownership_mutex");
-    string serialize = Qualify(folderDomainClass.Schema, name + "_serialize_ownership");
-    string validate = Qualify(folderDomainClass.Schema, name + "_validate_path");
+    string table = Qualify(folderDomainClass.Schema ?? defaultSchema, name);
+    string mutex = Qualify(folderDomainClass.Schema ?? defaultSchema, name + "_ownership_mutex");
+    string serialize = Qualify(folderDomainClass.Schema ?? defaultSchema, name + "_serialize_ownership");
+    string validate = Qualify(folderDomainClass.Schema ?? defaultSchema, name + "_validate_path");
     return $$"""
       CREATE TABLE IF NOT EXISTS {{mutex}} (singleton boolean PRIMARY KEY CHECK (singleton));
       INSERT INTO {{mutex}} VALUES (TRUE) ON CONFLICT DO NOTHING;
@@ -46,6 +47,6 @@ internal static partial class EntityTypeConfigurationEmitter
       DROP TRIGGER IF EXISTS validate_path ON {{table}};
       CREATE TRIGGER validate_path AFTER INSERT OR UPDATE ON {{table}}
         FOR EACH ROW EXECUTE FUNCTION {{validate}}();
-      """;
+      """.Replace("\r", "", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
   }
 }
