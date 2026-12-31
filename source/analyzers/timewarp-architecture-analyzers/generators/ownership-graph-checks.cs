@@ -4,8 +4,9 @@
 
 #region Design
 // Task 724. A plain association is not an owner. «ApplicationRoot» belongs on an aggregate and
-// cannot also have an owner. Every other class has one owner, and walking owners reaches a root
-// without a repeat. why: task 724.
+// cannot also have an owner. Every other class has one effective owner. A recursive
+// aggregate pairs optional container and self links. Exactly one is set per instance.
+// Walk the container edge for the type graph and check instance paths in PostgreSQL.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

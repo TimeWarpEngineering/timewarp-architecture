@@ -53,6 +53,39 @@ internal sealed class Recursive_Ownership
     savedFolder.Version.ShouldBe(3);
   }
 
+  public static Task Inversion_Should_CommitWithLowerParentId() => InvertAsync(parentIndex: 0);
+
+  public static Task Inversion_Should_CommitWithHigherParentId() => InvertAsync(parentIndex: 1);
+
+  private static async Task InvertAsync(int parentIndex)
+  {
+    string connectionString = await SeedAsync();
+    await using FolderContext folderContext = Open(connectionString);
+    Folder[] folders = await folderContext.Set<Folder>().OrderBy(folder => folder.Id).Take(2).ToArrayAsync();
+    Folder parentFolder = folders[parentIndex];
+    Folder childFolder = folders[1 - parentIndex];
+    ContainerId? containerId = parentFolder.ContainerId;
+    childFolder.MoveTo(null, parentFolder.Id);
+    await folderContext.SaveChangesAsync();
+
+    await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction dbContextTransaction = await folderContext.Database.BeginTransactionAsync();
+    childFolder.MoveTo(containerId, null);
+    await folderContext.SaveChangesAsync();
+    parentFolder.MoveTo(null, childFolder.Id);
+    await folderContext.SaveChangesAsync();
+    await dbContextTransaction.CommitAsync();
+
+    await using FolderContext reloadFolderContext = Open(connectionString);
+    Folder savedChildFolder = await reloadFolderContext.Set<Folder>().SingleAsync(folder => folder.Id == childFolder.Id);
+    Folder savedParentFolder = await reloadFolderContext.Set<Folder>().SingleAsync(folder => folder.Id == parentFolder.Id);
+    savedChildFolder.ContainerId.ShouldBe(containerId);
+    savedChildFolder.ParentId.ShouldBeNull();
+    savedChildFolder.Version.ShouldBe(2);
+    savedParentFolder.ContainerId.ShouldBeNull();
+    savedParentFolder.ParentId.ShouldBe(childFolder.Id);
+    savedParentFolder.Version.ShouldBe(1);
+  }
+
   public static async Task DeepPaths_Should_RejectDescendantsAndCyclicInserts()
   {
     string connectionString = await SeedAsync();

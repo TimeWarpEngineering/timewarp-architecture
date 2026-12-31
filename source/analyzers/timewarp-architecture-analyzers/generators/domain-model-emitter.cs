@@ -4,7 +4,9 @@
 #endregion
 
 #region Design
-// Task 585, task 580 Decision 3 (3C) and the generated-output sketch. Only structure is generated.
+// Task 585, task 580 Decision 3 (3C) and the generated-output sketch. Recursive aggregation generates
+// MoveTo to set the exclusive container and parent IDs together after the same validation as
+// the constructor. Other operations supply their own bodies.
 // Factories, operation bodies, derived members, custom navigation reads and Invariants stay
 // hand-written (Q2 (a), Decision 4B), so an entity is a `public sealed partial class` and the
 // hand-written partial completes it. A derived attribute and a NavigationRead.Custom navigation are

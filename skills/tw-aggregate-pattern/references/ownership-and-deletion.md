@@ -16,7 +16,7 @@ why: task 724.
 |---|---|---|---|
 | ◆ composition of a «ValueObject» | End 1, part-to-whole exactly `1` | Cascade, origin `Convention` | `OwnsMany`. The emitter does not call `OnDelete`. The owner id is in the key. A strict model also emits a `BEFORE UPDATE` trigger that rejects a change to that column. The trigger is installed by `{Model}OwnershipGuards.Apply` or by the migration that runs its `Sql` |
 | ◆ composition of an «Entity» | Aggregate root at end 1, part-to-whole exactly `1` | `Cascade` | Separate entity configuration, typed primary key, required owner FK, `HasMany` and owner trigger |
-| ◇ aggregation | End 1, both ends non-navigable, part and whole are aggregate roots, part-to-whole exactly `1` | `Restrict` | Required `{Owner}Id` on the part. `OnDelete(Restrict)`. No collection on the whole |
+| ◇ aggregation | End 1, both ends non-navigable, part and whole are aggregate roots, part-to-whole `1` or two exclusive `0..1` links for recursive ownership | `Restrict` | Required `{Owner}Id` or a nullable container and parent pair with exactly one set. `OnDelete(Restrict)`. No collection on the whole |
 | Plain association | None. The foreign key sits on the single-valued end; when both ends are single-valued it sits on end 1 and the emitter writes `WithOne`, so that foreign key is unique. Both ends non-navigable | Matrix name `NoAction`. Required emits `NoAction`. Optional emits `ClientNoAction` | `{Principal}Id` on the dependent aggregate or composed entity. Explicit `Restrict` only when the foreign key is required |
 | Typed id, no line | None | None | No foreign key |
 
@@ -36,9 +36,15 @@ exactly one non-null column. Move both columns in one statement. Delete or move 
 before deleting their parent. EF can attempt to null tracked optional links during removal.
 The check rejects that orphaning update. Reload after a failed save.
 
+PostgreSQL checks each statement before the transaction commits. To swap top-level A
+and its child B, begin a transaction, call `B.MoveTo(containerId, null)` and save changes.
+Then call `A.MoveTo(null, B.Id)`, save again and commit. Roll back both moves on failure.
+A single tracked save can update A first, creating a temporary cycle that fails with
+`23514`. The two saves work in either ID order.
+
 Install `FoldersOwnershipGuards.Sql` in the migration after creating the tables and before
 writes, or call `FoldersOwnershipGuards.Apply(context.Database)` after `EnsureCreated`.
-Grant writers SELECT and UPDATE on `Folder_ownership_mutex`. Each insert, update or delete
+Grant writers SELECT and UPDATE on `"Folder_ownership_mutex"`. Each insert, update or delete
 updates that table's single row before taking folder row locks, serializing even independent
 writers until transaction end. Keep transactions short. A five-second lock timeout aborts
 contention. At Read Committed the volatile after-row trigger reads the resulting path after
@@ -53,8 +59,8 @@ and the exclusive check, then install the guards. Run
 Abort on any failure. Verify row counts and trigger installation before committing.
 For rollback, stop writers and lock again. Reconcile nested rows with the old owner
 mapping and abort if the old schema cannot represent them. Drop triggers
-`validate_path` and `serialize_ownership` before their functions `Folder_validate_path()`
-and `Folder_serialize_ownership()`. Remove the mutex table and new constraints, restore
+`validate_path` and `serialize_ownership` before their functions `"Folder_validate_path"()`
+and `"Folder_serialize_ownership"()`. Remove `"Folder_ownership_mutex"` and new constraints, restore
 the previous validated keys and guards, then resume writes.
 why: task 741.
 
@@ -62,7 +68,9 @@ why: task 741.
 
 The generator writes an internal `{Model}Ownership` document (classification, owner, matrix policy, EF behavior, origin) for a strict model. Repo Explorer does not read it yet. Revisit the panel when `timewarp-dev-tools` consumes the document. The host does not take a Ramani dependency to learn the policy.
 
-A strict model emits `{Model}OwnershipGuards` in the holder's Infrastructure namespace, one `BEFORE UPDATE` trigger per composition owner column. The type's `Sql` constant is that statement: `CREATE OR REPLACE FUNCTION {Table}_reject_owner_reparent`, `DROP TRIGGER IF EXISTS {Table}_owner_immutable`, and `CREATE TRIGGER … BEFORE UPDATE OF "{Owner}Id"`. Generating the type leaves the database without the trigger. `EnsureCreated`, `GenerateCreateScript`, and `dotnet ef migrations add` omit it, because the trigger is raw SQL and not part of the EF model. After the owned tables exist and before any write, install it. Direct SQL that then changes the column fails with `23514`, and the row keeps its owner. Value objects have no property for that column. Entity parts have a private setter.
+A strict model with owned collections or recursive aggregation emits `{Model}OwnershipGuards` in the holder's Infrastructure namespace. For each recursive table, its `Sql` constant creates the mutex table and installs the serialization and path validation triggers described above.
+
+For each composition owner column, `Sql` installs a `BEFORE UPDATE` trigger using `CREATE OR REPLACE FUNCTION {Table}_reject_owner_reparent`, `DROP TRIGGER IF EXISTS {Table}_owner_immutable`, and `CREATE TRIGGER … BEFORE UPDATE OF "{Owner}Id"`. Generating the type leaves the database without the trigger. `EnsureCreated`, `GenerateCreateScript`, and `dotnet ef migrations add` omit it, because the trigger is raw SQL and not part of the EF model. After the owned tables exist and before any write, install it. Direct SQL that then changes the column fails with `23514`, and the row keeps its owner. Value objects have no property for that column. Entity parts have a private setter.
 
 `{Model}OwnershipGuards.Apply(context.Database)` is the install when the tables were created outside a migration. `Apply` runs `Sql` through `ExecuteSqlRaw`. The teaching fixture does this. `Script_Should_EmitRestrictAndOmitNoAction` asserts `Line_owner_immutable` is absent from the create script and from `pg_trigger` after `EnsureCreated`, then calls `OrdersOwnershipGuards.Apply` and asserts the name is present. Those before-and-after assertions stay. `OpenTeachingAsync` calls `Apply` before `Reparent_Should_RejectAndKeepTheLine` writes.
 
