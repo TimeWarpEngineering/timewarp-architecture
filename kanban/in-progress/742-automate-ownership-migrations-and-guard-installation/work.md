@@ -14,8 +14,16 @@ Close the migration automation deferral in RFC 724 (kanban/done/724-rfc-model-dr
 
 2026-12-31 — Implementing task 742 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:42:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 30298f29-b4a0-4c5f-b276-d7f176f906ec, max-turns 120, artifacts verdict.json — 2026-12-31T11:46:56Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T11:56:09Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
+
+- Fix pass 2 retains the goal and all acceptance items above. Address M1–M4 with executed idempotent scripts, a compiled snapshot, populated renames and mutex drift checks.
 
 - The design-time factory decorates Npgsql's differ. The existing add-migration and init commands both use this factory. A strict dependent's v1 annotation carries the owner column and installation SQL through EF's model snapshot. The generated Up and Down contain ordinary EF operations and frozen SQL. Non-strict models have no policy.
 - PostgreSQL input uses transaction-local timewarp.ownership JSON keyed by the original primary key. Supply it on the migration connection for populated tables with missing links. A rollback that would drop rows, populated owner columns or nested links refuses to proceed. Review generated EF renames and retain all identity columns.
@@ -24,7 +32,7 @@ Close the migration automation deferral in RFC 724 (kanban/done/724-rfc-model-dr
 
 ## Results
 
-Strict ownership models now scaffold PostgreSQL guard installation and rollback through EF. Migrations lock affected tables, validate authoritative backfill input, preserve existing identities and links, and check the resulting paths and catalog definitions before commit. The ownership guide covers migration input, drift repair, rollback and provisioning outside migrations.
+Strict ownership models now scaffold PostgreSQL guard installation and rollback through EF. Migrations lock affected tables, validate authoritative backfill input, preserve existing identities and links, and check the resulting paths and catalog definitions before commit. The ownership guide covers migration input, drift repair, rollback and provisioning outside migrations. Plain aggregations skip empty drop operations. Recursive guard definitions stay stable in EF idempotent scripts, and verification reports a missing or empty mutex table with repair instructions.
 
 ### How to validate
 
@@ -37,3 +45,11 @@ Strict ownership models now scaffold PostgreSQL guard installation and rollback 
 - `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed all 17 skills and both eval specs.
 - `./bin/dev template-smoke` passed SmokeDefault and SmokeNoPostgres, including the generated CLI checks and standalone tests.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
+
+#### Fix pass 2
+
+- Smoke — Compile the mixed Orders and Folders C# migrations and snapshot in memory. Apply EF's idempotent install and repair scripts to isolated PostgreSQL, repeat the upgrade, and run standalone verification. Drop and truncate the mutex separately. Rename a populated composition table, its key and its owner column, then reverse the migration.
+- Expect — The processed snapshot produces an empty diff. Standalone verification passes after install and repair, and identifies both mutex failures. Up and Down preserve the original identity and owner. The renamed guard rejects reparenting.
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ownership-migration-tests.cs` rebuilt the project-based Jaribu suite after the design-time service lookup fix. All 6 tests passed with 0 skips, including the compiled snapshot, idempotent deployment, both mutex failures and populated renames.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
