@@ -11,7 +11,8 @@
 #region Purpose
 // Jaribu runfile for requirement 7: id and permalink, owner read, other-user 404, mail only when
 // opted in with an email on the profile, submit success when there is no email, a receipt even
-// when the mail send throws, CR/LF rejection in mail headers, and rejection of a second recipient.
+// when the mail send throws, CR/LF rejection in mail headers, rejection of a second recipient,
+// and rejection of a malformed address or non-ASCII whitespace in To.
 #endregion
 
 //-:cnd:noEmit
@@ -235,7 +236,27 @@ namespace TimeWarp.Architecture.Features.Feedback
       Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example, c@d.example", "Subject", "Body"));
       Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example;c@d.example", "Subject", "Body"));
       Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example c@d.example", "Subject", "Body"));
-      Should.NotThrow(() => new EmailMessage("a+tag@b.example", "Subject", "Body"));
+      EmailMessage emailMessage = new("a+tag@b.example", "Subject", "Body");
+      emailMessage.To.ShouldBe("a+tag@b.example");
+      return Task.CompletedTask;
+    }
+
+    public static Task EmailMessage_Should_RejectAMalformedAddress()
+    {
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b@example.com", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("@b.example", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("<a@b.example>", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("Ada <a@b.example>", "Subject", "Body"));
+      return Task.CompletedTask;
+    }
+
+    public static Task EmailMessage_Should_RejectNonAsciiWhitespace()
+    {
+      Should.Throw<ArgumentException>(() => new EmailMessage("a\u00A0@b.example", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b\u00A0.example", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\u2003com", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\u202F", "Subject", "Body"));
       return Task.CompletedTask;
     }
 

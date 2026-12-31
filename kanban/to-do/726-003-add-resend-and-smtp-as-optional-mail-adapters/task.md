@@ -4,7 +4,7 @@ Lands-with: 726
 
 ## Description
 
-Add `TimeWarp.Mail.Resend` and `TimeWarp.Mail.Smtp` as packable libraries the template host does not reference. Resend is the reference HTTP adapter. SMTP is the MIME proof and is not an unrestricted sender. The binding resolution is Decision 1 and Decision 5 in `kanban/to-do/726-rfc-production-email/rfc/rfc.md`.
+Add `TimeWarp.Mail.Resend` and `TimeWarp.Mail.Smtp` as packable libraries the template host does not reference. Resend is the reference HTTP adapter. SMTP is the MIME proof and is not an unrestricted sender. The binding resolution is Decision 1 and Decision 5 of task 726. Locate `rfc/rfc.md` with `find kanban -type f -path '*/726-rfc-production-email/rfc/rfc.md'` (exactly one match).
 
 Postmark, Amazon SES, Mailgun, Azure Communication Services, and Microsoft 365 Graph `sendMail` are not this task. Graph, if a later task adds it, is the only package that may reference Graph or Entra.
 
