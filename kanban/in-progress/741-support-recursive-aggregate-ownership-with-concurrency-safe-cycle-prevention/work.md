@@ -1,0 +1,33 @@
+## Session
+
+- Implementation: Codex, 2026-12-31, uncapped
+
+## Goal (implementer restatement)
+
+Resolve the recursive ownership deferral in RFC 724 (PR #935, rfc/rfc.md:445,456). Model a folder aggregate that may contain folders. A recursive type is legal when its instances form rooted, acyclic paths. Task 735 (#937) added owned entity identity, owner guards and aggregate version tracking. Preserve those guarantees.
+- Add a strict model fixture with an application-root container, top-level folders and nested folders. Generate domain operations, EF mappings and ownership metadata for an explicit rooted recursive shape. Enforce exactly one effective owner, either the container or a parent folder. Reject ambiguous or rootless declarations. Keep ordinary self-references separate.
+- Permit atomic organizational moves between valid parents and to or from the top level. Never persist a missing or double owner. Hollow diamond Restrict blocks deletion while children remain. Require explicit deletion or reassignment first. Preserve filled diamond cascade, deletion through the whole and prohibition on reparenting. Reject invalid composition shapes.
+- Protect inserts and moves at the PostgreSQL boundary including direct SQL. Collect affected ancestry, lock in stable ID order, re-read under lock and retry changed paths within the transaction or demonstrate equivalent serialization. Bound retries and fail atomically. Reject self-parenting, missing parents, descendant moves and longer cycles.
+- With separate PostgreSQL connections and synchronized transactions race A under B against B under A and a move against deletion or an ancestor move. Assert conflicting commits cannot both succeed, no hangs, and rollback preserves owners, versions and rooted ancestry. Include valid independent moves, deep paths, tracked EF and direct SQL checks from a fresh context.
+- Cover generator diagnostics, nonrecursive models, legacy behavior, self-associations and task 735 composition guards and concurrency. Document schema constraints, guard installation before writes, existing-data validation and rollback. Record targeted tests, clean dev build, template smoke and skill lint.
+729 considers bounded tenant structures independently. No dependency on cross-model resolution. Exclude migration automation and package releases.
+
+## Results
+
+Strict models can pair optional aggregation links to an application container and a parent of the same type. The generator emits ownership metadata, an atomic MoveTo operation, two Restrict foreign keys and an exclusive owner check. PostgreSQL guards serialize hierarchy writes on a single row per recursive table and validate the resulting ancestry, including direct SQL and multi-row inserts. The teaching fixture and migration guidance cover installation before writes, validation of existing data and rollback.
+
+### How to validate
+
+Smoke the generated folder fixture with the targeted tests below. Expect a blocked competing writer before commit, rejection of the inverse move and parent deletion, both independent moves committed, and fresh reads with rooted paths and unchanged losing versions. The mutex serializes independent writers too. Contention exceeding five seconds aborts the statement without retries.
+
+- `./bin/dev check-version` passed, beta.54 ahead of beta.53.
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting analyzer findings.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-ownership-tests.cs` passed 23 tests after isolating the invalid composition example in the existing composition fixture.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/recursive-ownership-tests.cs` passed 5 PostgreSQL tests, including a 48-level path and synchronized competing connections.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ownership-delete-behavior-tests.cs` passed 13 tests.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/entity-composition-tests.cs` passed 4 tests.
+- `./bin/dev template-smoke` passed including SmokeDefault and SmokeNoPostgres.
+- `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed 17 skills and both eval files. The active Node shim lacked vally.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
+
+The four csproj test files ran together via the files parameter, followed by a generator-only rerun. They have no standalone JARIBU_MULTI guard. The model, typed IDs, partials, global imports and generator fixture are supporting sources compiled by these projects.

@@ -52,7 +52,7 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal static class EntityTypeConfigurationEmitter
+internal static partial class EntityTypeConfigurationEmitter
 {
   private const string EntityFrameworkCore = "global::Microsoft.EntityFrameworkCore";
 
@@ -74,7 +74,8 @@ internal static class EntityTypeConfigurationEmitter
       );
     }
 
-    if (!domainModel.Strict || domainModel.OwnedCollectionsEquatableArray.Count == 0)
+    if (!domainModel.Strict || (domainModel.OwnedCollectionsEquatableArray.Count == 0 &&
+        !domainModel.RelationshipsEquatableArray.Any(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent)))
     {
       return;
     }
@@ -131,6 +132,12 @@ internal static class EntityTypeConfigurationEmitter
         .Append(" FOR EACH ROW EXECUTE FUNCTION ").Append(function).Append("();");
     }
 
+    foreach (DomainRelationship parentDomainRelationship in domainModel.RelationshipsEquatableArray.Where(static edgeDomainRelationship => edgeDomainRelationship.IsRecursiveParent))
+    {
+      DomainClass folderDomainClass = domainModel.ClassesEquatableArray.Single(candidateDomainClass => candidateDomainClass.Name == parentDomainRelationship.Part);
+      guardSqlStringBuilder.Append(' ').Append(TreeGuardSql(folderDomainClass));
+    }
+
     return guardSqlStringBuilder.ToString();
   }
 
@@ -180,9 +187,18 @@ internal static class EntityTypeConfigurationEmitter
     stringBuilder.Append("\n  public void Configure(").Append(EntityFrameworkCore).Append(".Metadata.Builders.EntityTypeBuilder<")
       .Append(entityType).Append("> builder)\n  {\n");
     stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments);
+    DomainRelationship? containerDomainRelationship = domainModel.RelationshipsEquatableArray.FirstOrDefault(edgeDomainRelationship =>
+      edgeDomainRelationship.Part == domainClass.Name && edgeDomainRelationship.IsOwnerAlternative && !edgeDomainRelationship.IsRecursiveParent);
     if (domainClass.DomainCheckConstraint is DomainCheckConstraint domainCheckConstraint)
     {
       stringBuilder.Append(", table => table.HasCheckConstraint(").Append(Literal(domainCheckConstraint.Name)).Append(", ").Append(Literal(domainCheckConstraint.Sql)).Append(')');
+    }
+
+    if (containerDomainRelationship is not null)
+    {
+      string check = "(" + Quote(containerDomainRelationship.ForeignKeyName) + " IS NULL) <> (" + Quote("ParentId") + " IS NULL)";
+      stringBuilder.Append(domainClass.DomainCheckConstraint is null ? ", table => table.HasCheckConstraint(" : ");\n    builder.ToTable(TableName" + tableArguments + ", table => table.HasCheckConstraint(").Append(Literal("CK_" + domainClass.Name + "_owner"))
+        .Append(", ").Append(Literal(check)).Append(')');
     }
 
     stringBuilder.Append(");\n");

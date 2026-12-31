@@ -161,7 +161,12 @@ internal sealed record DomainRelationship
   DomainPolicyOrigin DomainPolicyOrigin,
   bool PartIsValueObject,
   bool OneToOne
-);
+)
+{
+  public bool IsOwnerAlternative => DomainRelationshipKind == DomainRelationshipKind.Aggregation && !ForeignKeyRequired;
+
+  public bool IsRecursiveParent => IsOwnerAlternative && Whole == Part;
+}
 
 internal sealed record DomainClass
 (

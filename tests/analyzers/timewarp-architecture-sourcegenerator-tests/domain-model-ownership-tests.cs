@@ -135,7 +135,21 @@ internal class DomainModelOwnership_Given_StrictModel
     Refuse(RootlessModel, "has no owner and is not «ApplicationRoot»");
 
   public static Task SameTypeOwnership_Should_ReportTwe022() =>
-    Refuse(SameTypeModel, "same-type ownership, which is not generated in this cut");
+    Refuse(SameTypeModel, "same-type ownership requires");
+
+  public static async Task RecursiveOwnership_Should_RequireAnExclusiveRootedPair()
+  {
+    string model = ReadModel("folders/folders-model.cs");
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation compilation) = Run(model);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(compilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generated = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    generated["TimeWarp.Architecture.DomainModel.Folders.Domain.FoldersOwnership.g.cs"].ShouldContain("Container or Folder");
+    generated["TimeWarp.Architecture.DomainModel.Folders.Infrastructure.FoldersOwnershipGuards.g.cs"].ShouldContain("WITH RECURSIVE");
+    await Refuse(model.Replace(".Apply(new DomainProfile.ApplicationRoot())", "", StringComparison.Ordinal), "optional application root");
+    await Refuse(model.Replace("\"Container\", \"0..1\"", "\"Container\", \"1\"", StringComparison.Ordinal), "optional application root");
+    await Refuse(EntityCompositionModel.Replace("\"Tenant\", \"Lines\"", "\"Line\", \"Lines\"", StringComparison.Ordinal), "same-type ownership");
+  }
 
   public static Task Cycle_Should_ReportTwe022() =>
     Refuse(CycleModel, "does not reach an application root");

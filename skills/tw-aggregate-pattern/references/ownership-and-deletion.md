@@ -23,7 +23,40 @@ why: task 724.
 `ClientNoAction` is not a profile tag. `NoAction` and `Restrict` null a tracked optional foreign key; `ClientNoAction` does not. `ON DELETE NO ACTION` is not what EF scaffolds: `NoAction` and `ClientNoAction` omit the clause (PostgreSQL `confdeltype` `a`). `Restrict` emits `ON DELETE RESTRICT` (`r`). The outcomes match while the constraint is not deferrable. They stop matching if someone later marks `NO ACTION` deferrable. Aggregation stays `Restrict` for that reason. A loaded required delete throws `InvalidOperationException` inside `Remove` when the dependent is tracked, before `SaveChanges`. `ExecuteDelete` and direct SQL throw `PostgresException` (`SqlState` 23503). Npgsql does not wrap that constraint failure in `DbUpdateException`. An optional tracked `ClientNoAction` delete throws `DbUpdateException` and leaves the foreign key.
 why: task 724, the PostgreSQL run showed `ExecuteDelete` raises `PostgresException` 23503.
 
-Same-type ownership is TWE022. A tree needs a lock that collects ids, takes `SELECT … FOR UPDATE` in id order, re-reads, and retries inside the save transaction. A non-recursive move is one required foreign key and cannot cycle. Revisit trees when a product model needs them and that protocol is specified.
+### Recursive organizational ownership
+
+See `folders/folders-model.cs` in the ownership teaching fixture. Pair two non-navigable
+aggregations with part-to-whole multiplicity `0..1`. One whole is the application root
+container and the other is the part's own aggregate type. The generated `MoveTo(containerId,
+parentId)` accepts exactly one nonempty id. The constructor runs the same check. A plain
+self-association remains a reference. Same-type composition is invalid.
+
+The table has two nullable foreign keys with `ON DELETE RESTRICT`. The owner check requires
+exactly one non-null column. Move both columns in one statement. Delete or move children
+before deleting their parent. EF can attempt to null tracked optional links during removal.
+The check rejects that orphaning update. Reload after a failed save.
+
+Install `FoldersOwnershipGuards.Sql` in the migration after creating the tables and before
+writes, or call `FoldersOwnershipGuards.Apply(context.Database)` after `EnsureCreated`.
+Grant writers SELECT and UPDATE on `Folder_ownership_mutex`. Each insert, update or delete
+updates that table's single row before taking folder row locks, serializing even independent
+writers until transaction end. Keep transactions short. A five-second lock timeout aborts
+contention. At Read Committed the volatile after-row trigger reads the resulting path after
+any wait. At Repeatable Read and Serializable a stale mutex update aborts the transaction.
+The recursive UNION stops on repeated rows and requires a top-level ancestor. Roll back
+on failure. There are no internal retries.
+
+For existing data, stop writers and lock both tables ACCESS EXCLUSIVE in one transaction.
+Save the old owner mapping. Backfill from authoritative data, validate both foreign keys
+and the exclusive check, then install the guards. Run
+`UPDATE "Folder" SET "ParentId" = "ParentId"` under the lock to validate every path.
+Abort on any failure. Verify row counts and trigger installation before committing.
+For rollback, stop writers and lock again. Reconcile nested rows with the old owner
+mapping and abort if the old schema cannot represent them. Drop triggers
+`validate_path` and `serialize_ownership` before their functions `Folder_validate_path()`
+and `Folder_serialize_ownership()`. Remove the mutex table and new constraints, restore
+the previous validated keys and guards, then resume writes.
+why: task 741.
 
 «ApplicationRoot» is not a row and not `SiteSettings`. It cannot also have an owner. A swapped aggregation of two aggregates is not a separate diagnostic: end 1 is the owner either way.
 
