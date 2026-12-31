@@ -12,6 +12,7 @@
 
 ## Session
 
+- Review round 2 (2026-12-31), Codex general reviewer, effort 2, uncapped harness. A read-only helper checked the RFC and child task changes.
 - RFC oracle: Grok 4.7 (2026-12-31)
 - Review round 1 (2026-12-31), Codex general reviewer, effort 2, uncapped harness. A read-only helper traced the feedback callers.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-31T06:28:53Z
@@ -61,6 +62,8 @@ This walk, on the commit tree: `./bin/dev build` passed with 0 warnings and 0 er
 
 ### Review disposition
 
+Round 2 closed the review at `cd06bf62ba77bd5aebcfb24e6797a87f90da854c`. Disposition is **clean** after two rounds with the general reviewer at effort 2. All three bugs (M1–M3) and both suggestions (M4–M5) are fixed. No nits, open findings or exceptions remain. The fix diff and recorded validation cover both guards and both smoke configurations. The RFC lookup returned one file. Live transport integration stays with 726-002. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 Round 1 reviewed `c7533136b930737953b96fe1e2f448b9abf7755c` and requested a fix pass. This pass addresses M1 (bare addr-spec, including `a@b@example.com` and non-ASCII whitespace), M2 (refusal before transport, both missing prerequisites tested), M3 (template smoke recorded), M4 (task-id lookup, one RFC), and M5 (stamp replaces every `$(TimeWarpPlatformVersion)` pin; the fragment list is the smoke check). See `review/round-1/merged.md`.
 
 ## Checklist additions
@@ -83,3 +86,4 @@ None.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Fix pass: M1–M5 addressed on this id
+- Round 2: Done
