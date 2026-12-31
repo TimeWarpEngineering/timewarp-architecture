@@ -75,12 +75,14 @@ Smoke both generator and PostgreSQL test pairs together. Expect invalid referenc
 
 ### Review disposition
 
-- Two rounds, effort 2, roster `general` (reviewer-claude). Outcome: `accepted-exceptions`, 0 open.
+- Three rounds, effort 2, roster `general` (reviewer-claude). Outcome: `accepted-exceptions`, 0 open.
+- Round 3 reviewed the merge of origin/master (13db5ffaf). No new findings.
 - Counts: 3 suggestions fixed (M1, M2, M3) and 1 nit wontfix (M4).
 - M4 wontfix: `skills/tw-aggregate-pattern/SKILL.md:352` still says a typed id with no line is not a foreign key, without the «Reference» exception. The matrix it links to and line 155 of the same file state the exception. Decided by the round 2 reviewer.
-- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/round-3/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done
