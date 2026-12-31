@@ -42,6 +42,8 @@ The four csproj test files ran together via the files parameter, followed by a g
 - Round 1, effort 2, axis general, reviewer claude-opus-5-6, commit 0680dcdec. Two findings open, no disposition yet: M1 suggestion, M2 nit.
 - M1: a tracked save that swaps a parent and its child can be rejected, depending on statement order. M2: the skill and Design regions still state the pre-741 rules.
 - The implementer goal matches the task. No misread recorded.
+- Round 2, effort 2, axis general, reviewer claude-opus-5-6, commit 3c7e3fb90. M1 suggestion fixed, M2 nit fixed, no new findings.
+- Disposition: clean after 2 rounds. Final counts: 0 open, 2 fixed, 0 wontfix. Rounds are under `review/round-1/` and `review/round-2/`.
 
 ### Fix pass 2
 
@@ -51,3 +53,4 @@ The four csproj test files ran together via the files parameter, followed by a g
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
