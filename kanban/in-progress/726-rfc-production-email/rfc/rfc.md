@@ -2,7 +2,7 @@
 
 **Status:** decisions resolved 2026-12-31 and folded into Design regions plus child kitchens on this task. This file stays the debate record. The resolution section below is the outcome; the option text above it is what the reviewers voted on.
 
-**Host:** `kanban/to-do/726-rfc-production-email/`
+**Host:** task 726. Locate this file with `find kanban -type f -path '*/726-rfc-production-email/rfc/rfc.md'` (exactly one match). The column is not part of the reference.
 **Date:** 2026-12-31
 **Routine:** `tw-rfc-ballot`
 
@@ -266,7 +266,7 @@ Immutable message, required category, text plus optional HTML, attachments, firs
 
 Refinements, all binding on the child that changes the type:
 
-- `To` is one addr-spec. Fold-in on this task rejects a comma, a semicolon, or whitespace in `To`, in `email-message-application.cs`, with `EmailMessage_Should_RejectASecondRecipient`.
+- `To` is one bare addr-spec. Fold-in on this task, in `email-message-application.cs`, requires exactly one `@` and a dot-atom on each side. Comma, semicolon, angle brackets, a second `@` (`a@b@example.com`), and every Unicode whitespace character are rejected, including a non-breaking space. The address is stored unchanged. `EmailMessage_Should_RejectASecondRecipient`, `EmailMessage_Should_RejectAMalformedAddress`, and `EmailMessage_Should_RejectNonAsciiWhitespace` cover that.
 - `List-Unsubscribe` and `List-Unsubscribe-Post` are not custom headers. Only the category policy sets them, and only on `Announcement` and `Lifecycle`.
 - `EmailSendResult` carries the `MessageId` used on the wire.
 - `Accepted` includes the development sender's log-only completion when `PickupDirectory` is empty. Checked: that sender returns after the log. Feedback today treats that completion as sent.
@@ -278,9 +278,9 @@ The adversarial third option wins for `Development` and the unconfigured sender.
 
 A sender that can leave the process is fenced unless `Mail:Delivery` is `Unrestricted`. Missing, empty, `Development`, and `Staging` are fenced. The host does not infer this from `ASPNETCORE_ENVIRONMENT`. Checked: `program.cs` does not.
 
-Allowlisted recipients go to that sender. Everyone else is written to `Mail:FenceDirectory` with the original `To`, and the result is `Fenced`, not a throw. `FenceDirectory` is its own setting, not `PickupDirectory`, so the inspection copy is not a directory an MTA scans. Startup fails if a live sender is fenced and `FenceDirectory` is empty. Domain matching is a parsed DNS label, case-insensitive, never a substring. One addr-spec is what the fence compares.
+Allowlisted recipients go to that sender. Everyone else is written to `Mail:FenceDirectory` with the original `To`, and the result is `Fenced`, not a throw. `FenceDirectory` is its own setting, not `PickupDirectory`, so the inspection copy is not a directory an MTA scans. Startup fails if a live sender is fenced and `FenceDirectory` is empty. Domain matching is a parsed DNS label, case-insensitive, never a substring. One addr-spec is what the fence compares. An allowlist match is not an unsubscribe waiver. `Announcement` and `Lifecycle` still refuse before transport when Decision 4 has no unsubscribe path, including on a memory-backed host.
 
-Throwing stays rejected. Checked: `TrySendCopyAsync` and `FeedbackFilerMail.TrySendAsync` catch every exception except `OperationCanceledException` and return false, which is also what `UnconfiguredEmailSender` produces. A fence must not look like a missing provider. The call-site rule in Decision 2 is what keeps `Fenced` from being reported as sent.
+A fence still does not throw. Checked: `TrySendCopyAsync` and `FeedbackFilerMail.TrySendAsync` catch every exception except `OperationCanceledException` and return false, which is also what `UnconfiguredEmailSender` produces. A fence must not look like a missing provider. The call-site rule in Decision 2 is what keeps `Fenced` from being reported as sent. The unsubscribe refusal in Decision 4 is separate: it throws before transport, and that same catch reports the mail as not sent.
 
 An allowlisted live send of feedback still obeys the verified-address or rate-limit gate. The fence does not waive it. A sink of a non-allowlisted recipient does not trip it, because nothing left the process.
 
@@ -292,9 +292,11 @@ Hard bounce and complaint suppress every category. Opt-out suppresses `Announcem
 
 `Delivery=Unrestricted` throws at startup unless the durable store is the one registered. `SmokeNoPostgres` does not set `Unrestricted`.
 
-RFC 8058 one-click is an anonymous POST. The URI is HTTPS, written in angle brackets. The endpoint does not redirect. The body is `List-Unsubscribe=One-Click` as `application/x-www-form-urlencoded`. Success is `200` or `202` with an empty body. GET does not opt out. A repeat POST still succeeds. `PublicBaseUrl` must be HTTPS before the headers are added. Announcement and Lifecycle also carry a visible unsubscribe in the body. Transactional carries neither header.
+RFC 8058 one-click is an anonymous POST. The URI is HTTPS, written in angle brackets. The endpoint does not redirect. The body is `List-Unsubscribe=One-Click` as `application/x-www-form-urlencoded`. Success is `200` or `202` with an empty body. GET does not opt out. A repeat POST still succeeds. Announcement and Lifecycle also carry a visible unsubscribe in the body when the headers are sent. Transactional carries neither header.
 
-The data-protection ring is durable only when postgres persists it. Those headers are not emitted when the ring will not survive a restart, because the token would not verify in the next process.
+`Announcement` and `Lifecycle` do not reach transport unless one unsubscribe path is available. The application endpoint is available only when `PublicBaseUrl` is HTTPS and the data-protection ring is the durable postgres ring. The other path is verified provider-managed unsubscribe handling: the adapter has confirmed that the provider accepts the one-click POST for that message. When neither path is available, `NonTransactionalSendGuard.RequireUnsubscribePath` throws before transport. Omitting `List-Unsubscribe` and `List-Unsubscribe-Post` and sending anyway is a failure. Decision 3's allowlist does not waive this, including on a memory-backed host. The category values are `MailCategory`. Transactional always passes the guard.
+
+The data-protection ring is durable only when postgres persists it. A token minted on the memory ring would not verify in the next process, so that ring is not a working application endpoint. `non-transactional-send-guard-tests.cs` covers both missing prerequisites with no verified provider path: the durable ring is absent, and `PublicBaseUrl` is not HTTPS. Each refuses `Announcement` and `Lifecycle` and still allows `Transactional`.
 
 When a provider manages List-Unsubscribe itself (Postmark's default broadcast handling; article 1299 says those headers cannot be edited), the mailbox POSTs to the provider. Our store learns from that provider's subscription webhook. Our token URL is the POST target only when we supply the headers (Postmark `Custom` after the account is approved, or Resend's caller-supplied `headers`). Checked: Postmark message streams require unsubscribe handling on broadcast and default transactional streams to none.
 
@@ -317,11 +319,11 @@ Corrections, checked, and binding on the extraction child:
 - `web-server.csproj` does not reference `timewarp-identity`. Mail's dual `ProjectReference` / `PackageReference` goes on `web-application` (the message and the feedback callers) and on `web-server` (`MailModule`). `UseMailPackages` follows `UseIdentityPackages` in root `Directory.Build.props`: true only when the csproj is absent.
 - `.template.config/template.json` excludes `source/libraries/timewarp-identity/**`, `timewarp-402/**`, and `timewarp-modules/**` under condition `(true)` (lines 63–65). The new library is excluded in that same modifier. That is not a new template symbol. Bool parameters stay `api`, `grpc`, `web`, `yarp`, `postgres`.
 - The namespace is `TimeWarp.Mail`. `sourceName` is `TimeWarp.Architecture`, so a template-source namespace `TimeWarp.Architecture.Mail` would be rewritten in generated apps and would not match a packed assembly.
-- `PlatformPinIncludeFragments` and `PlatformPinCount` (11, asserted by `platform-pin-rules-tests`) gain `TimeWarp.Mail` in the same change. `TimeWarpStampPlatformPins` only rewrites pins on that list.
+- Add `PackageVersion Include="TimeWarp.Mail" Version="$(TimeWarpPlatformVersion)"` beside the other platform pins in root `Directory.Packages.props`. `TimeWarpStampPlatformPins` in `timewarp-architecture-template.csproj` replaces every `Version="$(TimeWarpPlatformVersion)"` in that props text. It does not consult `PlatformPinIncludeFragments`. That list and `PlatformPinCount` (11 today, asserted by `platform-pin-rules-tests`) are what smoke validation matches, so both gain `TimeWarp.Mail` in the same change. `platform-pin-rules-tests` stays the regression check.
 - `MailModule` is public. The moved files are removed from the web glob so they are not compiled twice. The project is in `timewarp-architecture.slnx`.
 - `HttpAppBaseUrlAccessor` stays in the host. The library is UI-free and EF-free. `/Admin/Mail` is a host contract and a page, not a type in the library. `web-spa` does not reference the library.
 - The library does not take `Microsoft.AspNetCore.App`. Logging and options are extension packages. HTTP stays in the adapter packages.
 
 ## Fold-in
 
-On this task: Design regions on the current mail types, the one-addr-spec guard, and three child kitchens (`Lands-with: 726`). The children implement the library, the fence and suppression pipeline, and the two adapters. Postmark, SES, Mailgun, ACS, Graph, and the outbox wait. See `work.md`.
+On this task: Design regions on the current mail types, the bare addr-spec guard, `MailCategory`, `NonTransactionalSendGuard`, and three child kitchens (`Lands-with: 726`). The children implement the library, the fence and suppression pipeline (calling the guard before transport), and the two adapters. Postmark, SES, Mailgun, ACS, Graph, and the outbox wait. See `work.md`.
