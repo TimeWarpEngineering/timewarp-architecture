@@ -12,6 +12,7 @@ internal static class PrincipalsModel
       .ApplyProfile<DomainModel.DomainProfile>()
       .Class("Principal", static principalClassBuilder => principalClassBuilder
         .Apply(new DomainModel.DomainProfile.Entity(UseHolderNamespace: true, StoreOwnedVersion: true))
+        .Apply(new DomainModel.DomainProfile.ExportKey())
         .Attribute("Id", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("PrincipalKind", "PrincipalKind", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
         .Attribute("TrustTier", "TrustTier")

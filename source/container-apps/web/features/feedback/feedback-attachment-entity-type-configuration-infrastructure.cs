@@ -37,10 +37,7 @@ public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfi
         value => value.HasValue ? FeedbackItemId.From(value.Value) : null);
     builder.HasIndex(feedbackAttachment => feedbackAttachment.FeedbackItemId);
 
-    builder.HasOne<FeedbackItem>()
-      .WithMany()
-      .HasForeignKey(feedbackAttachment => feedbackAttachment.FeedbackItemId)
-      .OnDelete(DeleteBehavior.Cascade);
+    FeedbackAttachmentReferences.Configure(builder);
 
     builder.Property(feedbackAttachment => feedbackAttachment.FileName)
       .HasMaxLength(FeedbackAttachment.FileNameMaxLength)

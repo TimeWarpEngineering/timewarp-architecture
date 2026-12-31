@@ -1,14 +1,13 @@
 #region Purpose
-// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot», composed «Entity» or «Row» in one DomainModel.
+// Renders EF Core configurations for roots, composed entities and rows, and <Entity>References
+// helpers for separately mapped entities with a cross-model cascade.
 #endregion
 
 #region Design
-// Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
 // One public sealed <Class>EntityTypeConfiguration per «AggregateRoot», composed «Entity» or «Row», in the root's
 // Infrastructure namespace or the row's namespace. It is partial when a jsonb list or an index FilterMember needs
 // static members supplied by the infrastructure project.
-// PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
-// registers it by hand. A composed entity has its own table and key. The root maps its collection FK.
+// ApplyConfigurationsFromAssembly discovers each mapping. The root maps the FK to each composed entity.
 // Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
 // Table, else the class name), SchemaName (when Schema is set unless shared) and <Role>TableName per owned
 // collection («Owned» Table, else the part class name). The owner key column is <Owner>Id, the
@@ -47,8 +46,8 @@
 // Lambda parameters are the camelCase class name for the root, <role>Builder for an owned builder,
 // and `entry` for an owned property, so no name can clash with a member.
 //
-// Emit:
-// Adds one source per «AggregateRoot», composed «Entity» or «Row» of the model.
+// For a non-composed entity with CascadeWhileLinked, emits <Entity>References.Configure
+// for its handwritten configuration to call. Logical references add no FK.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -64,6 +63,28 @@ internal static partial class EntityTypeConfigurationEmitter
       if (domainClass.DomainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row)
           && !(domainModel.Strict && domainClass.DomainClassKind == DomainClassKind.Entity))
       {
+        if (domainClass.ReferencesEquatableArray.Any(static domainReference => domainReference.CascadeTarget is not null))
+        {
+          string name = domainClass.Name + "References";
+          StringBuilder stringBuilder = new(DomainModelEmitter.Header(domainModel, name));
+          stringBuilder.Append("namespace ").Append(domainModel.ConfigurationNamespace(domainClass)).Append(";\n\n")
+            .Append("using Microsoft.EntityFrameworkCore;\n\ninternal static class ").Append(name).Append("\n{\n")
+            .Append("  internal static void Configure(global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::")
+            .Append(domainModel.DomainNamespace).Append('.').Append(domainClass.Name).Append("> builder)\n  {\n");
+          foreach (DomainReference domainReference in domainClass.ReferencesEquatableArray)
+          {
+            if (domainReference.CascadeTarget is string target)
+            {
+              stringBuilder.Append("    builder.HasOne<global::").Append(target).Append(">().WithMany()\n")
+                .Append("      .HasForeignKey(entity => entity.").Append(domainReference.Property).Append(")\n")
+                .Append("      .IsRequired(false).OnDelete(DeleteBehavior.Cascade);\n");
+            }
+          }
+
+          stringBuilder.Append("  }\n}\n");
+          sourceProductionContext.AddSource(domainModel.ConfigurationNamespace(domainClass) + "." + name + ".g.cs", SourceText.From(stringBuilder.ToString(), Encoding.UTF8));
+        }
+
         continue;
       }
 

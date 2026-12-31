@@ -18,7 +18,7 @@ why: task 724.
 | ◆ composition of an «Entity» | Aggregate root at end 1, part-to-whole exactly `1` | `Cascade` | Separate entity configuration, typed primary key, required owner FK, `HasMany` and owner trigger |
 | ◇ aggregation | End 1, both ends non-navigable, part and whole are aggregate roots, part-to-whole `1` or two exclusive `0..1` links for recursive ownership | `Restrict` | Required `{Owner}Id` or a nullable container and parent pair with exactly one set. `OnDelete(Restrict)`. No collection on the whole |
 | Plain association | None. The foreign key sits on the single-valued end; when both ends are single-valued it sits on end 1 and the emitter writes `WithOne`, so that foreign key is unique. Both ends non-navigable | Matrix name `NoAction`. Required emits `NoAction`. Optional emits `ClientNoAction` | `{Principal}Id` on the dependent aggregate or composed entity. Explicit `Restrict` only when the foreign key is required |
-| Typed id, no line | None | None | No foreign key |
+| Typed id without a line or «Reference» (see [Cross-model references](#cross-model-references)) | None | None | No foreign key |
 
 `ClientNoAction` is not a profile tag. `NoAction` and `Restrict` null a tracked optional foreign key; `ClientNoAction` does not. `ON DELETE NO ACTION` is not what EF scaffolds: `NoAction` and `ClientNoAction` omit the clause (PostgreSQL `confdeltype` `a`). `Restrict` emits `ON DELETE RESTRICT` (`r`). The outcomes match while the constraint is not deferrable. They stop matching if someone later marks `NO ACTION` deferrable. Aggregation stays `Restrict` for that reason. A loaded required delete throws `InvalidOperationException` inside `Remove` when the dependent is tracked, before `SaveChanges`. `ExecuteDelete` and direct SQL throw `PostgresException` (`SqlState` 23503). Npgsql does not wrap that constraint failure in `DbUpdateException`. An optional tracked `ClientNoAction` delete throws `DbUpdateException` and leaves the foreign key.
 why: task 724, the PostgreSQL run showed `ExecuteDelete` raises `PostgresException` 23503.
@@ -116,3 +116,45 @@ why: task 735.
 
 Financial's books model is not edited. Its compositions are lifetime ownership of values. Its associations are not owners. `JournalEntry.Reverses` is a plain self-association, not a cycle. `JournalLine` is not an entity line. Account's path is composition through the chart, not an aggregation. If that model opted in with only `LegalEntity` marked «ApplicationRoot», the unowned classes would be `FiscalPeriod`, `FxRate`, `SourceDocument`, `JournalEntry`, `ReaEvent`, `PostingRule` and `BankAccount`. The `SourceDocument` OR attachment is outside the matrix.
 why: task 724.
+
+### Cross-model references
+
+Ramani resolves classifiers inside one definition. Keep CM009 enabled. For a different
+model, put «Reference» on the stored typed property at the dependent end. Architecture
+resolves these ends after collecting the models. For example, the attachment's optional
+`FeedbackItemId` carries `Reference("feedback-items", "FeedbackItem", "FeedbackItem", "Id", ReferencePolicy.CascadeWhileLinked)`.
+The arguments name the target model, target class, local role, target key and policy.
+The property must be `<Role>Id` with the same bound type as the target's «Id». The tag
+reuses that property. It neither introduces a navigation nor changes strict ownership.
+
+- `Logical` preserves a required id without adding a database constraint. A library puts
+  «ExportKey» on its entity to publish the model, class and key in assembly metadata
+  alongside the typed id. Both feedback owner roles refer to `principals.Principal.Id`.
+  Deleting a principal leaves those historical values intact.
+- `CascadeWhileLinked` allows one optional target-named end on a separately mapped
+  non-root entity pointing to an aggregate in another model in the same compilation.
+  Call the generated `<Entity>References.Configure(builder)` in that entity's mapping.
+  Keep the conversion and indexes there. Unlinking saves a null FK. Deleting an item
+  removes only attachments still pointing to it. Deleting an attachment leaves the item.
+  Ordinary association «Delete» rules stay unchanged.
+
+No constraint change is needed. Before considering a physical principal FK, inventory
+each deployment under a consistent snapshot. Count and retain the missing ids per table.
+
+```sql
+WITH owners AS (
+  SELECT 'items' AS source, "OwnerPrincipalId" AS owner FROM feedback.feedback_items
+  UNION ALL
+  SELECT 'attachments', "OwnerPrincipalId" FROM feedback.feedback_attachments
+)
+SELECT source, owner, count(*) AS affected
+FROM owners LEFT JOIN identity.principals p ON p."Id" = owner
+WHERE p."Id" IS NULL
+GROUP BY source, owner;
+```
+
+Keep logical references when historical owners are absent or principal deletion must
+remain possible. Restore missing identities only from authoritative records, preserving
+ids. Never remove feedback to validate a constraint. Rolling back this generator change
+restores the prior handwritten cascade and requires no data rewrite.
+why: task 740.

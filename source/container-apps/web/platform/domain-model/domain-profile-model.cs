@@ -48,6 +48,18 @@
 // AggregateRoot:
 // An «Entity» that is the root of its aggregate: IAggregateRoot and its own EF configuration.
 //
+// ExportKey:
+// Publishes the model, class and typed Id in assembly metadata for logical references from
+// other compilations that bind the same id type.
+//
+// Reference:
+// On an existing <Role>Id property. Model, Class and Key identify the target entity's Id.
+// The property remains outside the ownership graph.
+//
+// ReferencePolicy:
+// Logical keeps a required id without an FK. CascadeWhileLinked maps one optional <Class>Id
+// on a separately mapped non-root to an aggregate root in another model in this compilation.
+//
 // Index:
 // Comma-separated stored property names in key order on an aggregate or row. Use literal SQL
 // in Filter or name a static string member on the configuration partial in FilterMember.
@@ -106,8 +118,9 @@
 // full name in both would conflict. Keep the namespace line as it is: the target replaces that
 // exact text and fails the build when it is missing. The library runs the domain model generator
 // only; its entities' EF mapping stays in the web app.
-// A non-root «Entity» gets a structural partial. Only strict composition also generates its
+// A non-root «Entity» gets a structural partial. Strict composition also generates its full
 // EF configuration. Setting Table or Schema on the composed «Entity» reports TWE022.
+// CascadeWhileLinked generates <Entity>References.Configure for a handwritten mapping.
 #endregion
 
 namespace TimeWarp.Architecture.DomainModel;
@@ -140,6 +153,18 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record ExportKey : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  public enum ReferencePolicy
+  {
+    Logical,
+    CascadeWhileLinked,
+  }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record Reference(string Model, string Class, string Role, string Key, ReferencePolicy ReferencePolicy) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   public enum DeleteBehavior
   {

@@ -24,7 +24,8 @@ internal static class FeedbackItemsModel
         .Apply(new DomainModel.DomainProfile.Index("FeedbackStatus, FiledAt"))
         .Apply(new DomainModel.DomainProfile.Index("LastActivityAt"))
         .Attribute("Id", "FeedbackItemId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
-        .Attribute("OwnerPrincipalId", "PrincipalId")
+        .Attribute("OwnerPrincipalId", "PrincipalId", static ownerAttributeBuilder => ownerAttributeBuilder
+          .Apply(new DomainModel.DomainProfile.Reference("principals", "Principal", "OwnerPrincipal", "Id", DomainModel.DomainProfile.ReferencePolicy.Logical)))
         .Attribute("FeedbackKind", "Domain.FeedbackKind", static columnAttributeBuilder => columnAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 32, EnumAsString: true)))
         .Attribute("Title", "string", static columnAttributeBuilder => columnAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 200)))
         .Attribute("Body", "string", static columnAttributeBuilder => columnAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 8000)))
