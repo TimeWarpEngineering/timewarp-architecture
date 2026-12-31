@@ -68,8 +68,14 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-be
 - Disposition: clean. The restated goal matches the task.
 - The recorded template smoke covers the final pins: the second run (23:35 local, after the pin refresh) succeeded, and its generated apps carry State beta.28, DevTools beta.11 and Mediator beta.14.
 - Not exercised: the Debug-only WASM export assertion. Reading the packages shows the `interactive` tag maps to `RenderKind.Interactive`.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 1, roster `general`, reviewed the CI fix delta at ee135a4e1. Findings: 0 bug, 0 suggestion, 0 nit.
+- Final disposition after 2 rounds: clean, 0 open, 0 wontfix.
+- Round 1 missed that State beta.28 needs `RouteStackLocationReconciler` registered to build RouteState. CI run 53001548330 caught it, and the fix covers the app as well as the tests.
+- The clipboard expectations changed because State.Plus beta.28 changed `AssemblyInfo`: ShortHash is now the first seven characters (it was the last six) and CommitDate parses as UTC.
+- Not recorded after the CI fix: a full SPA integration run and template smoke. The new CI run has to cover both.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Review
 
 - Round 1: Done
+- Round 2: Done
