@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// EF indents every line in idempotent scripts. Keep function bodies on one line for exact catalog checks.
 // A statement trigger updates a common row before any folder row lock. A waiting writer
 // sees committed ancestry in the volatile AFTER trigger at Read Committed. A stale snapshot
 // at stronger isolation fails the mutex update. UNION terminates even on cyclic batch inserts.
@@ -46,6 +47,6 @@ internal static partial class EntityTypeConfigurationEmitter
       DROP TRIGGER IF EXISTS validate_path ON {{table}};
       CREATE TRIGGER validate_path AFTER INSERT OR UPDATE ON {{table}}
         FOR EACH ROW EXECUTE FUNCTION {{validate}}();
-      """;
+      """.Replace("\r", "", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
   }
 }

@@ -64,7 +64,7 @@ public sealed class OwnershipMigrations(IMigrationsModelDiffer migrationsModelDi
     {
       ITable table = Find(source!, policy);
       LockDependencies(table, locks);
-      before.Add(Sql(policy.Drop()));
+      if (policy.Install.Length != 0) before.Add(Sql(policy.Drop()));
       if (operations.OfType<DropTableOperation>().Any(dropTableOperation => Matches(dropTableOperation.Schema, dropTableOperation.Name, policy)))
       {
         before.Add(Sql(RequireEmpty(policy, "table removal would lose rows")));
@@ -237,7 +237,6 @@ public sealed class OwnershipMigrations(IMigrationsModelDiffer migrationsModelDi
 
     internal string Drop()
     {
-      if (Install.Length == 0) return "SELECT 1;";
       if (!Tree) return $"DROP TRIGGER IF EXISTS {Quote(Trigger)} ON {Name}; DROP FUNCTION IF EXISTS {Function("reject_owner_reparent")}();";
       return $"""
         DROP TRIGGER IF EXISTS validate_path ON {Name};
@@ -257,8 +256,15 @@ public sealed class OwnershipMigrations(IMigrationsModelDiffer migrationsModelDi
           (Install.Length == 0 ? "" : Check(Trigger, "reject_owner_reparent", 19, 1));
       }
 
+      string mutex = Function("ownership_mutex");
+      string drift = Literal(Name + " " + mutex + ": guard drift, scaffold with TIMEWARP_REPAIR_OWNERSHIP=1");
       return $$"""
         DO $guard$ BEGIN
+          IF to_regclass({{Literal(mutex)}}) IS NULL THEN
+            RAISE EXCEPTION USING MESSAGE = {{drift}};
+          ELSIF NOT EXISTS (SELECT FROM {{mutex}} WHERE singleton) THEN
+            RAISE EXCEPTION USING MESSAGE = {{drift}};
+          END IF;
           IF EXISTS (
             WITH RECURSIVE rooted AS (
               SELECT "Id" FROM {{Name}} WHERE "ParentId" IS NULL AND {{owner}} IS NOT NULL
