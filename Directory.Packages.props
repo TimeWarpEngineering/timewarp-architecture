@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <TimeWarpDevToolsVersion>1.0.0-beta.9</TimeWarpDevToolsVersion>
+    <TimeWarpDevToolsVersion>1.0.0-beta.11</TimeWarpDevToolsVersion>
   </PropertyGroup>
   <!-- Composed platform package IDs (task 115). Guarded: projects also import via Directory.Build.props. -->
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-platform-packages.props" Condition="'$(_TwPlatformPackagesPropsImported)' != 'true'" />
