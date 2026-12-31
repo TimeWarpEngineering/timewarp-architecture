@@ -11,7 +11,7 @@
 #region Purpose
 // Jaribu runfile for requirement 7: id and permalink, owner read, other-user 404, mail only when
 // opted in with an email on the profile, submit success when there is no email, a receipt even
-// when the mail send throws, and CR/LF rejection in mail headers.
+// when the mail send throws, CR/LF rejection in mail headers, and rejection of a second recipient.
 #endregion
 
 //-:cnd:noEmit
@@ -227,6 +227,15 @@ namespace TimeWarp.Architecture.Features.Feedback
       Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\r\nBcc: x@y.example", "Subject", "Body"));
       Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example", "Subject\nBcc: x@y.example", "Body"));
       Should.NotThrow(() => new EmailMessage("a@b.example", "Subject", "Line one\r\nLine two"));
+      return Task.CompletedTask;
+    }
+
+    public static Task EmailMessage_Should_RejectASecondRecipient()
+    {
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example, c@d.example", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example;c@d.example", "Subject", "Body"));
+      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example c@d.example", "Subject", "Body"));
+      Should.NotThrow(() => new EmailMessage("a+tag@b.example", "Subject", "Body"));
       return Task.CompletedTask;
     }
 

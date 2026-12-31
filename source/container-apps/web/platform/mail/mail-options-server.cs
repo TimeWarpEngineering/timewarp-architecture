@@ -6,7 +6,8 @@
 // Section "Mail". Sender "Development" opts into the development sender; anything else means no
 // provider is configured. PickupDirectory empty or absent means log only. PublicBaseUrl, when set,
 // is the absolute origin used for emailed permalinks (see HttpAppBaseUrlAccessor); it is a Uri
-// (CA1056) and the configuration binder parses it from the string value. No credentials live here.
+// (CA1056) and the configuration binder parses it from the string value. No credentials and no
+// vendor fields live here. An adapter keeps its own section.
 #endregion
 
 namespace TimeWarp.Architecture.Mail;

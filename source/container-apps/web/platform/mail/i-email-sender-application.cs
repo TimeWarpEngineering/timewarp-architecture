@@ -5,8 +5,10 @@
 #region Design
 // No credentials and no provider SDK. DevelopmentEmailSender (Mail:Sender "Development") logs and,
 // when Mail:PickupDirectory is set, writes a file; otherwise UnconfiguredEmailSender throws.
-// Replacing the registration is the seam a real provider would use. A send may throw; callers that
-// have already committed work treat mail as best-effort.
+// A provider package replaces this registration after MailModule. This assembly does not reference
+// a vendor. A send may throw; callers that have already committed work treat that throw as
+// best-effort. Feedback awaits SendAsync and then returns true, so a refusal that does not throw
+// is reported as sent.
 #endregion
 
 namespace TimeWarp.Architecture.Mail;
