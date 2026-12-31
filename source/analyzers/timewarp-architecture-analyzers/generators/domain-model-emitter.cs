@@ -298,7 +298,13 @@ internal static class DomainModelEmitter
       else
       {
         stringBuilder.Append("  public ").Append(navigationType).Append(' ').Append(domainOwnedCollection.Role)
-          .Append(" => ").Append(domainOwnedCollection.Field).Append(";\n");
+          .Append(" => ").Append(domainOwnedCollection.Field);
+        if (domainModel.ClassesEquatableArray.Any(partDomainClass => partDomainClass.Name == domainOwnedCollection.Part && partDomainClass.DomainClassKind == DomainClassKind.Entity))
+        {
+          stringBuilder.Append(".AsReadOnly()");
+        }
+
+        stringBuilder.Append(";\n");
       }
     }
 

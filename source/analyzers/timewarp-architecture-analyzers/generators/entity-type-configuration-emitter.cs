@@ -1,14 +1,14 @@
 #region Purpose
-// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot» or «Row» in one DomainModel.
+// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot», composed «Entity» or «Row» in one DomainModel.
 #endregion
 
 #region Design
 // Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
-// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot» or «Row», in the root's
+// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot», composed «Entity» or «Row», in the root's
 // Infrastructure namespace or the row's namespace. It is partial when a jsonb list or an index FilterMember needs
 // static members supplied by the infrastructure project.
 // PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
-// registers it by hand. A plain «Entity» gets no configuration in the first cut.
+// registers it by hand. A composed entity has its own table and key. The root maps its collection FK.
 // Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
 // Table, else the class name), SchemaName (when Schema is set unless shared) and <Role>TableName per owned
 // collection («Owned» Table, else the part class name). The owner key column is <Owner>Id, the
@@ -28,7 +28,7 @@
 // HasField(<field>).UsePropertyAccessMode(PropertyAccessMode.Field) so EF bypasses the copying getter.
 // HasIndex preserves key order with optional IsUnique and HasFilter (SQL literal or member).
 // EnumAsString adds HasConversion<string>() on root and owned properties. Both mappings call
-// Ignore for derived attributes. OwnsMany maps each collection to its table. WithOwner uses the
+// Ignore for derived attributes. OwnsMany maps each value collection to its table. WithOwner uses the
 // owner id column and its converter. HasKey combines that id with the marked columns or, by
 // default, all required stored attributes. The aggregate supplies the owned key values.
 // ValueGeneratedNever prevents Npgsql from inferring an identity for an integer key member.
@@ -37,7 +37,7 @@
 // that points at the same principal. Every other association calls WithMany.
 // A strict model with an owned collection also emits an OwnershipGuards type. Apply runs a
 // BEFORE UPDATE trigger on each owner column. PostgreSQL would otherwise allow an update of
-// that primary-key column. A non-strict model does not emit the trigger.
+// that owner column. A non-strict model does not emit the trigger.
 // Explicit Property calls also map non-key members even without facets. Navigation uses
 // HasField on the backing list and field access. Last, the Profile exemplar's Version pin
 // (IsConcurrencyToken stays with AggregateVersionConvention).
@@ -47,7 +47,7 @@
 // and `entry` for an owned property, so no name can clash with a member.
 //
 // Emit:
-// Adds one source per «AggregateRoot» or «Row» of the model.
+// Adds one source per «AggregateRoot», composed «Entity» or «Row» of the model.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -60,7 +60,8 @@ internal static class EntityTypeConfigurationEmitter
   {
     foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
     {
-      if (domainClass.DomainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row))
+      if (domainClass.DomainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row)
+          && !(domainModel.Strict && domainClass.DomainClassKind == DomainClassKind.Entity))
       {
         continue;
       }
@@ -231,7 +232,7 @@ internal static class EntityTypeConfigurationEmitter
       }
     }
 
-    if (domainClass.DomainClassKind == DomainClassKind.AggregateRoot)
+    if (domainClass.DomainClassKind is DomainClassKind.AggregateRoot or DomainClassKind.Entity)
     {
       EmitForeignKeys(stringBuilder, domainModel, domainClass, entityType, root);
     }
@@ -239,48 +240,61 @@ internal static class EntityTypeConfigurationEmitter
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
     {
       DomainClass partDomainClass = domainModel.ClassesEquatableArray.First(candidateDomainClass => candidateDomainClass.Name == domainOwnedCollection.Part);
-      string partType = "global::" + domainModel.DomainNamespace + "." + partDomainClass.Name;
-      string owned = DomainModelEmitter.Identifier(domainOwnedCollection.Role + "Builder");
-      stringBuilder.Append("\n    builder.OwnsMany(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role)
-        .Append(", ").Append(owned).Append(" =>\n    {\n");
-      stringBuilder.Append("      ").Append(owned).Append(".ToTable(").Append(domainOwnedCollection.Role).Append("TableName").Append(tableArguments).Append(");\n");
-      stringBuilder.Append("      ").Append(owned).Append(".WithOwner().HasForeignKey(").Append(ownerIdColumn).Append(");\n");
-      stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
-      stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
-      stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
-      bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static domainAttribute => domainAttribute.Key);
-      bool IsOwnedKey(DomainAttribute domainAttribute) =>
-        !domainAttribute.IsDerived && !domainAttribute.IsOptional && (!explicitKey || domainAttribute.Key);
-
-      foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
+      if (partDomainClass.DomainClassKind == DomainClassKind.Entity)
       {
-        if (!IsOwnedKey(partDomainAttribute))
+        stringBuilder.Append("    builder.HasMany(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role).Append(")\n")
+          .Append("      .WithOne()\n")
+          .Append("      .HasForeignKey(part => part.").Append(domainClass.Name).Append("Id)\n")
+          .Append("      .IsRequired()\n")
+          .Append("      .OnDelete(").Append(EntityFrameworkCore).Append(".DeleteBehavior.Cascade)\n")
+          .Append("      .HasAnnotation(\"TimeWarp:Composition\", true);\n");
+      }
+      else
+      {
+        string partType = "global::" + domainModel.DomainNamespace + "." + partDomainClass.Name;
+        string owned = DomainModelEmitter.Identifier(domainOwnedCollection.Role + "Builder");
+        stringBuilder.Append("\n    builder.OwnsMany(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role)
+          .Append(", ").Append(owned).Append(" =>\n    {\n");
+        stringBuilder.Append("      ").Append(owned).Append(".ToTable(").Append(domainOwnedCollection.Role).Append("TableName").Append(tableArguments).Append(");\n");
+        stringBuilder.Append("      ").Append(owned).Append(".WithOwner().HasForeignKey(").Append(ownerIdColumn).Append(");\n");
+        stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
+        stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
+        stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
+        bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static domainAttribute => domainAttribute.Key);
+        bool IsOwnedKey(DomainAttribute domainAttribute) =>
+          !domainAttribute.IsDerived && !domainAttribute.IsOptional && (!explicitKey || domainAttribute.Key);
+
+        foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
         {
-          continue;
+          if (!IsOwnedKey(partDomainAttribute))
+          {
+            continue;
+          }
+
+          stringBuilder.Append(", nameof(").Append(partType).Append('.').Append(partDomainAttribute.Name).Append(')');
         }
 
-        stringBuilder.Append(", nameof(").Append(partType).Append('.').Append(partDomainAttribute.Name).Append(')');
+        stringBuilder.Append(");\n");
+        foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
+        {
+          if (partDomainAttribute.IsDerived)
+          {
+            stringBuilder.Append("      ").Append(owned).Append(".Ignore(entry => entry.").Append(partDomainAttribute.Name).Append(");\n");
+            continue;
+          }
+
+          string facets = Facets(partType, partDomainClass, partDomainAttribute);
+          if (IsOwnedKey(partDomainAttribute))
+          {
+            facets += ".ValueGeneratedNever()";
+          }
+
+          stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
+        }
+
+        stringBuilder.Append("    });\n");
       }
 
-      stringBuilder.Append(");\n");
-      foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
-      {
-        if (partDomainAttribute.IsDerived)
-        {
-          stringBuilder.Append("      ").Append(owned).Append(".Ignore(entry => entry.").Append(partDomainAttribute.Name).Append(");\n");
-          continue;
-        }
-
-        string facets = Facets(partType, partDomainClass, partDomainAttribute);
-        if (IsOwnedKey(partDomainAttribute))
-        {
-          facets += ".ValueGeneratedNever()";
-        }
-
-        stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
-      }
-
-      stringBuilder.Append("    });\n");
       stringBuilder.Append("    builder.Navigation(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role).Append(")\n");
       stringBuilder.Append("      .HasField(").Append(Literal(domainOwnedCollection.Field)).Append(")\n");
       stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Field);\n");
@@ -419,6 +433,11 @@ internal static class EntityTypeConfigurationEmitter
       }
 
       stringBuilder.Append(";\n");
+      if (domainRelationship.DomainRelationshipKind == DomainRelationshipKind.Composition)
+      {
+        continue;
+      }
+
       stringBuilder.Append("    builder.HasOne<").Append(principalType).Append(">()\n");
       if (domainRelationship.OneToOne)
       {

@@ -324,7 +324,7 @@ generated output checked in under `goldens/domain-model/roles/`.
       and «Row» still refuse record and value-object lists because their EF mapping is generated.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. This includes shadow properties
-    and generated EF configuration for a non-root «Entity».
+    and generated EF configuration for a non-root «Entity» outside strict composition.
     A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`
@@ -339,7 +339,13 @@ generated output checked in under `goldens/domain-model/roles/`.
 
 The settled matrix is one effective owner for every persistent class except the logical
 application singleton. Paths are acyclic and reach that singleton. Cardinality is not ownership.
-Composition of a value object cascades by convention. Aggregation is `Restrict`. A plain
+Composition of a value object cascades by convention. A strict aggregate can compose an
+«Entity» collection with a stable typed key, required immutable owner and explicit cascade.
+Register both configurations and install the owner guard before writes. Load the aggregate
+with its parts for edits so its invariants and version cover the whole change.
+why: task 735.
+
+Aggregation is `Restrict`. A plain
 association is not ownership: required emits `NoAction`, optional emits `ClientNoAction`.
 A typed id with no line is not a foreign key. Strict ownership failures are TWE022.
 
