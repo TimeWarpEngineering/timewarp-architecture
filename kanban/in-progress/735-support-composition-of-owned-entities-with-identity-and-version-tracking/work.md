@@ -48,7 +48,10 @@ Strict aggregate models can now compose entities with a stable typed key and a r
 
 - Round 1, effort 2, roster `general`, reviewed 4f3e88dad. One bug (M1) and one suggestion (M2) are open, so disposition waits for the fix pass. Findings are in `review/round-1/`.
 - The implementer restatement matches the task. No misread.
+- Round 2, effort 2, roster `general`, reviewed the fix delta at 369e2f6bd. M1 and M2 are fixed and there are no new findings.
+- Final counts: 1 bug fixed, 1 suggestion fixed, 0 open, 0 wontfix. Disposition: `clean`. Findings are in `review/round-1/` and `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
