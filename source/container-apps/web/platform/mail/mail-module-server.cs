@@ -6,8 +6,9 @@
 // Mail:Sender selects the sender. "Development" (set in appsettings.Development.json) registers
 // DevelopmentEmailSender; any other value or no value registers UnconfiguredEmailSender, which
 // throws so a deployed app without a real provider reports EmailCopySent=false instead of claiming
-// a delivery that never happened. A real provider adds its own Mail:Sender value and registration
-// here. Tests that need a fake construct IEmailSender themselves and do not boot this module.
+// a delivery that never happened. A provider package replaces IEmailSender after this method
+// returns. This method does not name a vendor. Tests that need a fake construct IEmailSender
+// themselves and do not boot this module.
 #endregion
 
 namespace TimeWarp.Architecture.Mail;

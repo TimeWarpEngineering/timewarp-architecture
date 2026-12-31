@@ -9,6 +9,7 @@
 // redaction erases both before any provider or OTel export; read the pickup file for the real
 // values. A non-empty Mail:PickupDirectory is created if needed and receives one .eml file per send with a fixed "From: no-reply@localhost" line. IO failures propagate so a
 // misconfigured pickup is visible; the feedback handler turns them into EmailCopySent=false.
+// An empty pickup directory still completes the send after the log. This sender opens no socket.
 // A production provider replaces this registration; it needs a host, a credential, and a from-address.
 #endregion
 
