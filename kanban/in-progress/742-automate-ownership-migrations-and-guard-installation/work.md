@@ -20,7 +20,7 @@ Close the migration automation deferral in RFC 724 (kanban/done/724-rfc-model-dr
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Fix pass 2 retains the goal and all acceptance items above. Address M1–M4 with executed idempotent scripts, a compiled snapshot, populated renames and mutex drift checks.
@@ -53,3 +53,10 @@ Strict ownership models now scaffold PostgreSQL guard installation and rollback 
 - `./bin/dev build` passed with 0 errors and 0 warnings.
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ownership-migration-tests.cs` rebuilt the project-based Jaribu suite after the design-time service lookup fix. All 6 tests passed with 0 skips, including the compiled snapshot, idempotent deployment, both mutex failures and populated renames.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings, written-paths).
+
+### Review disposition
+
+- Rounds: 2, effort 2, roster general.
+- Final counts: 0 open, 4 fixed (M1, M2, M3 bugs; M4 suggestion), 1 wontfix (M5 nit).
+- Disposition: accepted-exceptions. M5: fix pass 2 changed the tree guard generator and a template test project, but records no rerun of `dev template-smoke` or `domain-model-ownership-tests.cs`. The reviewer read the affected assertions and package references and found no defect. The pull request's CI covers both, so check that it is green before merge.
+- Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (host-rendered).
