@@ -153,9 +153,11 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   value object whose key is a subset of its attributes, with optional attributes, derived
   members, and a private constructor (the emitter writes a public one).
 - **FeedbackAttachment** is a non-root «Entity». The domain generator emits its structural
-  partial and not `IAggregateRoot`. The generator does not yet emit EF mappings for
-  non-roots. The hand-written configuration specifies an optional cascade foreign key to
-  FeedbackItem and maps `Version` without a concurrency token.
+  partial. Its hand-written configuration calls generated `FeedbackAttachmentReferences.Configure`
+  for the optional link to FeedbackItem and maps `Version` without a concurrency token.
+  Both owner ids are logical references to the exported Principal key. See
+  [cross-model references](references/ownership-and-deletion.md#cross-model-references).
+  why: task 740.
   A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
   (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
   does not run there and is not how that rule is enforced.

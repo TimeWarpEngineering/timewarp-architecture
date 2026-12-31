@@ -66,7 +66,12 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId, bool IsEnum, bool IsRecord);
+internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId, bool IsEnum, bool IsRecord)
+{
+  public EquatableArray<string> ExportedKeysEquatableArray { get; init; }
+}
+
+internal sealed record DomainReference(string Model, string Class, string Role, string Key, string Property, string? CascadeTarget);
 
 internal sealed record DomainModelExtraction(ClassModelExtraction ClassModelExtraction, EquatableArray<DomainResolvedType> ResolvedTypesEquatableArray);
 
@@ -179,7 +184,11 @@ internal sealed record DomainClass
   DomainRowForeignKey? DomainRowForeignKey,
   DomainCheckConstraint? DomainCheckConstraint,
   EquatableArray<DomainOperation> OperationsEquatableArray
-);
+)
+{
+  public bool ExportKey { get; init; }
+  public EquatableArray<DomainReference> ReferencesEquatableArray { get; init; }
+}
 
 internal sealed record DomainEnum(string Name, EquatableArray<string> LiteralsEquatableArray);
 

@@ -119,7 +119,7 @@ internal static class DomainModelReader
       [.. domainModelExtractions.Select(static domainModelExtraction => domainModelExtraction.ClassModelExtraction)]
     );
 
-    List<DomainModel> domainModels = [];
+    List<(ClassModelModel Source, DomainModel Model)> definitions = [];
     List<DomainModelDiagnostic> diagnostics = [];
     HashSet<string> generatedTypeNames = new(StringComparer.Ordinal);
     foreach (ClassModelResult classModelResult in classModelResults)
@@ -160,7 +160,24 @@ internal static class DomainModelReader
         continue;
       }
 
-      domainModels.Add(domainModel);
+      definitions.Add((classModelModel, domainModel));
+    }
+
+    List<DomainModel> domainModels = [];
+    foreach ((ClassModelModel classModelModel, DomainModel domainModel) in definitions)
+    {
+      List<string> errors = [];
+      DomainModel resolvedDomainModel = CrossModelReferences.Resolve(classModelModel, DomainProfile(classModelModel)!.TypeName, domainModel, definitions,
+        resolvedTypesByLocation[classModelModel.LocationInfo], errors);
+      if (errors.Count == 0)
+      {
+        domainModels.Add(resolvedDomainModel);
+      }
+
+      foreach (string error in errors)
+      {
+        diagnostics.Add(Diagnostic(classModelModel, "TWE021", error));
+      }
     }
 
     return new DomainModelReadResult(new EquatableArray<DomainModel>(domainModels), new EquatableArray<DomainModelDiagnostic>(diagnostics));
@@ -407,7 +424,9 @@ internal static class DomainModelReader
 
     bool isTypedId = typeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct }
       && typeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedId" or "TypedIdAttribute");
-    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum, typeSymbol.IsRecord);
+    string displayName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    DomainResolvedType domainResolvedType = new(typeName, displayName, typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum, typeSymbol.IsRecord);
+    return isTypedId ? domainResolvedType with { ExportedKeysEquatableArray = CrossModelReferences.Exports(typeSymbol.ContainingAssembly, displayName) } : domainResolvedType;
   }
 
   internal static bool IsMany(string multiplicity)

@@ -2,6 +2,8 @@
 // Generated from class model 'principals', «Entity» Principal.
 #nullable enable
 
+[assembly: global::System.Reflection.AssemblyMetadata("TimeWarp.Domain.Key:principals:Principal.Id", "global::TimeWarp.Identity.PrincipalId")]
+
 namespace TimeWarp.Identity;
 
 public sealed partial class Principal : global::TimeWarp.Foundation.Entities.Entity<global::TimeWarp.Identity.PrincipalId>

@@ -190,6 +190,14 @@ internal static class DomainModelEmitter
     List<DomainRelationship> foreignKeys = ForeignKeys(domainModel, domainClass);
     StringBuilder stringBuilder = new();
     stringBuilder.Append(Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name));
+    if (domainClass.ExportKey)
+    {
+      string key = CrossModelReferences.ExportName(domainModel.ModelName, domainClass.Name, "Id");
+      stringBuilder.Append("[assembly: global::System.Reflection.AssemblyMetadata(")
+        .Append(SymbolDisplay.FormatLiteral(key, true)).Append(", ")
+        .Append(SymbolDisplay.FormatLiteral(domainClass.IdTypeName!, true)).Append(")]\n\n");
+    }
+
     stringBuilder.Append("namespace ").Append(domainModel.TypeNamespace(domainClass)).Append(";\n\n");
     if (domainClass.DomainClassKind == DomainClassKind.Row && domainModel.EnumsEquatableArray.Count > 0)
     {

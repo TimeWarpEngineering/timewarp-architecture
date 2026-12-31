@@ -75,3 +75,45 @@ why: task 735.
 
 Financial's books model is not edited. Its compositions are lifetime ownership of values. Its associations are not owners. `JournalEntry.Reverses` is a plain self-association, not a cycle. `JournalLine` is not an entity line. Account's path is composition through the chart, not an aggregation. If that model opted in with only `LegalEntity` marked «ApplicationRoot», the unowned classes would be `FiscalPeriod`, `FxRate`, `SourceDocument`, `JournalEntry`, `ReaEvent`, `PostingRule` and `BankAccount`. The `SourceDocument` OR attachment is outside the matrix.
 why: task 724.
+
+### Cross-model references
+
+Ramani resolves classifiers inside one definition. Keep CM009 enabled. For a different
+model, put «Reference» on the stored typed property at the dependent end. Architecture
+resolves these ends after collecting the models. For example, the attachment's optional
+`FeedbackItemId` carries `Reference("feedback-items", "FeedbackItem", "FeedbackItem", "Id", ReferencePolicy.CascadeWhileLinked)`.
+The arguments name the target model, target class, local role, target key and policy.
+The property must be `<Role>Id` with the same bound type as the target's «Id». The tag
+reuses that property. It neither introduces a navigation nor changes strict ownership.
+
+- `Logical` preserves a required id without adding a database constraint. A library puts
+  «ExportKey» on its entity to publish the model, class and key in assembly metadata
+  alongside the typed id. Both feedback owner roles refer to `principals.Principal.Id`.
+  Deleting a principal leaves those historical values intact.
+- `CascadeWhileLinked` allows one optional target-named end on a separately mapped
+  non-root entity pointing to an aggregate in another model in the same compilation.
+  Call the generated `<Entity>References.Configure(builder)` in that entity's mapping.
+  Keep the conversion and indexes there. Unlinking saves a null FK. Deleting an item
+  removes only attachments still pointing to it. Deleting an attachment leaves the item.
+  Ordinary association «Delete» rules stay unchanged.
+
+No constraint change is needed. Before considering a physical principal FK, inventory
+each deployment under a consistent snapshot. Count and retain the missing ids per table.
+
+```sql
+WITH owners AS (
+  SELECT 'items' AS source, "OwnerPrincipalId" AS owner FROM feedback.feedback_items
+  UNION ALL
+  SELECT 'attachments', "OwnerPrincipalId" FROM feedback.feedback_attachments
+)
+SELECT source, owner, count(*) AS affected
+FROM owners LEFT JOIN identity.principals p ON p."Id" = owner
+WHERE p."Id" IS NULL
+GROUP BY source, owner;
+```
+
+Keep logical references when historical owners are absent or principal deletion must
+remain possible. Restore missing identities only from authoritative records, preserving
+ids. Never remove feedback to validate a constraint. Rolling back this generator change
+restores the prior handwritten cascade and requires no data rewrite.
+why: task 740.

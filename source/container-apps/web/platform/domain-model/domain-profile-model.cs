@@ -141,6 +141,18 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
 
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record ExportKey : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  public enum ReferencePolicy
+  {
+    Logical,
+    CascadeWhileLinked,
+  }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record Reference(string Model, string Class, string Role, string Key, ReferencePolicy ReferencePolicy) : global::TimeWarp.Ramani.Classes.Stereotype;
+
   public enum DeleteBehavior
   {
     Cascade,

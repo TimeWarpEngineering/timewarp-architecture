@@ -63,6 +63,28 @@ internal static class EntityTypeConfigurationEmitter
       if (domainClass.DomainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row)
           && !(domainModel.Strict && domainClass.DomainClassKind == DomainClassKind.Entity))
       {
+        if (domainClass.ReferencesEquatableArray.Any(static domainReference => domainReference.CascadeTarget is not null))
+        {
+          string name = domainClass.Name + "References";
+          StringBuilder stringBuilder = new(DomainModelEmitter.Header(domainModel, name));
+          stringBuilder.Append("namespace ").Append(domainModel.ConfigurationNamespace(domainClass)).Append(";\n\n")
+            .Append("using Microsoft.EntityFrameworkCore;\n\ninternal static class ").Append(name).Append("\n{\n")
+            .Append("  internal static void Configure(global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::")
+            .Append(domainModel.DomainNamespace).Append('.').Append(domainClass.Name).Append("> builder)\n  {\n");
+          foreach (DomainReference domainReference in domainClass.ReferencesEquatableArray)
+          {
+            if (domainReference.CascadeTarget is string target)
+            {
+              stringBuilder.Append("    builder.HasOne<global::").Append(target).Append(">().WithMany()\n")
+                .Append("      .HasForeignKey(entity => entity.").Append(domainReference.Property).Append(")\n")
+                .Append("      .IsRequired(false).OnDelete(DeleteBehavior.Cascade);\n");
+            }
+          }
+
+          stringBuilder.Append("  }\n}\n");
+          sourceProductionContext.AddSource(domainModel.ConfigurationNamespace(domainClass) + "." + name + ".g.cs", SourceText.From(stringBuilder.ToString(), Encoding.UTF8));
+        }
+
         continue;
       }
 
