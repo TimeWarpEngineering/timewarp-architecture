@@ -34,8 +34,8 @@ internal class AssemblyInfoCopy_Should_
     + "Version: 1.2.3.4\n"
     + "InformationalVersion: 1.2.3+" + CommitHash + "\n"
     + "CommitHash: " + CommitHash + "\n"
-    + "ShortHash: 234567\n"
-    + "CommitDate: 2026-10-28T12:34:56\n"
+    + "ShortHash: 0123456\n"
+    + "CommitDate: " + CommitDate + "Z\n"
     + "CommitUrl: " + RepositoryUrl + "/commit/" + CommitHash + "\n"
     + "RepositoryUrl: " + RepositoryUrl;
 
