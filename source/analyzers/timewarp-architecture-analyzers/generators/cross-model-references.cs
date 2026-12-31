@@ -65,9 +65,9 @@ internal static class CrossModelReferences
 
         string label = dependentDomainClass.Name + "." + classModelAttribute.Name;
         DomainAttribute? domainAttribute = dependentDomainClass.AttributesEquatableArray.FirstOrDefault(candidateDomainAttribute => candidateDomainAttribute.Name == classModelAttribute.Name);
-        if (tags.Count != 1 || domainModel.RelationshipsEquatableArray.Any(domainRelationship => domainRelationship.Dependent == dependentDomainClass.Name && domainRelationship.ForeignKeyName == classModelAttribute.Name))
+        if (tags.Count != 1)
         {
-          errors.Add(label + " has duplicate or conflicting reference declarations. Declare one FK end");
+          errors.Add(label + " has duplicate «Reference» declarations. Apply «Reference» once");
           continue;
         }
 

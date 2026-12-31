@@ -1,5 +1,6 @@
 #region Purpose
-// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot», composed «Entity» or «Row» in one DomainModel.
+// Renders EF Core configurations for roots, composed entities and rows, and <Entity>References
+// helpers for separately mapped entities with a cross-model cascade.
 #endregion
 
 #region Design
@@ -48,6 +49,8 @@
 //
 // Emit:
 // Adds one source per «AggregateRoot», composed «Entity» or «Row» of the model.
+// For a non-composed entity with CascadeWhileLinked, emits <Entity>References.Configure
+// for its handwritten configuration to call. Logical references add no FK.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

@@ -207,6 +207,12 @@ internal class DomainModelOwnership_Given_StrictModel
     return Task.CompletedTask;
   }
 
+  public static Task Reference_colliding_with_association_fk_should_report_Twe022() =>
+    Refuse(OptionalModel.Replace(
+      """.Attribute("Note", "string")""",
+      """.Attribute("CustomerId", "CustomerId", static link => link.Apply(new DomainProfile.Reference("customers", "Customer", "Customer", "Id", DomainProfile.ReferencePolicy.Logical)))""",
+      StringComparison.Ordinal), "'Order' already has an attribute named 'CustomerId'");
+
   public static Task NavigableAssociation_Should_ReportTwe022() =>
     Refuse(NavigableAssociationModel, "both ends non-navigable");
 

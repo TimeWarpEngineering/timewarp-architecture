@@ -12,6 +12,7 @@
 // One attribute type name as the model file's semantic model binds it at the Build() call.
 // DisplayName is fully qualified (null when the name does not bind). IsTypedId is true for a type
 // carrying [TypedId] (matched by simple name, as TypedIdSourceGenerator does).
+// ExportedKeysEquatableArray holds the assembly metadata keys matching this exact type.
 //
 // DomainModelExtraction:
 // Ramani's extraction of one chain plus the resolved attribute types of that chain.
@@ -40,8 +41,14 @@
 // ? for a 0..1 return. Pre, Post and Guarded never reach this record: DomainClassReader refuses
 // them as TWE021.
 //
+// DomainReference:
+// A stored Property bound by Role to Model.Class.Key. CascadeTarget names the fully qualified
+// local aggregate for CascadeWhileLinked and is null for a logical reference.
+//
 // DomainClass:
 // One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object or row.
+// ExportKey publishes the typed identity in assembly metadata. ReferencesEquatableArray holds
+// the resolved cross-model ends declared on this class.
 //
 // DomainEnum:
 // One model enumeration and its literals.

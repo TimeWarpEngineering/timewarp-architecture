@@ -44,7 +44,9 @@
 // domain-profile model).
 //
 // Read:
-// Resolves every extraction and maps each domain-profile model, collecting TWE021 messages.
+// Maps all domain-profile models before CrossModelReferences resolves «Reference» ends against
+// the valid local definitions and exported keys. This second pass keeps discovery order irrelevant.
+// Local FK collisions already exclude a model in the first pass (TWE022).
 //
 // IsEnabled:
 // True when the build property names this generator's layer (EnableDomainModelGeneration or

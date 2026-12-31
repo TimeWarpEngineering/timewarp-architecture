@@ -16,6 +16,7 @@ Keep this independent of recursive ownership. Document the Ramani boundary and h
 - The existing migration already cascades the nullable attachment FK. Keep owner references logical because the stores accept missing principals and deletion must preserve their ids. No schema tightening or production database access. The guidance includes a deployment inventory query.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T08:54:50Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ac9d002f-10fe-4446-b91e-fedb1ad66928, max-turns 120, artifacts verdict.json — 2026-12-31T08:57:55Z
+- Fix pass 2 covers duplicate declarations and local FK collisions (M1), exported key resolution and policy tests (M2), and the model and mapping documentation (M3).
 
 ## Results
 
@@ -42,6 +43,18 @@ Smoke with the build and targeted tests below. Expect only still-linked attachme
 - `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed all 17 skills and both eval files. The active Node shim lacked vally, so this used the installed pinned 0.19.0.
 - `./bin/dev template-smoke` passed SmokeDefault and SmokeNoPostgres.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
+#### Fix pass 2
+
+Smoke the two generator classes together. Expect TWE022 for a local association FK collision, TWE021 for duplicate references, invalid exports, ambiguous or incompatible imports and optional Logical ends, and no generated FK for a valid imported key.
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-{reference,ownership}-tests.cs` passed with no skips. These are project classes without standalone JARIBU_MULTI guards.
+  - `domain-model-reference-tests.cs` passed (4).
+  - `domain-model-ownership-tests.cs` passed (23).
+  - `domain-model-generator-test-fixture.cs` supplies the compiled id assembly to both classes and has no independent tests.
+- `PATH="$HOME/.local/share/mise/installs/node/26.15.0/bin:$PATH" ./bin/dev lint-skills` passed.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings, including the live task 741 kitchen notice.
 
 ## Review
 

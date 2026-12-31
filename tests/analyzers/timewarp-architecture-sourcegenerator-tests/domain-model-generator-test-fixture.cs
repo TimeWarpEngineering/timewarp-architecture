@@ -63,6 +63,8 @@ internal static class DomainModelGeneratorTestFixture
     """;
 
   private const string WidgetIdsSource = """
+    [assembly: System.Reflection.AssemblyMetadata("TimeWarp.Domain.Key:customers:Customer.Id", "global::TimeWarp.Architecture.DomainModel.Widgets.CustomerId")]
+
     namespace TimeWarp.Architecture.DomainModel.Widgets
     {
       [TimeWarp.Architecture.TypedId]

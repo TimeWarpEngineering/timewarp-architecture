@@ -43,6 +43,49 @@ internal class DomainModelReferences
     }
     """;
 
+  private const string Import = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets;
+    internal static class GadgetsModel
+    {
+      public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+        global::TimeWarp.Ramani.Classes.ClassModel.Named("gadgets")
+          .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+          .ApplyProfile<DomainProfile>()
+          .Class("Gadget", static gadget => gadget
+            .Apply(new DomainProfile.Entity())
+            .Attribute("Id", "GadgetId", static id => id.Apply(new DomainProfile.Id()))
+            .Attribute("OwnerId", "CustomerId", static owner => owner.Apply(new DomainProfile.Reference("customers", "Customer", "Owner", "Id", DomainProfile.ReferencePolicy.Logical))))
+          .Build();
+    }
+    """;
+
+  public static Task Logical_reference_binds_only_one_matching_export()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation compilation) = Run([Import]);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(compilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generated = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    generated.Values.ShouldContain(text => text.Contains("OwnerId", StringComparison.Ordinal));
+    generated.Keys.ShouldNotContain(name => name.EndsWith(".GadgetReferences.g.cs", StringComparison.Ordinal));
+
+    Refuses("missing or ambiguous", Import.Replace("Customer\"", "Absent\"", StringComparison.Ordinal));
+    Refuses("missing or ambiguous", Import.Replace("CustomerId", "OrderId", StringComparison.Ordinal));
+    string local = Target.Replace("orders", "customers", StringComparison.Ordinal).Replace("Order", "Customer", StringComparison.Ordinal);
+    Refuses("missing or ambiguous", Import, local);
+    Refuses("Logical on a required reference", Import.Replace("\"CustomerId\", ", "\"CustomerId\", \"0..1\", ", StringComparison.Ordinal));
+    return Task.CompletedTask;
+  }
+
+  public static Task Export_requires_one_tag_and_a_typed_identity()
+  {
+    const string export = ".Apply(new DomainProfile.ExportKey())";
+    Refuses("single «ExportKey»", Target.Replace(export, export + export, StringComparison.Ordinal));
+    string value = Target.Replace("AggregateRoot()", "ValueObject()", StringComparison.Ordinal)
+      .Replace(""".Attribute("Id", "OrderId", static id => id.Apply(new DomainProfile.Id()))""", """.Attribute("Name", "string")""", StringComparison.Ordinal);
+    Refuses("single «ExportKey»", value);
+    return Task.CompletedTask;
+  }
+
   public static Task Both_orders_bind_existing_property_once()
   {
     foreach (string[] sources in new string[][] { [Source, Target], [Target, Source] })
