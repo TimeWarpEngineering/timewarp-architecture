@@ -18,6 +18,8 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 
 ## Session
 
+- Round 4 general reviewer, Codex session `01a2d19c-56a8-7903-9a82-e6aa23b9a01a`, effort 2, budget 120 turns, harness uncapped. Read-only RFC check by `check` (GPT-6.2-sol).
+
 - Round 3 general reviewer, Codex session `01a2d184-a3db-70b0-9880-9b03007d3229`, effort 3, budget 200 turns, harness uncapped. Read-only delta check by `check` (GPT-6-luna).
 
 - Round 2 general reviewer, Codex session `01a2d15f-89f9-71c3-92cb-963657eac27a`, effort 2, budget 120 turns, harness uncapped. Read-only reference check by `lookup` (GPT-6-luna).
@@ -65,6 +67,16 @@ ganda repo audit --fix
 - SmokeNoPostgres: OK. PR default builds this variant and does not run its test tiers. Solution build 0 warnings, 0 errors, 22.27s. Generation checks, including the tier 1 `JARIBU_MULTI` guard, passed.
 
 No page, `.razor`, `.css`, or script changed, so there is no screenshot.
+
+### Round 4 review disposition
+
+Clean at `9c7890bfc29d0b148a1371b429f95a349fd9feab` after four rounds. General roster, effort 2 this round. All ten bugs fixed, zero open, no suggestions, nits or exceptions.
+
+- M7 closes with the recorded full SmokeDefault pass and SmokeNoPostgres build pass. Both outcomes appear in the template smoke log.
+- M10 closes because Decisions 2 and 3, child 736-002 and the trust function now agree on the stored recipient digest. The tests distinguish domain case from local-part case and reject a raw address, a truncated digest and another recipient's digest.
+- M1–M6, M8 and M9 remain fixed. The delta matches the task and restatement. Reviewed the recorded build, trust tests, audit and smoke results without rerunning gates.
+
+Host records are `review/review-framework.md`, `review/round-4/merged.md` and `review/round-4/verdict.json`.
 
 ### Round 3 review disposition
 
@@ -142,3 +154,4 @@ The first restatement treated "do not trust raw From" as the whole sender rule a
 - Round 2: ChangesRequested — open M4, M8, M9. The earlier fix pass addressed them.
 - Verify then failed on the merge with `origin/master` `ae2f39963`. This pass merges that ref and keeps both the extraction and the trust fold. The host runs verify, then review.
 - Round 3: ChangesRequested — open M7, M10. This pass closes both.
+- Round 4: Done
