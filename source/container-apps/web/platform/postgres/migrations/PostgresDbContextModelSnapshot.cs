@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101164941_BackgroundJobs";
+    public override string LastMigrationId => "20270101215051_RecurringSchedules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -109,6 +109,56 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("tenant");
 
                 b.ToTable("directory_sync", "identity");
+            });
+
+        modelBuilder.Entity("JobSchedule", b =>
+            {
+                b.Property<Guid>("id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("cron")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("missed_run")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text")
+                    .HasDefaultValue("once");
+
+                b.Property<DateTimeOffset>("next_run_at")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("paused")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<string>("payload")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("payload_version")
+                    .HasColumnType("integer");
+
+                b.Property<string>("time_zone")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("type_name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("id");
+
+                b.HasIndex("next_run_at")
+                    .HasFilter("NOT paused");
+
+                b.ToTable("schedules", "jobs", t =>
+                    {
+                        t.HasCheckConstraint("ck_schedule_policy", "missed_run IN ('once', 'skip')");
+                    });
             });
 
         modelBuilder.Entity("MailPreference", b =>

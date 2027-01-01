@@ -44,9 +44,15 @@ public sealed partial class JobPump(IServiceScopeFactory serviceScopeFactory, Jo
         {
           JobStore jobStore = asyncServiceScope.ServiceProvider.GetRequiredService<JobStore>();
           await jobStore.PruneAsync(cancellationToken).ConfigureAwait(false);
-          TimeSpan? next = await jobStore.NextAsync(futureOnly, cancellationToken).ConfigureAwait(false);
+          JobStore.Deadlines deadlines = await jobStore.ReadDeadlinesAsync(futureOnly, cancellationToken).ConfigureAwait(false);
           futureOnly = false;
-          if (next is { } due && due < Discovery)
+          if (deadlines.Schedule <= TimeSpan.Zero)
+          {
+            await jobStore.AdvanceScheduleAsync(cancellationToken).ConfigureAwait(false);
+            continue;
+          }
+
+          if (deadlines.Earliest is { } due && due < Discovery)
           {
             if (due <= TimeSpan.Zero)
             {

@@ -5,6 +5,9 @@
 #region Design
 // Pair arrays are zipped by unnest. Both discovery and claim use the same registered readers.
 // PostgresSave verifies ambiguous commits. Even a verified commit needs a fresh ownership read.
+// Skip allows the occurrence minute for timer and database latency. Once advances from now,
+// so even years of downtime produce one job. Pause invalid or conflicting rows without moving
+// the deadline so operators can repair them and other schedules and jobs can still run.
 // A terminal reclaim changed the queue, unlike an empty SKIP LOCKED result.
 #endregion
 
@@ -40,16 +43,76 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
     return inserted > 0;
   }
 
-  public async Task<TimeSpan?> NextAsync(bool futureOnly, CancellationToken cancellationToken)
+  internal sealed record Deadlines(TimeSpan? Job, TimeSpan? Schedule)
   {
-    return await RequiredPostgresDbContext.Database.SqlQuery<TimeSpan?>($"""
+    internal TimeSpan? Earliest => Job is null || Schedule < Job ? Schedule : Job;
+  }
+
+  public async Task<TimeSpan?> NextAsync(bool futureOnly, CancellationToken cancellationToken) =>
+    (await ReadDeadlinesAsync(futureOnly, cancellationToken).ConfigureAwait(false)).Earliest;
+
+  internal async Task<Deadlines> ReadDeadlinesAsync(bool futureOnly, CancellationToken cancellationToken)
+  {
+    return await RequiredPostgresDbContext.Database.SqlQuery<Deadlines>($"""
       SELECT least(min(next_run_at) FILTER (WHERE status = 'pending' AND (NOT {futureOnly} OR next_run_at > now())),
-                   min(lease_until) FILTER (WHERE status = 'leased' AND (NOT {futureOnly} OR lease_until > now()))) - now() AS "Value"
+                   min(lease_until) FILTER (WHERE status = 'leased' AND (NOT {futureOnly} OR lease_until > now()))) - now() AS "Job",
+             (SELECT min(next_run_at) FROM jobs.schedules WHERE NOT paused) - now() AS "Schedule"
       FROM jobs.jobs
       WHERE status IN ('pending','leased') AND (type_name, payload_version) IN
         (SELECT * FROM unnest({Names}, {Versions}))
       """).SingleAsync(cancellationToken).ConfigureAwait(false);
   }
+
+  private sealed record Occurrence(Guid Key, string Cron, string Zone, DateTimeOffset Due, DateTimeOffset Current, bool Enqueue);
+
+  internal Task AdvanceScheduleAsync(CancellationToken cancellationToken) =>
+    PostgresSave.ExecuteAsync(RequiredPostgresDbContext, async () =>
+    {
+      Occurrence? occurrence = (await RequiredPostgresDbContext.Database.SqlQuery<Occurrence>($"""
+        SELECT id AS "Key", cron AS "Cron", time_zone AS "Zone", next_run_at AS "Due", now() AS "Current",
+               missed_run = 'once' OR now() < next_run_at + interval '1 minute' AS "Enqueue"
+        FROM jobs.schedules WHERE NOT paused AND next_run_at <= now()
+        ORDER BY next_run_at, id LIMIT 1 FOR UPDATE
+        """).ToListAsync(cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+      if (occurrence is null) return;
+
+      DateTimeOffset next;
+      try
+      {
+        next = JobCron.Next(occurrence.Cron, occurrence.Zone, occurrence.Current);
+      }
+      catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException
+        or TimeZoneNotFoundException or InvalidTimeZoneException)
+      {
+        await PauseAsync(occurrence, cancellationToken).ConfigureAwait(false);
+        return;
+      }
+
+      if (occurrence.Enqueue)
+      {
+        string key = FormattableString.Invariant($"{occurrence.Key:D}:{occurrence.Due:O}");
+        int inserted = await RequiredPostgresDbContext.Database.ExecuteSqlAsync($"""
+          INSERT INTO jobs.jobs (id, type_name, payload_version, payload, idempotency_key,
+                                 status, attempt, next_run_at, cancel_requested)
+          SELECT {Guid.NewGuid()}, type_name, payload_version, payload, {key}, 'pending', 0, now(), false
+          FROM jobs.schedules WHERE id = {occurrence.Key}
+          ON CONFLICT DO NOTHING
+          """, cancellationToken).ConfigureAwait(false);
+        if (inserted == 0)
+        {
+          await PauseAsync(occurrence, cancellationToken).ConfigureAwait(false);
+          return;
+        }
+      }
+
+      await RequiredPostgresDbContext.Database.ExecuteSqlAsync($"""
+        UPDATE jobs.schedules SET next_run_at = {(object)next} WHERE id = {occurrence.Key}
+        """, cancellationToken).ConfigureAwait(false);
+    }, cancellationToken);
+
+  private Task<int> PauseAsync(Occurrence occurrence, CancellationToken cancellationToken) =>
+    RequiredPostgresDbContext.Database.ExecuteSqlAsync(
+      $"UPDATE jobs.schedules SET paused = true WHERE id = {occurrence.Key}", cancellationToken);
 
   private string[] Names => Readers.Select(jobReader => jobReader.TypeName).ToArray();
   private int[] Versions => Readers.Select(jobReader => jobReader.Version).ToArray();

@@ -120,6 +120,22 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
     base.OnModelCreating(modelBuilder);
     modelBuilder.Entity<AccountMerge>().ToTable("account_merges", "identity").HasKey(accountMerge => accountMerge.Id);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.SharedTypeEntity<Dictionary<string, object>>("JobSchedule", scheduleEntityTypeBuilder =>
+    {
+      scheduleEntityTypeBuilder.ToTable("schedules", "jobs", tableBuilder =>
+        tableBuilder.HasCheckConstraint("ck_schedule_policy", "missed_run IN ('once', 'skip')"));
+      scheduleEntityTypeBuilder.IndexerProperty<Guid>("id");
+      scheduleEntityTypeBuilder.HasKey("id");
+      scheduleEntityTypeBuilder.IndexerProperty<string>("type_name").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<int>("payload_version");
+      scheduleEntityTypeBuilder.IndexerProperty<string>("payload").HasColumnType("jsonb").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("cron").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("time_zone").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("missed_run").IsRequired().HasDefaultValue("once");
+      scheduleEntityTypeBuilder.IndexerProperty<bool>("paused").HasDefaultValue(false);
+      scheduleEntityTypeBuilder.IndexerProperty<DateTimeOffset>("next_run_at");
+      scheduleEntityTypeBuilder.HasIndex("next_run_at").HasFilter("NOT paused");
+    });
     modelBuilder.SharedTypeEntity<Dictionary<string, object>>("BackgroundJob", jobEntityTypeBuilder =>
     {
       jobEntityTypeBuilder.ToTable("jobs", "jobs");
