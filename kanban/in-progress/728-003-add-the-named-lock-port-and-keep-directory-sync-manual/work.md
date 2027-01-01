@@ -7,6 +7,7 @@
 
 - Fix pass 2, Codex, 2027-01-01 UTC. Address M1 registration selection, M2 validation and M3 owner re-entry.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T19:16:24Z
+- Review oracle, round 2: general (effort 2), Claude Opus 5.6, reviewed 3c7b714a7, 2027-01-02
 
 ## Goal (implementer restatement)
 
@@ -41,8 +42,10 @@ Manual directory sync now takes its named lock on the same PostgreSQL transactio
 ### Review
 
 - Round 1 (effort 1, general): 0 bugs, 3 suggestions open (M1, M2, M3). Fix pass requested. Findings are under `review/round-1/`.
+- Round 2 (effort 2, general, delta e4c8e368a..3c7b714a7): M1, M2 and M3 fixed, no new findings. Final counts: 0 open, 3 fixed (suggestions), 0 wontfix. Disposition: clean. Framework is `review/review-framework.md`; the round is under `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Fix pass 2 addressed M1 by sharing the host registration method with a test that requires one lock, M2 by running the manual sync and generated app checks, and M3 by tracking each held name once per scope and testing re-entry on both paths.
+- Round 2: Done
