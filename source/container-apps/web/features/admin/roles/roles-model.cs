@@ -42,6 +42,8 @@
 // TimeWarp.Architecture root, because a using of its namespace would be a global using (TW0007).
 // The holder's namespace is the slice's, so the generated types land in its Domain and
 // Infrastructure namespaces and RoleId binds with no using.
+// Task 729: Role stays this deployment catalog. A tenant membership does not store a RoleId
+// and does not opt this file into strict ownership. See skills/tw-tenancy.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;

@@ -27,6 +27,9 @@
 // preference). The shell does not call SetThemeAsync.
 // An absolute http(s) asset may carry a query or a fragment, so a cache-busted CDN URL is valid.
 // A relative or root-relative asset stays a path: ? and # are rejected there.
+// Task 729: this section stays the deployment brand. A tenant mark is a composed document
+// over these inputs, not a second configuration section, and this type does not read a tenant.
+// The settled rules are skills/tw-tenancy. They are not implemented here.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
