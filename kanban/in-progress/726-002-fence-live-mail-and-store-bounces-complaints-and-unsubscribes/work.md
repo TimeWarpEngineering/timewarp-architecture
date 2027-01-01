@@ -5,6 +5,7 @@ Implement oracle for 726-002 in the claimed worktree.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 04ef85f6-3516-4fa6-b8f8-06e9e45e01a9, max-turns 200, artifacts verdict.json — 2027-01-01T13:57:25Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T14:15:35Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T14:46:24Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T15:04:04Z
 
 ## Goal (implementer restatement)
 
@@ -24,6 +25,8 @@ Stop a live mail sender from reaching recipients outside an allowlist, and make 
 - `/Admin/Mail` shows sender id, whether From is set, delivery mode, allowlist sizes, whether suppression storage is durable, and the last test-send. Test-send uses the same pipeline. Permission is the existing administrator permission. The page is host UI, not a type in `TimeWarp.Mail`
 When a provider manages `List-Unsubscribe` itself, our store learns from that provider's subscription webhook. Our token URL is the POST target only when we supply the headers. Adapter webhook verifiers are task 726-003. This task owns the store methods they call.
 
+Fix pass 4 (M11) applies the existing administrator permission to both browser sessions and linked agents with an admin.access grant.
+
 ## Implementation notes
 
 Fix pass 2 addresses M1–M9 from round 1, including the emitted form, browser result, durable stores, generated admin operations, component analyzer, inspection files and page evidence.
@@ -42,11 +45,11 @@ Fix pass 2 addresses M1–M9 from round 1, including the emitted form, browser r
 
 ### CI fix pass 3
 
-Run 53151034045 exposed a PostgreSQL-only namespace import after the admin handlers were added. Web application now imports TimeWarp.Mail for both variants. The SPA catalog and delegation tests explicitly check the two human-only administrator actions and their browser session requirement. Endpoint authorization is unchanged.
+Run 53151034045 exposed a PostgreSQL-only namespace import after the admin handlers were added. Web application now imports TimeWarp.Mail for both variants. The SPA catalog checks the two human-visible administrator actions. This pass incorrectly exempted the mail endpoints from delegation checks. Fix pass 4 removes that exemption.
 
 ## Results
 
-Live mail now checks the recipient allowlist and local suppression records before delivery. Announcement and lifecycle messages require a working unsubscribe path. PostgreSQL hosts store suppressions and opt-outs durably, and unrestricted delivery requires both stores. Administrators can inspect the settings and send a test through the same pipeline. See the [mail page](evidence/admin-mail.png), [unsubscribe confirmation](evidence/mail-unsubscribe.png) and [success message](evidence/mail-unsubscribe-success.png).
+Live mail now checks the recipient allowlist and local suppression records before delivery. Announcement and lifecycle messages require a working unsubscribe path. PostgreSQL hosts store suppressions and opt-outs durably, and unrestricted delivery requires both stores. Administrators can inspect the settings and send a test through the same pipeline. Linked agents granted `admin.access` can use both mail endpoints. See the [mail page](evidence/admin-mail.png), [unsubscribe confirmation](evidence/mail-unsubscribe.png) and [success message](evidence/mail-unsubscribe-success.png).
 
 ### How to validate
 
@@ -72,11 +75,23 @@ Live mail now checks the recipient allowlist and local suppression records befor
 - Smoke with `./bin/dev template-smoke --variant SmokeNoPostgres`. Expect both admin handlers to compile without PostgreSQL. Passed, including the generated CLI build and Jaribu tests.
 - `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths.
 
+#### Fix pass 4 (M11)
+
+Both mail contracts now accept `SessionOrAgentToken` and still require `admin.access`. The OpenAPI tag describes both callers. Only the directory sync contracts keep their explicit browser exceptions. SPA catalog visibility is unchanged.
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs` passed all 12 tests. Expect every delegable mail contract to accept the agent scheme and `admin.access` to be reachable.
+- Smoke with `./bin/dev template-smoke --variant SmokeDefault`. Expect the generated app to build and its delegation checks to pass. Passed, including all three Jaribu test projects.
+- `ganda repo audit --fix` passed with 49 checks passed, 0 failures and 5 warnings about build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths.
+
 ### Review disposition
 
 Two rounds, effort 3, general reviewer. Round 2 confirmed M1–M9 fixed and raised one nit, M10, marked wontfix. Final counts are 0 open, 9 fixed (6 bugs, 2 suggestions, 1 nit) and 1 wontfix nit. Outcome is accepted-exceptions. See [disposition](review/disposition.md) and [framework](review/review-framework.md). The host writes the round 2 findings under `review/round-2/`.
+
+Round 3 reviewed the CI fix pass, a682e6227..de5fa9d4e, and raised one bug, M11, which is open. The mail contracts refuse linked agents and the delegation test was given an exemption, with no recorded reason. The round 2 disposition no longer stands until M11 is settled. Current counts are 1 open bug, 9 fixed and 1 wontfix nit. The host writes the round 3 findings under `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Done
+- Round 3: Blocked — open M11
