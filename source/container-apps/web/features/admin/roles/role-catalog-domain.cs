@@ -26,6 +26,8 @@ public static class RoleCatalog
     "admin.profiles.read",
     "admin.feedback.read",
     "admin.feedback.manage",
+    "admin.jobs.read",
+    "admin.jobs.manage",
     "developer.access",
     "developer.claims.read",
     "profile.read",

@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101215051_RecurringSchedules";
+    public override string LastMigrationId => "20270101222649_AdminJobsPermissions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -948,6 +948,16 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                             {
                                 RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
                                 PermissionId = "admin.feedback.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.jobs.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.jobs.manage"
                             },
                             new
                             {

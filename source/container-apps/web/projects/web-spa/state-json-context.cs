@@ -37,6 +37,8 @@ namespace TimeWarp.Architecture.Web.Spa;
 [JsonSerializable(typeof(DesignSystemState))]
 #if postgres
 [JsonSerializable(typeof(FeedbackAdminState))]
+[JsonSerializable(typeof(JobsState))]
+[JsonSerializable(typeof(ListJobs.Response), TypeInfoPropertyName = "ListJobsResponse")]
 [JsonSerializable(typeof(FeedbackState))]
 #endif
 [JsonSerializable(typeof(FormDraftEntry))]

@@ -17,7 +17,7 @@ public sealed record JobLease(Guid Key, Guid Worker, Guid Token, string TypeName
 
 public enum JobOutcome { Success, Failure, Shutdown }
 
-public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal jobSignal, IEnumerable<IJobReader> readers) : IJobStore
+public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal jobSignal, IEnumerable<IJobReader> readers) : IJobStore, IJobAdministration
 {
   private readonly IJobReader[] Readers = [.. readers];
   private PostgresDbContext RequiredPostgresDbContext => postgresDbContext ?? throw new InvalidOperationException("Jobs require Postgres.");
@@ -173,6 +173,63 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
         UPDATE jobs.jobs SET status = 'cancelled', finished_at = now(), cancel_requested = false,
           worker_id = NULL, claim_token = NULL, lease_until = NULL WHERE id = {jobId.Value} AND status = 'pending'
         """;
+    return await TransitionAsync(updateFormattableString, cancellationToken).ConfigureAwait(false);
+  }
+
+  public async Task<ListJobs.Response> ListAsync(string status, int offset, CancellationToken cancellationToken)
+  {
+    List<ListJobs.JobRow> rows = await RequiredPostgresDbContext.Database.SqlQuery<ListJobs.JobRow>($"""
+      SELECT id AS "Key", type_name AS "TypeName", status AS "Status", attempt AS "Attempt",
+             next_run_at AS "NextRunAt", finished_at AS "FinishedAt", cancel_requested AS "CancelRequested"
+      FROM jobs.jobs WHERE status = {status}
+      ORDER BY CASE WHEN status IN ('pending', 'leased') THEN next_run_at END,
+               CASE WHEN status IN ('succeeded', 'cancelled', 'dead') THEN finished_at END DESC NULLS LAST,
+               id LIMIT {ListJobs.PageSize + 1} OFFSET {offset}
+      """).ToListAsync(cancellationToken).ConfigureAwait(false);
+    ListJobs.ScheduleRow[] schedules = await RequiredPostgresDbContext.Database.SqlQuery<ListJobs.ScheduleRow>($"""
+      SELECT id AS "Key", type_name AS "TypeName", cron AS "Cron", time_zone AS "TimeZone",
+             next_run_at AS "NextRunAt", paused AS "Paused"
+      FROM jobs.schedules ORDER BY next_run_at, id
+      """).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+    return new ListJobs.Response
+    {
+      Jobs = [.. rows.Take(ListJobs.PageSize)],
+      HasMore = rows.Count > ListJobs.PageSize,
+      Schedules = schedules
+    };
+  }
+
+  public Task<bool> ApplyAsync(Guid key, ManageJob.JobOperation jobOperation, CancellationToken cancellationToken) =>
+    jobOperation switch
+    {
+      ManageJob.JobOperation.CancelPending => CancelAsync(JobId.From(key), false, cancellationToken),
+      ManageJob.JobOperation.CancelLeased => CancelAsync(JobId.From(key), true, cancellationToken),
+      ManageJob.JobOperation.Retry => RetryAsync(key, cancellationToken),
+      ManageJob.JobOperation.Pause or ManageJob.JobOperation.Resume => TransitionAsync($"""
+        UPDATE jobs.schedules SET paused = {jobOperation == ManageJob.JobOperation.Pause}
+        WHERE id = {key} AND paused = {jobOperation == ManageJob.JobOperation.Resume}
+        """, cancellationToken),
+      _ => throw new ArgumentOutOfRangeException(nameof(jobOperation))
+    };
+
+  private async Task<bool> RetryAsync(Guid key, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await TransitionAsync($"""
+        UPDATE jobs.jobs SET status = 'pending', attempt = 0, next_run_at = now(), finished_at = NULL, cancel_requested = false
+        WHERE id = {key} AND status = 'dead'
+        """, cancellationToken).ConfigureAwait(false);
+    }
+    catch (Npgsql.PostgresException postgresException) when (
+      postgresException.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation && postgresException.ConstraintName == "IX_jobs_singleton_key")
+    {
+      return false;
+    }
+  }
+
+  private async Task<bool> TransitionAsync(FormattableString updateFormattableString, CancellationToken cancellationToken)
+  {
     int changed = await RequiredPostgresDbContext.Database.ExecuteSqlAsync(updateFormattableString, cancellationToken).ConfigureAwait(false);
     if (changed > 0)
     {

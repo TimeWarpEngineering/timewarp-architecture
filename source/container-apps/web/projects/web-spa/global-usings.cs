@@ -141,4 +141,5 @@ global using TimeWarp.State.Telemetry;
 //+:cnd:noEmit
 #if(postgres)
 global using TimeWarp.Architecture.Features.Admin.Feedback;
+global using TimeWarp.Architecture.Features.Admin.Jobs;
 #endif

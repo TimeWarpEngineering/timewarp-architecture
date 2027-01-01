@@ -49,11 +49,29 @@ internal partial class Durable_jobs
     }
 
     (await postgresDbContext.RolesDbSet.AnyAsync(role => role.Name == "Queue auditor")).ShouldBeTrue();
-    await postgresDbContext.Database.ExecuteSqlAsync($"UPDATE jobs.jobs SET status = 'dead'");
+    await postgresDbContext.Database.ExecuteSqlAsync($"UPDATE jobs.jobs SET status = 'dead', finished_at = now(), attempt = 8");
     await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction secondDbContextTransaction = await postgresDbContext.Database.BeginTransactionAsync();
     (await jobStore.EnqueueAsync(request, 1, singletonKey: "group")).ShouldBeTrue();
     await secondDbContextTransaction.CommitAsync();
+    ListJobs.JobRow deadJobRow = (await jobStore.ListAsync("dead", 0, default)).Jobs.Single();
+    (await jobStore.ApplyAsync(deadJobRow.Key, ManageJob.JobOperation.Retry, default)).ShouldBeFalse();
+    (await jobStore.ListAsync("dead", 0, default)).Jobs.Single().ShouldBe(deadJobRow);
     (await CountAsync(postgresDbContext, "pending")).ShouldBe(1);
+  }
+
+  public static async Task Dead_jobs_show_the_most_recent_finish_first()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await InsertAsync(connection, 1, 2);
+    await using PostgresDbContext postgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    await postgresDbContext.Database.ExecuteSqlAsync($"""
+      UPDATE jobs.jobs SET status = 'dead', finished_at = now() - payload_version * interval '1 hour',
+        next_run_at = now() - payload_version * interval '1 hour'
+      """);
+
+    ListJobs.Response response = await Queue(postgresDbContext).ListAsync("dead", 0, default);
+    response.Jobs.Length.ShouldBe(2);
+    response.Jobs[0].FinishedAt.ShouldNotBeNull().ShouldBeGreaterThan(response.Jobs[1].FinishedAt.ShouldNotBeNull());
   }
 
   private sealed class LostReply(string connection, bool replace) : DbTransactionInterceptor
@@ -105,16 +123,49 @@ internal partial class Durable_jobs
     newerJobLease.Version.ShouldBe(2);
     Guid pending = await postgresDbContext.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM jobs.jobs WHERE status = 'pending'").SingleAsync();
     (await jobStore.CancelAsync(JobId.From(pending), false, default)).ShouldBeTrue();
-    (await jobStore.CancelAsync(JobId.From(jobLease.Key), false, default)).ShouldBeFalse();
+    (await jobStore.ApplyAsync(jobLease.Key, ManageJob.JobOperation.CancelPending, default)).ShouldBeFalse();
     (await jobStore.CompleteAsync(jobLease with { Token = Guid.NewGuid() }, JobOutcome.Success, default)).ShouldBeFalse();
     (await jobStore.CancelAsync(JobId.From(jobLease.Key), true, default)).ShouldBeTrue();
     (await jobStore.HeartbeatAsync(jobLease, default)).ShouldBe(true);
     (await jobStore.CompleteAsync(jobLease, JobOutcome.Failure, default)).ShouldBeTrue();
     (await jobStore.CompleteAsync(jobLease, JobOutcome.Success, default)).ShouldBeFalse();
     (await jobStore.CompleteAsync(newerJobLease, JobOutcome.Success, default)).ShouldBeTrue();
-    (await jobStore.CancelAsync(JobId.From(newerJobLease.Key), true, default)).ShouldBeFalse();
+    (await jobStore.ApplyAsync(newerJobLease.Key, ManageJob.JobOperation.CancelLeased, default)).ShouldBeFalse();
     (await CountAsync(postgresDbContext, "cancelled")).ShouldBe(2);
     (await CountAsync(postgresDbContext, "succeeded")).ShouldBe(1);
+  }
+
+  public static async Task Operators_retry_only_dead_jobs_and_pause_only_the_selected_schedule()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await InsertAsync(connection, 1);
+    await using PostgresDbContext postgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    JobStore jobStore = Queue(postgresDbContext);
+    await postgresDbContext.Database.ExecuteSqlAsync($"""
+      UPDATE jobs.jobs SET status = 'dead', attempt = 8, finished_at = now(), cancel_requested = true,
+        next_run_at = now() + interval '1 day'
+      """);
+    Guid key = Guid.NewGuid();
+    await postgresDbContext.Database.ExecuteSqlAsync($"""
+      INSERT INTO jobs.schedules (id, type_name, payload_version, payload, cron, time_zone, next_run_at)
+      VALUES ({key}, 'future', 1, jsonb_build_object(), '0 0 1 1 *', 'UTC', now() + interval '1 day')
+      """);
+    ListJobs.Response response = await jobStore.ListAsync("dead", 0, default);
+    Guid job = response.Jobs.Single().Key;
+    DateTimeOffset next = response.Schedules.Single().NextRunAt;
+    (await jobStore.ApplyAsync(job, ManageJob.JobOperation.Retry, default)).ShouldBeTrue();
+    (await jobStore.ApplyAsync(job, ManageJob.JobOperation.Retry, default)).ShouldBeFalse();
+    (await jobStore.ApplyAsync(key, ManageJob.JobOperation.Pause, default)).ShouldBeTrue();
+    response = await jobStore.ListAsync("pending", 0, default);
+    response.Jobs.Single().Attempt.ShouldBe(0);
+    response.Jobs.Single().CancelRequested.ShouldBeFalse();
+    response.Schedules.Single().Paused.ShouldBeTrue();
+    (await jobStore.ClaimAsync(Worker, default)).Lease.ShouldNotBeNull().Key.ShouldBe(job);
+    (await jobStore.ApplyAsync(key, ManageJob.JobOperation.Resume, default)).ShouldBeTrue();
+    response = await jobStore.ListAsync("pending", 0, default);
+    response.Jobs.ShouldBeEmpty();
+    response.Schedules.Single().Paused.ShouldBeFalse();
+    response.Schedules.Single().NextRunAt.ShouldBe(next);
   }
 
   public static async Task Eight_expirations_stop_dispatch_without_a_failure_update()

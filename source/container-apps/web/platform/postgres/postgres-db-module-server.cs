@@ -85,8 +85,10 @@ public sealed partial class PostgresDbModule : IModule
       ?? configuration.GetConnectionString(PostgresDatabaseResourceName);
 
     serviceCollection.AddSingleton<JobSignal>();
-    serviceCollection.AddScoped<IJobStore>(serviceProvider => new JobStore(serviceProvider.GetService<PostgresDbContext>(),
+    serviceCollection.AddScoped<JobStore>(serviceProvider => new JobStore(serviceProvider.GetService<PostgresDbContext>(),
       serviceProvider.GetRequiredService<JobSignal>(), serviceProvider.GetServices<IJobReader>()));
+    serviceCollection.AddScoped<IJobStore>(serviceProvider => serviceProvider.GetRequiredService<JobStore>());
+    serviceCollection.AddScoped<TimeWarp.Architecture.Features.Admin.Jobs.IJobAdministration>(serviceProvider => serviceProvider.GetRequiredService<JobStore>());
     if (string.IsNullOrWhiteSpace(connectionString))
     {
       return;
@@ -158,7 +160,6 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.AddScoped<IProtectedSecretStore, EfProtectedSecretStore>();
     serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
 #if postgres
-    serviceCollection.AddScoped<JobStore>();
     serviceCollection.AddSingleton<JobPump>();
     serviceCollection.AddHostedService<JobWorker>();
 #endif

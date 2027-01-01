@@ -44,6 +44,7 @@ global using Microsoft.EntityFrameworkCore.Storage;
 global using Microsoft.Extensions.Logging;
 global using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 global using System.Globalization;
+global using TimeWarp.Architecture.Features.Admin.Jobs;
 global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 global using TimeWarp.Architecture.Features.AgentLinks.Domain;
