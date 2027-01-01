@@ -4,6 +4,7 @@ Fri Jan  1 11:56:30 UTC 2027
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T12:33:48Z
 - Conflict: verify found origin/master (cc9301d99) conflicting in kanban/in-progress/736-rfc-inbound-email-async-human-agent-reply-loop/task.md; implement merges that commit and resolves (try 1 of 2) — 2027-01-01T12:28:53Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session aa3a618e-ae7c-4b60-8e00-53a7b3dc4fd4, max-turns 200, artifacts verdict.json — 2027-01-01T12:37:14Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T12:52:06Z
 ## Goal (implementer restatement)
 Move the outbound mail seam into a packable `TimeWarp.Mail` library and replace the plain-text message with the message task 726 resolved. The web app always references the library. No new `.template.config/template.json` symbol. Adapter packages, the live-sender fence, postgres rows, and the one-click endpoint are not this task.
 - Add `source/libraries/timewarp-mail/` (`PackageId` `TimeWarp.Mail`, namespace `TimeWarp.Mail`) and a `UseMailPackages` switch beside `UseIdentityPackages` in root `Directory.Build.props`
