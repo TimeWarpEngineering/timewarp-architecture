@@ -1,5 +1,6 @@
 ## Session
 Fri Jan  1 22:25:06 UTC 2027
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T23:14:12Z
 
 ## Goal (implementer restatement)
 Add `/admin/jobs` and the two job permission ids. The binding rules are `skills/tw-background-jobs`, Decision 5. Locate `rfc/rfc.md` with `find kanban -type f -path '*/728-rfc-durable-background-jobs-scheduling-distributed-locks/rfc/rfc.md'` (exactly one match). Do not re-open the ballot.
