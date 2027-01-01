@@ -18,6 +18,8 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 
 ## Session
 
+- Round 3 general reviewer, Codex session `01a2d184-a3db-70b0-9880-9b03007d3229`, effort 3, budget 200 turns, harness uncapped. Read-only delta check by `check` (GPT-6-luna).
+
 - Round 2 general reviewer, Codex session `01a2d15f-89f9-71c3-92cb-963657eac27a`, effort 2, budget 120 turns, harness uncapped. Read-only reference check by `lookup` (GPT-6-luna).
 
 - Implementer: Grok session on task 736 (2027-01-01)
@@ -38,6 +40,15 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 ## Results
 
 Merged origin/master so task 726-001's `TimeWarp.Mail` extraction and this task's inbound trust fold both stand. `EmailMessage` now lives in `source/libraries/timewarp-mail/email-message.cs`, with `ReplyTo`, `MessageId`, `InReplyTo`, and `References`, and its Design region records that inbound attribution is `InboundReplyTrust`. Attribution still requires a transport check, aligned DKIM pass, and a DMARC pass. The verified address must name the same principal as the token and the same addr-spec the token was issued to. A consumed `BrowserConfirmation` or `Rejected` stays open, so a later stronger delivery runs once and the effect already consumed does not run again. `NamedAction` and `UntrustedText` finalize their own effects. The issuer and the verification ceremony share `TimeWarp.Mail.Inbound`. `Issue` stays internal, the web application is not a friend of that assembly, and child 736-001 carries the compilation check of both sides. The ceremony store in 736-003 compiles into that library. Children 736-001 through 736-004 follow the resolution.
+
+### Round 3 review disposition
+
+Changes requested at `6b6f19d503913164f781564917087cd0a4963d41`. Three rounds, general roster, effort 3 this round. Eight bugs fixed, two open, no exceptions, suggestions or nits. M4, M8 and M9 now cover consumption between deliveries, issuer placement and a different verified address on the same principal. M1–M3, M5 and M6 remain fixed.
+
+- M7 reopened. The merge changed the mail assembly used in generated apps. The current validation record omits template smoke for both generated variants.
+- M10. Decision 2 and 736-002 store a recipient hash, while Decision 3 and the trust function take the original address. Align the stored representation and the trust input, and exercise the comparison with a value from that representation.
+
+Reviewed the recorded warning-free build, five passing runfiles and audit result without rerunning gates. Host records are `review/review-framework.md`, `review/round-3/merged.md` and `review/round-3/verdict.json`.
 
 ### Round 2 review disposition
 
@@ -119,3 +130,4 @@ The first restatement treated "do not trust raw From" as the whole sender rule a
 - Round 1: ChangesRequested — M1 through M7. The earlier fix pass addressed them.
 - Round 2: ChangesRequested — open M4, M8, M9. The earlier fix pass addressed them.
 - Verify then failed on the merge with `origin/master` `ae2f39963`. This pass merges that ref and keeps both the extraction and the trust fold. The host runs verify, then review.
+- Round 3: Blocked — open M7, M10
