@@ -16,18 +16,20 @@
 - Codex ballot: session `01a2d123-4823-7953-b8f0-bb5ac159078e`, model `gpt-6.3-astra` (the ballot names itself GPT-6)
 - Claude adversarial ballot: model `claude-opus-5-6`, effort high. No session id was printed
 - grok-4.7 first consult hit max turns (log task `30bf2a91-64e5-4d14-8f66-c5d449fded10`) and cast no ballot. The retry ballot is the one in the tally. No session id was printed
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d142-5f26-7693-9443-4bc017cbec6e, max-turns 500, Done — 2027-01-01T12:52:54Z
 
 ## Results
 
-Three reviewers voted A on all five decisions. The shared blob port lives outside `Features`, puts are proxied and create-only, and the receipt exists only after a signature check and a hash. CSV and Excel are Sep, SpreadCheetah, and Sylvan.Data.Excel. No PDF library is pinned. Browser print does not close task 665's unattended-PDF sentence, and that work stays deferred with S3. This task lands the port, the memory store, `CsvFormula`, `ImportPreviewToken`, the print tokens, and the skill rows. Children `731-001`, `731-002`, and `731-003` carry the adapters, the parsers, and the report page. `ganda repo audit --fix` passed 49 checks, and its released-version check set `<Version>` to `2.0.0-beta.56`.
+Three reviewers voted A on all five decisions. The shared blob port lives outside `Features`, puts are proxied and create-only, and the receipt exists only after a signature check and a hash. CSV and Excel are Sep, SpreadCheetah, and Sylvan.Data.Excel. No PDF library is pinned. Browser print does not close task 665's unattended-PDF sentence, and that work stays deferred with S3. This task lands the port, the memory store, `CsvFormula`, `ImportPreviewToken`, the print tokens, and the skill rows. Children `731-001`, `731-002`, and `731-003` carry the adapters, the parsers, and the report page. `ganda repo audit --fix` passed 49 checks, and its released-version check set `<Version>` to `2.0.0-beta.56`. The dark home screen keeps print paper white and print ink dark in [evidence/tokens.png](evidence/tokens.png).
 
 ### How to validate
 
-- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 57.5s
-- `./bin/dev test source/container-apps/web/platform/blobs/memory-blob-store-tests.cs source/container-apps/web/platform/documents/document-import-tests.cs` — `document-import-tests.cs` passed. `memory-blob-store-tests.cs` failed IDE0007 and IDE0008 before the `var` fix
-- `./bin/dev test source/container-apps/web/platform/blobs/memory-blob-store-tests.cs` — passed in 6.4s after that fix
-- `./bin/dev lint-skills` — 17 skills passed, skill specs valid
-- `ganda repo audit --fix` — 49 passed, 0 failed
+- Smoke: `./bin/dev run`, open http://localhost:63620/ as a signed-out visitor, and read `--twe-print-paper` and `--twe-print-ink` from the loaded stylesheet with the screen dark. Expect `#ffffff` and `#1a1d28`. The sheet in [evidence/tokens.png](evidence/tokens.png) is that computed pair. Notes are in [evidence/readme.md](evidence/readme.md).
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 139.1s. Full log: `artifacts/dev-logs/build.log`
+- `./bin/dev test source/container-apps/web/platform/blobs/memory-blob-store-tests.cs` — passed in 6.4s on the product tree, before this evidence fix. This fix did not edit that file or production code.
+- `./bin/dev test source/container-apps/web/platform/documents/document-import-tests.cs` — passed on the product tree, before this evidence fix. This fix did not edit that file or production code.
+- `./bin/dev lint-skills` — 17 skills passed, skill specs valid, on the product tree
+- `ganda repo audit --fix` — 49 passed, 0 failed. `--fix` left no further diff on this evidence fix.
 
 ## Checklist additions
 
