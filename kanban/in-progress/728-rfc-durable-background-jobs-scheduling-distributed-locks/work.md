@@ -23,8 +23,11 @@
 - Round 2 general review, effort 2, Codex session 01a2d16e-d7e8-71e2-b146-44edb82a9bba, bound 120 (harness uncapped). Read-only cross-check by gpt-6-luna.
 - Fix pass implement-fix-3: Grok 4.7 (2027-01-01). Addresses review round 2 M1, M7, and M8.
 - Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d170-0202-7ba1-ac08-f34f01fc2efa, max-turns 500, Done — 2027-01-01T14:07:45Z
+- Round 3 general review, effort 2, Codex session 01a2d196-2a41-7121-a90c-c4ef6461977e, bound 120 (harness uncapped). Read-only task and validation cross-check by gpt-6.2-sol.
 
 ## Results
+
+Round 3 disposition — changes requested. General review at effort 2 found 8 fixed bugs (M1–M8) and 1 open bug (M9), with no suggestions, nits, or exceptions. The goal matches the original task. Reviewed the recorded gates without rerunning them. See `review/review-framework.md` and the host's `review/round-3/merged.md` and `review/round-3/verdict.json`.
 
 Review round 2 left M1, M7, and M8 open. This pass closes them in the binding skill, Decision 4, invariant 8, and children 728-001 and 728-002. Round 1's M2–M6 stay closed. The startup-only snapshot from the previous pass is replaced: a running worker discovers another replica's commit on a 15-minute read.
 
@@ -63,3 +66,5 @@ The goal is unchanged: do not keep Neon awake, and do not poll on an interval of
 
 - Round 1: Changes requested — M1, M2, M3, M4, M5, M6. The implement-fix-2 pass addressed them.
 - Round 2: Changes requested — M1, M7, M8. This pass addresses them. M2–M6 stay closed.
+- Round 3 — M1, M7 and M8 are fixed. M9 remains open. If another replica cancels the last pending job before the local claim, the empty-claim rule at `skills/tw-background-jobs/SKILL.md:135` sends the worker to discovery even when a known schedule is due sooner. Preserve the schedule in the replacement set after 728-002, align Decision 4, and cover this race in 728-002.
+- Round 3: Blocked — open M9
