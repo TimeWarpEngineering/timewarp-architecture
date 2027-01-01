@@ -5,6 +5,7 @@
 #region Design
 // Snapshot all caller collections before validation. Transport and category policy own reserved
 // headers. Whitespace is rejected in addresses before trimming can disguise a malformed recipient.
+// Inbound attribution is InboundReplyTrust, not this type.
 #endregion
 
 namespace TimeWarp.Mail;

@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// No credentials and no provider SDK. DevelopmentEmailSender (Mail:Sender "Development") logs and,
+// Outbound only. Receiving a reply is not this port. No credentials and no provider SDK.
+// DevelopmentEmailSender (Mail:Sender "Development") logs and,
 // when Mail:PickupDirectory is set, writes a file; otherwise UnconfiguredEmailSender throws.
 // A provider package replaces this registration after MailModule. This assembly does not reference
 // a vendor. A send may throw; callers that have already committed work treat that throw as
