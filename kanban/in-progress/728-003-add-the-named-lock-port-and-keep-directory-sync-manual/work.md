@@ -6,6 +6,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0362e860-923a-4dbe-b9ef-c36b0c0c98bd, max-turns 80, artifacts verdict.json — 2027-01-01T17:04:15Z
 
 - Fix pass 2, Codex, 2027-01-01 UTC. Address M1 registration selection, M2 validation and M3 owner re-entry.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T19:16:24Z
 
 ## Goal (implementer restatement)
 
