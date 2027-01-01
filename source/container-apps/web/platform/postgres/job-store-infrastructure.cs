@@ -36,7 +36,7 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
               {idempotencyKey}, {singletonKey}, 'pending', 0, now(), false)
       ON CONFLICT DO NOTHING
       """, cancellationToken).ConfigureAwait(false);
-    if (inserted > 0) jobSignal.Mark(dbContextTransaction.GetDbTransaction());
+    if (inserted > 0) RequiredPostgresDbContext.PendingJobWake = (dbContextTransaction.TransactionId, jobSignal);
     return inserted > 0;
   }
 
@@ -107,7 +107,7 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
     int changed = await RequiredPostgresDbContext.Database.ExecuteSqlAsync(updateFormattableString, cancellationToken).ConfigureAwait(false);
     if (changed > 0)
     {
-      if (RequiredPostgresDbContext.Database.CurrentTransaction is { } dbContextTransaction) jobSignal.Mark(dbContextTransaction.GetDbTransaction());
+      if (RequiredPostgresDbContext.Database.CurrentTransaction is { } dbContextTransaction) RequiredPostgresDbContext.PendingJobWake = (dbContextTransaction.TransactionId, jobSignal);
       else jobSignal.Wake();
     }
 

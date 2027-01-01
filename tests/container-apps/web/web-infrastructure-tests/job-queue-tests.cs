@@ -134,14 +134,19 @@ internal class Durable_jobs
     (await postgresDbContext.Database.SqlQuery<int>($"SELECT attempt AS \"Value\" FROM jobs.jobs WHERE claim_token IS NULL").SingleAsync()).ShouldBe(8);
   }
 
-  private sealed class Clock : TimeProvider
+  private sealed class Clock(Commands? commands = null) : TimeProvider
   {
     public readonly global::System.Threading.Channels.Channel<(TimeSpan Delay, Action Fire)> TimerChannel =
       global::System.Threading.Channels.Channel.CreateUnbounded<(TimeSpan, Action)>();
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-      TimerChannel.Writer.TryWrite((dueTime, () => callback(state)));
+      int baseline = commands?.Count ?? 0;
+      TimerChannel.Writer.TryWrite((dueTime, () =>
+      {
+        commands?.Count.ShouldBe(baseline);
+        callback(state);
+      }));
       return new IdleTimer();
     }
 
@@ -170,11 +175,25 @@ internal class Durable_jobs
 
   private sealed class Commands : DbCommandInterceptor
   {
-    public int Reads { get; private set; }
+    private int CommandCount;
+    public int Count => Volatile.Read(ref CommandCount);
+
+    private void Record(DbCommand dbCommand)
+    {
+      if (dbCommand.CommandText.Contains("jobs.jobs", StringComparison.Ordinal)) Interlocked.Increment(ref CommandCount);
+    }
+
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand dbCommand,
+      CommandEventData commandEventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+      Record(dbCommand);
+      return base.NonQueryExecutingAsync(dbCommand, commandEventData, result, cancellationToken);
+    }
+
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand dbCommand,
       CommandEventData commandEventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
-      if (dbCommand.CommandText.Contains("jobs.jobs", StringComparison.Ordinal)) Reads++;
+      Record(dbCommand);
       return base.ReaderExecutingAsync(dbCommand, commandEventData, result, cancellationToken);
     }
   }
@@ -182,6 +201,82 @@ internal class Durable_jobs
   public static Task Retry_wakes_without_polling() => RunWorkerAsync(false, true);
   public static Task Survivor_discovers_another_replicas_expired_lease() => RunWorkerAsync(true, false);
   public static Task Unsupported_overdue_row_does_not_hide_supported_deadline() => RunWorkerAsync(false, false);
+
+  private static ServiceProvider BuildWorker(string connection, IJobReader jobReader, Commands commands)
+  {
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton<IJobReader>(jobReader);
+    serviceCollection.AddSingleton<JobSignal>();
+    serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
+    serviceCollection.AddDbContext<PostgresDbContext>(dbContextOptionsBuilder => dbContextOptionsBuilder.UseNpgsql(connection).AddInterceptors(commands));
+    serviceCollection.AddScoped<JobStore>();
+    return serviceCollection.BuildServiceProvider();
+  }
+
+  private sealed class StoppingReader(bool observeCancellation) : IJobReader
+  {
+    public string TypeName => typeof(Request).FullName!;
+    public int Version => 1;
+    public TaskCompletionSource StartedTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task DispatchAsync(IServiceProvider serviceProvider, string payload, CancellationToken cancellationToken)
+    {
+      TaskCompletionSource cancelledTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      await using CancellationTokenRegistration cancellationTokenRegistration = cancellationToken.Register(() => cancelledTaskCompletionSource.TrySetResult());
+      StartedTaskCompletionSource.TrySetResult();
+      await cancelledTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(15), CancellationToken.None);
+      if (observeCancellation) cancellationToken.ThrowIfCancellationRequested();
+    }
+  }
+
+  public static Task Success_during_shutdown_stays_succeeded() => StopHandlerAsync(false, false);
+  public static Task Shutdown_cancellation_requeues_without_an_attempt() => StopHandlerAsync(true, false);
+  public static Task Success_after_a_failed_heartbeat_stays_succeeded() => StopHandlerAsync(false, true);
+
+  private static async Task StopHandlerAsync(bool observeCancellation, bool failHeartbeat)
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await InsertAsync(connection, 1);
+    await using PostgresDbContext postgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    if (failHeartbeat)
+    {
+      await postgresDbContext.Database.ExecuteSqlAsync($"""
+        CREATE FUNCTION fail_heartbeat() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'Heartbeat failed'; END $$;
+        CREATE TRIGGER reject_heartbeat BEFORE UPDATE ON jobs.jobs FOR EACH ROW
+          WHEN (OLD.status = 'leased' AND NEW.status = 'leased') EXECUTE FUNCTION fail_heartbeat()
+        """);
+    }
+
+    StoppingReader stoppingReader = new(observeCancellation);
+    Clock clock = new();
+    await using ServiceProvider serviceProvider = BuildWorker(connection, stoppingReader, new Commands());
+    JobPump jobPump = new(serviceProvider.GetRequiredService<IServiceScopeFactory>(), serviceProvider.GetRequiredService<JobSignal>(),
+      clock, [stoppingReader], NullLogger<JobPump>.Instance);
+    using CancellationTokenSource stopCancellationTokenSource = new();
+    Task loopTask = jobPump.RunAsync(stopCancellationTokenSource.Token);
+    try
+    {
+      await stoppingReader.StartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(15));
+      if (failHeartbeat)
+      {
+        (TimeSpan delay, Action fire) = await clock.NextAsync();
+        delay.ShouldBe(TimeSpan.FromSeconds(20));
+        fire();
+        (await clock.NextAsync()).Delay.ShouldBe(TimeSpan.FromSeconds(5));
+        (await clock.NextAsync()).Delay.ShouldBe(TimeSpan.FromMinutes(15));
+      }
+    }
+    finally
+    {
+      await stopCancellationTokenSource.CancelAsync();
+      try { await loopTask; }
+      catch (OperationCanceledException) when (stopCancellationTokenSource.IsCancellationRequested) { }
+    }
+
+    (await CountAsync(postgresDbContext, observeCancellation ? "pending" : "succeeded")).ShouldBe(1);
+    (await postgresDbContext.Database.SqlQuery<int>($"SELECT attempt AS \"Value\" FROM jobs.jobs").SingleAsync()).ShouldBe(0);
+  }
 
   private static async Task RunWorkerAsync(bool discover, bool retry)
   {
@@ -199,15 +294,9 @@ internal class Durable_jobs
     }
 
     Reader reader = new(retry);
-    Clock clock = new();
     Commands commands = new();
-    ServiceCollection serviceCollection = new();
-    serviceCollection.AddSingleton<IJobReader>(reader);
-    serviceCollection.AddSingleton<JobSignal>();
-    serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
-    serviceCollection.AddDbContext<PostgresDbContext>(dbContextOptionsBuilder => dbContextOptionsBuilder.UseNpgsql(connection).AddInterceptors(commands));
-    serviceCollection.AddScoped<JobStore>();
-    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    Clock clock = new(commands);
+    await using ServiceProvider serviceProvider = BuildWorker(connection, reader, commands);
     JobPump jobPump = new(serviceProvider.GetRequiredService<IServiceScopeFactory>(), serviceProvider.GetRequiredService<JobSignal>(),
       clock, [reader], NullLogger<JobPump>.Instance);
     using CancellationTokenSource stopCancellationTokenSource = new();
@@ -230,9 +319,6 @@ internal class Durable_jobs
         await writerPostgresDbContext.Database.ExecuteSqlAsync($"UPDATE jobs.jobs SET next_run_at = now() WHERE payload_version = 1");
       }
 
-      int reads = commands.Reads;
-      await Task.Yield();
-      commands.Reads.ShouldBe(reads);
       reader.Calls.ShouldBe(retry ? 1 : 0);
       fire();
       (await clock.NextAsync()).Delay.ShouldBe(TimeSpan.FromSeconds(20));
@@ -308,5 +394,20 @@ internal class Durable_jobs
 
     await wakeTask.WaitAsync(TimeSpan.FromSeconds(5));
     (await CountAsync(postgresDbContext, "pending")).ShouldBe(1);
+
+    LostReply lostReply = new(connection, false);
+    await using PostgresDbContext retryPostgresDbContext = new(new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(connection, PostgresRetryPolicy.Configure).AddInterceptors(lostReply, jobSignal).Options);
+    JobStore retryJobStore = new(retryPostgresDbContext, jobSignal, []);
+    Task verifiedWakeTask = jobSignal.WaitAsync(TimeSpan.FromMinutes(15), clock, default);
+    await retryPostgresDbContext.RunDirectoryAsync("jobs", async _ =>
+    {
+      await retryJobStore.EnqueueAsync(new Request("lost reply"), 1);
+      verifiedWakeTask.IsCompleted.ShouldBeFalse();
+      return null;
+    }, default);
+    await verifiedWakeTask.WaitAsync(TimeSpan.FromSeconds(5));
+    lostReply.Commits.ShouldBe(1);
+    (await CountAsync(postgresDbContext, "pending")).ShouldBe(2);
   }
 }

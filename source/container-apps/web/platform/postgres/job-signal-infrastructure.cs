@@ -6,23 +6,21 @@ namespace TimeWarp.Architecture.Persistence;
 
 public sealed class JobSignal : Microsoft.EntityFrameworkCore.Diagnostics.DbTransactionInterceptor
 {
-  private readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Data.Common.DbTransaction, object> WritesConditionalWeakTable = new();
   private readonly System.Threading.Channels.Channel<bool> NotificationChannel = System.Threading.Channels.Channel.CreateBounded<bool>(1);
 
-  internal void Mark(System.Data.Common.DbTransaction dbTransaction) => WritesConditionalWeakTable.GetOrCreateValue(dbTransaction);
   internal void Wake() => NotificationChannel.Writer.TryWrite(true);
 
   public override void TransactionCommitted(System.Data.Common.DbTransaction dbTransaction,
     Microsoft.EntityFrameworkCore.Diagnostics.TransactionEndEventData transactionEndEventData)
   {
     base.TransactionCommitted(dbTransaction, transactionEndEventData);
-    if (WritesConditionalWeakTable.Remove(dbTransaction)) Wake();
+    (transactionEndEventData.Context as PostgresDbContext)?.ConfirmJobWake(transactionEndEventData.TransactionId);
   }
 
   public override Task TransactionCommittedAsync(System.Data.Common.DbTransaction dbTransaction,
     Microsoft.EntityFrameworkCore.Diagnostics.TransactionEndEventData transactionEndEventData, CancellationToken cancellationToken = default)
   {
-    if (WritesConditionalWeakTable.Remove(dbTransaction)) Wake();
+    (transactionEndEventData.Context as PostgresDbContext)?.ConfirmJobWake(transactionEndEventData.TransactionId);
     return base.TransactionCommittedAsync(dbTransaction, transactionEndEventData, cancellationToken);
   }
 

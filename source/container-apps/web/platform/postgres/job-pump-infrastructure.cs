@@ -5,7 +5,9 @@
 #region Design
 // Postgres computes relative durations so host clock skew cannot move eligibility. Only a
 // missed claim discards overdue minima. Recovery from an unavailable database uses discovery
-// cadence. A failed heartbeat abandons the lease for reclamation, even if the handler returns.
+// cadence. A failed heartbeat cancels the handler and leaves unfinished work for reclamation.
+// A normal return still attempts completion even during shutdown or heartbeat failure. The
+// claim token fences that update if another worker has already reclaimed the lease.
 #endregion
 
 namespace TimeWarp.Architecture.Persistence;
@@ -91,11 +93,14 @@ public sealed partial class JobPump(IServiceScopeFactory serviceScopeFactory, Jo
       await doneCancellationTokenSource.CancelAsync().ConfigureAwait(false);
     }
 
-    if (await heartbeatTask.ConfigureAwait(false))
+    bool heartbeatSucceeded = await heartbeatTask.ConfigureAwait(false);
+    if (jobOutcome == JobOutcome.Failure)
     {
-      await jobStore.CompleteAsync(jobLease, stoppingCancellationToken.IsCancellationRequested ? JobOutcome.Shutdown : jobOutcome,
-        CancellationToken.None).ConfigureAwait(false);
+      if (!heartbeatSucceeded) return;
+      if (stoppingCancellationToken.IsCancellationRequested) jobOutcome = JobOutcome.Shutdown;
     }
+
+    await jobStore.CompleteAsync(jobLease, jobOutcome, CancellationToken.None).ConfigureAwait(false);
   }
 
   private async Task<bool> MonitorAsync(JobLease jobLease, Func<Task> cancelHandler, CancellationToken doneCancellationToken)
