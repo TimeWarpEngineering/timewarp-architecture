@@ -76,7 +76,10 @@ Live mail now checks the recipient allowlist and local suppression records befor
 
 Two rounds, effort 3, general reviewer. Round 2 confirmed M1–M9 fixed and raised one nit, M10, marked wontfix. Final counts are 0 open, 9 fixed (6 bugs, 2 suggestions, 1 nit) and 1 wontfix nit. Outcome is accepted-exceptions. See [disposition](review/disposition.md) and [framework](review/review-framework.md). The host writes the round 2 findings under `review/round-2/`.
 
+Round 3 reviewed the CI fix pass, a682e6227..de5fa9d4e, and raised one bug, M11, which is open. The mail contracts refuse linked agents and the delegation test was given an exemption, with no recorded reason. The round 2 disposition no longer stands until M11 is settled. Current counts are 1 open bug, 9 fixed and 1 wontfix nit. The host writes the round 3 findings under `review/round-3/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Done
+- Round 3: Blocked — open M11
