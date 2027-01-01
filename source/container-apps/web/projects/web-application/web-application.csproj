@@ -56,9 +56,4 @@
     <EmbeddedResource Include="../../../aspire/projects/aspire-app-host/public-suffix-list.dat" LogicalName="public_suffix_list.dat" />
   </ItemGroup>
 
-  <!-- VerificationBoundary.Issue is internal. The trust runfile and the Jaribu aggregator are the test callers. -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="inbound-reply-trust-tests" />
-    <InternalsVisibleTo Include="web-jaribu-tests" />
-  </ItemGroup>
 </Project>

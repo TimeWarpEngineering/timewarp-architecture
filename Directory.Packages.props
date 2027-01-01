@@ -27,6 +27,8 @@
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-source-version.props" />
   <ItemGroup>
     <PackageVersion Include="MailKit" Version="5.2.1" />
+    <PackageVersion Include="MimeKit.Core" Version="5.2.1" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="Polly.Core" Version="8.7.0" />
   </ItemGroup>
   <PropertyGroup>
