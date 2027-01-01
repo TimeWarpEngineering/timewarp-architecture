@@ -1,6 +1,7 @@
 ## Session
 Implementation 2027-01-02, Codex
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T22:00:24Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69742a96-0aae-46e2-9beb-bef951470023, max-turns 200, artifacts verdict.json — 2027-01-01T22:04:59Z
 
 ## Goal (implementer restatement)
 Build the inbound inbox, the mailbox cursor, the plain-text reduction, and the development `.eml` intake. No vendor SDK. `web-server` does not reference this library. No new `.template.config/template.json` symbol and no `Use*` switch.
@@ -18,6 +19,10 @@ Build the inbound inbox, the mailbox cursor, the plain-text reduction, and the d
 - Plain-text reduction prefers the text part, does not fetch remote images, and does not decode a `data:` URI. Failure yields empty untrusted text. `UntrustedText` does not write a stage or call a mutating tool
 CrunchIt keeps tag parsing. This library does not map `[PRE CLOSE]`, `[P&L READY]`, `[Sales Tax Complete]`, or `[FINAL MONTH END REPORTS]` to a stage. A proposal a human confirms is the caller's job.
 Task 731 is the durable blob port. Until it exists, a kept attachment blocks the cursor. Task 728 is the drainer. This task does not add Hangfire, TickerQ, or Wolverine.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
 ## Notes
 
