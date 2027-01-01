@@ -6,7 +6,8 @@
 // The store owns the slice segment and prefixes it. A caller cannot name another slice's key.
 // Each segment is one lowercase token, so a dotted namespace is not a path. The full key is
 // three segments and is write-once: a second put of the same name is a rejection, because a
-// receipt names those exact bytes.
+// receipt names those exact bytes. The default value is not a name. ThrowIfUninitialized
+// rejects it before any store builds a key, and every adapter calls that method.
 #endregion
 
 namespace TimeWarp.Architecture.Blobs;
@@ -40,6 +41,16 @@ public readonly record struct BlobName
     }
 
     return new BlobName(scope, name);
+  }
+
+  public static void ThrowIfUninitialized(BlobName blobName)
+  {
+    if (IsSegment(blobName.Scope, MaxScopeLength) && IsSegment(blobName.Name, MaxNameLength))
+    {
+      return;
+    }
+
+    throw new ArgumentException("Blob name must come from BlobName.Create.", nameof(blobName));
   }
 
   internal static bool IsSegment(string? value, int maxLength)

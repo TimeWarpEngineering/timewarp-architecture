@@ -5,7 +5,8 @@
 #region Design
 // The claimed type is a claim. Match decides from the bytes. A null scanner is not a scan,
 // and a scanner that throws fails the put closed. text/csv uses the same plain-text rule as
-// text/plain: no NUL, and no html, script, or svg prefix.
+// text/plain: no NUL, and no html, script, or svg prefix. The caller supplies that rule.
+// CsvFormula does not inspect bytes.
 #endregion
 
 namespace TimeWarp.Architecture.Blobs;

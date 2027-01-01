@@ -4,7 +4,10 @@
 
 #region Design
 // The body is buffered up to the policy cap, then sniffed and hashed, and only then inserted.
-// A second put of the same name leaves the first bytes in place. The memory provider is not
+// Each read asks for the bytes still allowed plus one, so an over-cap stream is not copied
+// into the rented buffer. A second put of the same name leaves the first bytes in place.
+// Delete removes those bytes and retires the name, so a later put cannot replace them.
+// BlobName.ThrowIfUninitialized runs before the key is built. The memory provider is not
 // the durable store: a host module refuses it when durable blob rows are registered. The
 // buffer ceiling is 32 MiB because this implementation is not the large-object adapter.
 #endregion
@@ -18,6 +21,8 @@ public sealed class MemoryBlobStore : IBlobStore
   public const long BufferCeiling = 32L * 1024L * 1024L;
 
   private readonly Dictionary<string, byte[]> Objects = new(StringComparer.Ordinal);
+
+  private readonly HashSet<string> RetiredKeys = new(StringComparer.Ordinal);
 
   private readonly object Gate = new();
 
@@ -93,7 +98,7 @@ public sealed class MemoryBlobStore : IBlobStore
     DateTimeOffset writtenAt = TimeProvider.GetUtcNow();
     lock (Gate)
     {
-      if (Objects.ContainsKey(storageKey))
+      if (Objects.ContainsKey(storageKey) || RetiredKeys.Contains(storageKey))
       {
         return new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists);
       }
@@ -133,13 +138,21 @@ public sealed class MemoryBlobStore : IBlobStore
     cancellationToken.ThrowIfCancellationRequested();
     lock (Gate)
     {
-      Objects.Remove(StorageKey(blobName));
+      string storageKey = StorageKey(blobName);
+      if (Objects.Remove(storageKey))
+      {
+        RetiredKeys.Add(storageKey);
+      }
     }
 
     return Task.CompletedTask;
   }
 
-  private string StorageKey(BlobName blobName) => $"{Slice}/{blobName.Scope}/{blobName.Name}";
+  private string StorageKey(BlobName blobName)
+  {
+    BlobName.ThrowIfUninitialized(blobName);
+    return $"{Slice}/{blobName.Scope}/{blobName.Name}";
+  }
 
   private static async Task<byte[]?> ReadBoundedAsync(Stream contentStream, long maxBytes, CancellationToken cancellationToken)
   {
@@ -150,7 +163,9 @@ public sealed class MemoryBlobStore : IBlobStore
       long total = 0;
       while (true)
       {
-        int read = await contentStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+        long room = maxBytes - total + 1;
+        int limit = room >= buffer.Length ? buffer.Length : (int)room;
+        int read = await contentStream.ReadAsync(buffer.AsMemory(0, limit), cancellationToken).ConfigureAwait(false);
         if (read == 0)
         {
           break;

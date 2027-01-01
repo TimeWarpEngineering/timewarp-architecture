@@ -5,11 +5,12 @@
 #:property PublishAot=false
 
 #region Purpose
-// Proves the memory blob store sniffs before it writes and refuses a second put of the same name.
+// Proves the memory blob store sniffs before it writes, refuses a default name, retires a deleted name, and limits each read to the cap.
 #endregion
 
 #region Design
 // The signature accepts only the PNG prefix used here. A scanner that throws is ScanFailed.
+// CountingStream is not seekable and records the largest count a read was asked to fill.
 // The class is internal so the Jaribu underscores are not public identifiers.
 #endregion
 
@@ -82,6 +83,62 @@ internal class MemoryBlobStore_Given_
     (await memoryBlobStore.ExistsAsync(blobName)).ShouldBeFalse();
   }
 
+  public static async Task DefaultName_Should_BeRejectedByPutReadExistsAndDelete()
+  {
+    MemoryBlobStore memoryBlobStore = NewStore();
+    BlobName blobName = default;
+    await Should.ThrowAsync<ArgumentException>(
+      () => memoryBlobStore.PutAsync(blobName, new MemoryStream([1, 2, 3, 4]), PngPolicy(8)));
+    await Should.ThrowAsync<ArgumentException>(() => memoryBlobStore.OpenReadAsync(blobName));
+    await Should.ThrowAsync<ArgumentException>(() => memoryBlobStore.ExistsAsync(blobName));
+    await Should.ThrowAsync<ArgumentException>(() => memoryBlobStore.DeleteAsync(blobName));
+  }
+
+  public static async Task DeletedName_Should_RejectALaterPutOfDifferentBytes()
+  {
+    MemoryBlobStore memoryBlobStore = NewStore();
+    var blobName = BlobName.Create("owner", "file");
+    byte[] first = [0x89, 0x50, 0x4E, 0x47, 1];
+    byte[] second = [0x89, 0x50, 0x4E, 0x47, 2];
+    BlobPutResult firstBlobPutResult = await memoryBlobStore.PutAsync(blobName, new MemoryStream(first), PngPolicy(8));
+    firstBlobPutResult.ShouldBeOfType<BlobPutResult.Accepted>();
+    await memoryBlobStore.DeleteAsync(blobName);
+    (await memoryBlobStore.ExistsAsync(blobName)).ShouldBeFalse();
+    (await memoryBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+    BlobPutResult replacementBlobPutResult = await memoryBlobStore.PutAsync(blobName, new MemoryStream(second), PngPolicy(8));
+    replacementBlobPutResult.ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+    (await memoryBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+  }
+
+  public static async Task BoundedRead_Should_AskOnlyForTheAllowancePlusOne()
+  {
+    MemoryBlobStore memoryBlobStore = NewStore();
+    var exactBlobName = BlobName.Create("owner", "exact");
+    byte[] exactPng = [0x89, 0x50, 0x4E, 0x47];
+    await using CountingStream exactCountingStream = new(exactPng);
+    exactCountingStream.CanSeek.ShouldBeFalse();
+    BlobPutResult exactBlobPutResult = await memoryBlobStore.PutAsync(exactBlobName, exactCountingStream, PngPolicy(4));
+    BlobPutResult.Accepted accepted = exactBlobPutResult.ShouldBeOfType<BlobPutResult.Accepted>();
+    accepted.BlobReceipt.Length.ShouldBe(exactPng.Length);
+    exactCountingStream.MaxCount.ShouldBeLessThanOrEqualTo(5);
+    exactCountingStream.MaxCount.ShouldBeGreaterThan(0);
+    await using Stream? contentStream = await memoryBlobStore.OpenReadAsync(exactBlobName);
+    contentStream.ShouldNotBeNull();
+    byte[] roundTrip = new byte[exactPng.Length];
+    int count = await contentStream.ReadAsync(roundTrip);
+    count.ShouldBe(exactPng.Length);
+    roundTrip.ShouldBe(exactPng);
+
+    var overBlobName = BlobName.Create("owner", "over");
+    byte[] overPng = [0x89, 0x50, 0x4E, 0x47, 9];
+    await using CountingStream overCountingStream = new(overPng);
+    overCountingStream.CanSeek.ShouldBeFalse();
+    BlobPutResult overBlobPutResult = await memoryBlobStore.PutAsync(overBlobName, overCountingStream, PngPolicy(4));
+    overBlobPutResult.ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.TooLarge);
+    overCountingStream.MaxCount.ShouldBeLessThanOrEqualTo(5);
+    (await memoryBlobStore.ExistsAsync(overBlobName)).ShouldBeFalse();
+  }
+
   private static MemoryBlobStore NewStore() => new("feedback", new FixedClock());
 
   private static BlobPutPolicy PngPolicy(long maxBytes) => new(maxBytes, "image/png", Png);
@@ -109,6 +166,64 @@ internal class MemoryBlobStore_Given_
   {
     public ValueTask<bool> AcceptAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
       throw new InvalidOperationException("scanner broke");
+  }
+
+  private sealed class CountingStream : Stream
+  {
+    private readonly byte[] Payload;
+
+    private int Offset;
+
+    public CountingStream(byte[] payload)
+    {
+      Payload = payload;
+    }
+
+    public int MaxCount { get; private set; }
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => false;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position
+    {
+      get => throw new NotSupportedException();
+      set => throw new NotSupportedException();
+    }
+
+    public override void Flush()
+    {
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => ReadInto(buffer.AsSpan(offset, count));
+
+    public override int Read(Span<byte> buffer) => ReadInto(buffer);
+
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      return new ValueTask<int>(ReadInto(buffer.Span));
+    }
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    private int ReadInto(Span<byte> buffer)
+    {
+      MaxCount = Math.Max(MaxCount, buffer.Length);
+      int available = Payload.Length - Offset;
+      int take = Math.Min(buffer.Length, available);
+      Payload.AsSpan(Offset, take).CopyTo(buffer);
+      Offset += take;
+      return take;
+    }
   }
 }
 }

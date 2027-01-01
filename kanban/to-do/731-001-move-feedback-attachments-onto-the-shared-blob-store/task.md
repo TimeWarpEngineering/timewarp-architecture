@@ -16,6 +16,9 @@ No new `.template.config/template.json` symbol. Do not add `AWSSDK.S3`. Do not a
 - [ ] Bind Feedback to one `IBlobStore` for slice `feedback`. Callers pass scope and name only. Puts are create-only. Existing `{owner:N}/{attachment:N}` keys stay readable. New writes use `{feedback}/{scope}/{name}`. Widen `StorageKey` or add a column: `MaxLength` 80 does not fit the three-segment key
 - [ ] Empty, over-cap, and signature mismatch write nothing. A null scanner is success. A scanner that returns false is `ScanRejected`. A scanner that throws is `ScanFailed`. `OperationCanceledException` still propagates
 - [ ] Leave Feedback's module registration inside `#if postgres`. `SmokeNoPostgres` still builds. `Azure.Storage.Blobs` stays a direct reference of `web-infrastructure`
+- [ ] Delete retires the name on Azure, filesystem, and Postgres. A later put is `AlreadyExists` and does not replace the bytes a receipt already named. Reject a default `BlobName` before building a key
+- [ ] A bounded read asks for the remaining allowance plus one byte and does not fill a larger buffer past that allowance
+- [ ] Untrusted downloads set `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. A sniffed type is not inline. The only inline response is Feedback's existing verified image path (png, jpeg, gif, webp) for `img src`, and that response also sets `nosniff`. Response-header tests cover an untrusted download and that image path
 
 ## Notes
 
