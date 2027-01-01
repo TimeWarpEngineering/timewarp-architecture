@@ -25,12 +25,16 @@ Author an opt-in multi-tenancy RFC on this task and fold the accepted decisions 
 
 ## Session
 
+- Round 2 review, general, effort 2, bound 120. Codex session 01a2d162-9f38-7290-b332-5eba2192238d with read-only child checklist and validation lookup by gpt-6-luna (/root/check).
+
 - RFC oracle: Grok, ganda task-work routine rfc (2027-01-01)
 - Implement-fix-2: Grok, review round 1 findings M1–M7 (2027-01-01)
+- Implement-fix-3: Grok, review round 2 finding M3 (2027-01-01)
 
 - Round 1 review, general, effort 2, turn cap 120. Codex session 01a2d153-c55f-77e2-9a10-27e5960149e6 with read-only source lookup by gpt-6-luna (/root/lookup).
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T12:59:25Z
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d155-7ef1-70f2-ba2f-1cdb59c7d02e, max-turns 500, Done — 2027-01-01T13:12:28Z
+- Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d164-307a-7f53-bc0f-2b57d521e475, max-turns 500, Done — 2027-01-01T13:22:03Z
 
 ## Spec corrections
 
@@ -43,6 +47,7 @@ Review round 1 kept the task's goal and corrected the folded resolution. Each or
 - Original (isolation): "Listing the caller's memberships is a principal-scoped query, not the tenant filter." Change: discovery is `timewarp.memberships_for_caller()`, a `SECURITY DEFINER` function of the authenticated principal. A direct query with the organization setting unset still matches nothing, and tenant writes stay fail-closed. PostgreSQL tests for discovery and isolation are on `729-003`.
 - Original (model): "`WorkspaceId` is an optional plain association." Change: that association also has a deferred composite foreign key `(OrganizationId, WorkspaceId)` → `Workspace (OrganizationId, Id)`. Writes and moves that commit a cross-organization pair are rejected in PostgreSQL and in memory. Cases are on `729-002` and `729-003`.
 - Original (membership): "keyed by organization and principal." Change: one typed `MembershipId`, plus a unique index on `(OrganizationId, PrincipalId)`. The generator's one-«Id» rule stays. Generated mapping and duplicate-membership tests are on `729-002`.
+- Original (membership index, after round 1): "A unique `Index` on `(OrganizationId, PrincipalId)` rejects a second membership for the same principal in the same organization. The generated mapping test asserts `HasKey` on `Id` and `HasIndex(...).IsUnique()` on that pair." Change: the unique pair is a second `IEntityTypeConfiguration<Membership>`, not a generated «Index». `OrganizationId` is the aggregation foreign key, the index reader accepts only a declared stored attribute or `Id`, and an attribute with that foreign key's name is rejected. `729-002` still rejects a duplicate membership, and it asserts the unique index on the built EF model. The generator is not widened.
 - Original (resolution): "The HTML document's tenant is `/o/{slug}/...` or a verified hostname that maps to one organization." Change: when both resolve, they must name the same organization. A disagreement, or an unknown slug, is rejected before HTML or tenant data. Matching, conflicting, and unknown-slug cases are on `729-001`.
 - Original (grants): "`Revoke` is checked on every request." Change: every use also checks current expiry, grantee organization, optional principal restriction, and scope. `grants_for_caller()` is how the grantee reads a grant that row security filters to the sharing organization. The sharing context is set only after the checks, and the use record is inserted in that transaction. Denial cases and an audited success are on `729-005`.
 - Original (brand): the contrast list, with empty fields inheriting the deployment section. Change: the shipped `Secondary` `#0085b2` is 4.2018:1 on white. A tenancy composition replaces an empty failing role color with the tenancy default. `Secondary` becomes `#006f96`. The ratios stay. A name-only override against the shipped section is on `729-004`. A generation without the flag still serves `#0085b2`.
@@ -56,28 +61,33 @@ Review round 1 kept the task's goal and corrected the folded resolution. Each or
 - [ ] `729-004` composes the tenant brand on first paint
 - [ ] `729-005` adds revocable cross-tenant grants
 - [x] Review M1–M7 are folded into `skills/tw-tenancy` and into `729-001` through `729-005`
+- [x] Review round 2 M3 puts the membership unique pair in a second entity configuration, not a generated «Index»
 
 ## Results
 
-The tenancy design stays opt-in, with filters and a write stamp on every host and row-level security only behind a separate app role. Review round 1 is folded into `skills/tw-tenancy` and children `729-001` through `729-005`. Membership discovery is `timewarp.memberships_for_caller()` because the `FOR ALL` policy matches nothing before an organization is selected, and tenant writes stay fail-closed. A deferred composite foreign key keeps a workspace in the same organization as the business row. Membership has a typed `MembershipId` and a unique organization/principal index, so the aggregate generator stays one id. A verified host and a document slug that disagree are rejected before tenant data loads. A cross-tenant grant is checked for expiry, grantee, principal, scope, and revocation before the sharing organization is set, and a successful use writes an audit record. A name-only brand override replaces the shipped secondary `#0085b2` (4.2018:1 on white) with `#006f96` without lowering the contrast pairs. The skill describes the flag as accepted design until `729-001` adds it. Principal, Credential, Role, `principal_roles`, Profile, Feedback, SiteSettings, and the credit ledger stay deployment-global.
+The tenancy design stays opt-in. Review round 2 M3 is closed: the unique membership pair is a second `IEntityTypeConfiguration<Membership>`, not a generated «Index», because `OrganizationId` is the aggregation foreign key and the index reader accepts only a declared stored attribute or `Id`. Task `729-002` asserts that unique index on the built EF model and still rejects a duplicate membership. The generator is not widened. The rest of the fold-in is unchanged. Discovery is `timewarp.memberships_for_caller()`, a deferred composite foreign key keeps a workspace in the same organization, a verified host and a document slug that disagree are rejected before tenant data loads, and a grant is checked before the sharing organization is set. A name-only brand override replaces shipped secondary `#0085b2` with `#006f96`. The flag stays described as accepted design until `729-001` adds it. Principal, Credential, Role, `principal_roles`, Profile, Feedback, SiteSettings, and the credit ledger stay deployment-global.
 
 ### Review disposition
+
+Round 2, general, effort 2. Fix pass requested for M3. Four bugs and two suggestions were already fixed, one bug was open, and there were no nits or exceptions. This pass puts the unique pair in a second entity configuration and keeps the duplicate-membership rejection on `729-002`. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
 
 Round 1, general, effort 2, requested a fix on M1–M7. This pass folds those seven findings into the skill, the resolution, and the five child tasks. The host records the review in `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json`.
 
 ### How to validate
 
-Smoke: read `skills/tw-tenancy/SKILL.md` and the checklists in `729-001` through `729-005`. Confirm each finding has a rule and a child item: discovery function (M1, `729-003`), same-organization workspace key (M2, `729-002` and `729-003`), `MembershipId` plus unique pair (M3, `729-002`), matching, conflicting, and unknown-slug documents (M4, `729-001`), grant denial and audited success (M5, `729-005`), name-only override to `#006f96` (M6, `729-004`), and a pending flag status that `729-001` replaces (M7).
+Smoke: read the Membership section of `skills/tw-tenancy/SKILL.md`, Decision 4 in `rfc/rfc.md`, and the membership items in `729-002`. Confirm the unique pair is a second `IEntityTypeConfiguration<Membership>`, the model does not declare an «Index» on `OrganizationId`, and the duplicate-membership rejection stays on `729-002` together with an assertion of the unique index on the built EF model.
 
-Expect: the status names today's symbols `grpc`, `api`, `web`, `yarp`, and `postgres` and no `tenancy` symbol. `memberships_for_caller()` returns only the authenticated principal and does not set `timewarp.organization_id`. A commit that pairs a row with another organization's workspace is rejected. Host A with slug B is rejected before HTML. An expired, wrong-grantee, wrong-principal, out-of-scope, or revoked grant does not set the sharing organization. A name-only save against shipped `appsettings.json` composes secondary `#006f96` at 4.5:1 or better on white, and a generation without the flag still serves `#0085b2`.
+Expect: the generated configuration stays `HasKey` on `MembershipId` and does not emit that index. The index reader is not extended. A second membership for the same principal in the same organization is rejected in memory and by the unique index.
 
-This pass edits the skill, the RFC resolution, `AGENTS.md`, and the child task files. It edits no production C# and no test file, so there is no targeted test run. No page, stylesheet, or script changed, so there is no screenshot.
+This pass edits the skill, the RFC resolution, and `729-002`. It edits no production C# and no test file, so there is no targeted test run. No page, stylesheet, or script changed, so there is no screenshot.
 
-- `./bin/dev build` — PASS, 0 Error(s), 0 Warning(s) in 151.4s (log `/tmp/729-fix-build.log`).
-- `./bin/dev lint-skills` — 18 skill specs passed, including `tw-tenancy` (log `/tmp/729-fix-lint-skills.log`).
-- `ganda repo audit --fix` — pass, 49 passed, 0 failed, 5 warnings. The warnings are existing (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`) plus `kanban-landed` info for live walks 728 and 731. `--fix` changed no file.
+- `./bin/dev build` — PASS, 0 Error(s), 0 Warning(s) in 78.4s (log `artifacts/dev-logs/build.log`).
+- `./bin/dev lint-skills` — 18 skill specs passed, including `tw-tenancy`.
+- `ganda repo audit --fix` — pass, 49 passed, 0 failed, 5 warnings. The warnings are existing (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`) plus `kanban-landed` info for live walks 727, 728, 731, and 736. `--fix` changed no file.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 - Implement-fix-2: folded M1–M7 into the skill and the child tasks
+- Round 2: Blocked — open M3
+- Implement-fix-3: the membership unique pair is a second entity configuration
