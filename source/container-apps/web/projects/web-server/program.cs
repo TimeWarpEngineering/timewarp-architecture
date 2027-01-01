@@ -219,10 +219,7 @@ public partial class Program : IAspNetProgram
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddSingleton<IAppBaseUrlAccessor, HttpAppBaseUrlAccessor>();
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();
-    InMemoryAgentHumanLinkStoresModule.ConfigureServices(serviceCollection, configuration);
-#if postgres
-    PostgresDbModule.ConfigureServices(serviceCollection, configuration);
-#endif
+    ConfigurePersistence(serviceCollection, configuration);
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
     DirectoryEndpoints.Register(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
@@ -388,6 +385,16 @@ public partial class Program : IAspNetProgram
     CommonServerModule.ConfigureEndpoints(webApplication);
     webApplication.MapHub<ChatHub>(ChatHubConstants.Route);
     webApplication.MapTimeWarpStateDevToolsClientConfig();
+  }
+
+  internal static void ConfigurePersistence(IServiceCollection serviceCollection, IConfiguration configuration)
+  {
+    InMemoryAgentHumanLinkStoresModule.ConfigureServices(serviceCollection, configuration);
+#if postgres
+    PostgresDbModule.ConfigureServices(serviceCollection, configuration);
+#endif
+    serviceCollection.AddSingleton<AdvisoryLockRegistry>();
+    serviceCollection.TryAddScoped<IAdvisoryLock, InMemoryAdvisoryLock>();
   }
 
   private static void ConfigureInfrastructure(IServiceCollection serviceCollection)

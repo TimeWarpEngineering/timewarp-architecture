@@ -92,6 +92,7 @@ public sealed partial class PostgresDbModule : IModule
       return;
     }
 
+    serviceCollection.AddScoped<IAdvisoryLock>(serviceProvider => serviceProvider.GetRequiredService<PostgresDbContext>());
     serviceCollection.Configure<PostgresDbOptions>(postgresDbOptions => postgresDbOptions.ConnectionString = connectionString);
 
     _ = serviceCollection.AddDbContext<PostgresDbContext>
