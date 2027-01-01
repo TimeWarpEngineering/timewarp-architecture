@@ -23,7 +23,6 @@
 // is a delegable permission id must list the agent scheme. The in-app assistant's contracts
 // (AgentChats) are out of scope by the task (the human's own tool) and are skipped by namespace.
 // Task 719 requires the three directory operations to check settings.write in a browser session only.
-// Mail administration also requires a browser session and checks admin.access.
 // Assert the policy and scheme for every exception and keep settings.write agent-reachable.
 // The feedback permissions are expected reachable only under `postgres`: a generated app without
 // it has no feedback contracts (template.json excludes features/feedback), task 633.
@@ -230,9 +229,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       {
         [typeof(Admin.DirectorySync.ReadDirectory)] = PermissionIds.SettingsWrite,
         [typeof(Admin.DirectorySync.PreviewDirectory)] = PermissionIds.SettingsWrite,
-        [typeof(Admin.DirectorySync.ApplyDirectory)] = PermissionIds.SettingsWrite,
-        [typeof(Admin.Mail.ReadMail)] = PermissionIds.AdminAccess,
-        [typeof(Admin.Mail.SendTestMail)] = PermissionIds.AdminAccess
+        [typeof(Admin.DirectorySync.ApplyDirectory)] = PermissionIds.SettingsWrite
       };
       List<string> sessionOnly = [];
       HashSet<string> reachable = [with(StringComparer.Ordinal)];
@@ -273,7 +270,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       [
         PermissionIds.ProfileRead, PermissionIds.ProfileWrite, PermissionIds.SettingsRead, PermissionIds.SettingsWrite,
         PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsRead,
-        PermissionIds.AdminPrincipalsManage,
+        PermissionIds.AdminPrincipalsManage, PermissionIds.AdminAccess,
 #if postgres
         PermissionIds.AdminFeedbackManage, PermissionIds.FeedbackFileSelf,
 #endif

@@ -5,7 +5,7 @@
 namespace TimeWarp.Architecture.Features.Admin.Mail;
 
 [ApiEndpoint]
-[EndpointAuthorize(Policy = PermissionIds.AdminAccess, AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession)]
+[EndpointAuthorize(Policy = PermissionIds.AdminAccess, AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken)]
 public static partial class SendTestMail
 {
   [ApiRoute("api/admin/mail/test", HttpVerb.Post)]
