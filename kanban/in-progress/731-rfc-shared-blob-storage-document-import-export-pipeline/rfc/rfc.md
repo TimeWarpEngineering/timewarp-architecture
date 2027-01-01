@@ -51,10 +51,10 @@ Verified in this worktree on 2027-01-01. Package license rows were read from the
 
 ## Objective invariants
 
-These are not balloted. A resolution that breaks one is out of order. Invariant 3 below is the wording the ballots read. The resolution narrows it.
+These are not balloted. A resolution that breaks one is out of order. Invariant 2 in this list is the narrowed rule. The ballots read the sentence quoted under Invariant 2, corrected. Invariant 3 below is the wording the ballots read. The resolution narrows it.
 
 1. **The client does not choose the media type.** `Content-Type`, the file extension, and the file name are claims. Bytes are stored under a type only when a signature check for that type matches. A type with no signature rule is rejected. `text/plain` is a signature rule (no NUL, and no html, script, or svg prefix), not a free pass.
-2. **Untrusted downloads are not executed by the browser.** Every such response sets `X-Content-Type-Options: nosniff`. `Content-Disposition` is `attachment` unless the feature's allow-list marks that verified type as inline. Inline is how Feedback serves images to `img src`. A feature does not get inline for a type it did not sniff.
+2. **Untrusted downloads are not executed by the browser.** Every untrusted download sets `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. A sniffed type is not an inline grant. Feedback's existing image response is a separate display path: png, jpeg, gif, and webp that already passed Feedback's signature check may be `inline` for `img src`, and that response still sets `nosniff`. PDF, text, CSV, and every other download stay `attachment`. No other feature adds an inline type.
 3. **Formula injection is neutralized on the way out.** A CSV or Excel cell whose text begins with `=`, `+`, `-`, `@`, tab, or CR is prefixed with an apostrophe before it is written. Import does not strip that prefix. The source value stays intact in the database.
 4. **The license is OSI-permissive, checked on the pinned version.** Accept MIT, Apache-2.0, BSD, and MS-PL. Reject AGPL, a revenue or seat gate, and a source-available community license. The check is the nuspec `license` expression, or the license file inside that version's nupkg. "The project used to be MIT" is not a pin.
 5. **`SmokeNoPostgres` still builds.** No new `.template.config/template.json` symbol. Feedback's module registration stays inside `#if postgres`. A memory blob store is never the silent fallback in front of durable attachment rows.
@@ -277,9 +277,13 @@ No letter dissent. Every reviewer voted A. The amendments are binding where the 
 
 Maintainer resolution. Letter A stands on all five. The amendments below are the refinements, not a third-option flip, except where a reviewer named a staging write or a deferred PDF package. Staging stays inside the one proxied contract. The PDF package stays unbuilt.
 
+### Invariant 2, corrected
+
+The ballots read: `Content-Disposition` is `attachment` unless the feature's allow-list marks that verified type as inline. That sentence is withdrawn. Untrusted downloads set `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. Sniffing a type does not make it inline. The only inline response is Feedback's existing verified image path (png, jpeg, gif, webp) for `img src`, and that response still sets `nosniff`. PDF, text, CSV, and every other download are `attachment`. No other feature adds an inline type. Child 731-001 carries response-header tests for an untrusted download and for that image path.
+
 ### Invariant 3, corrected
 
-CSV text is the only place an apostrophe prefix is written. A cell is prefixed when it begins with `=`, `@`, tab, or CR, and when it begins with `+` or `-` only if the remainder is not an ASCII number (digits, at most one dot). `+6681` and `-12.5` stay. `+66 81` is prefixed because of the space. Restore strips one leading apostrophe only when the remainder would have been prefixed. A value that was already an apostrophe plus a dangerous tail is ambiguous with that round trip. Excel writes untrusted text as strings, never as formulas, and does not add the apostrophe. `text/csv` uses the same plain-text signature rule as `text/plain`: no NUL, and no html, script, or svg prefix. `CsvFormula` is that rule. The tests cover the phone, the number, and the formula.
+CSV text is the only place an apostrophe prefix is written. A cell is prefixed when it begins with `=`, `@`, tab, or CR, and when it begins with `+` or `-` only if the remainder is not an ASCII number (digits, at most one dot). `+6681` and `-12.5` stay. `+66 81` is prefixed because of the space. Restore strips one leading apostrophe only when the remainder would have been prefixed. A value that was already an apostrophe plus a dangerous tail is ambiguous with that round trip. Excel writes untrusted text as strings, never as formulas, and does not add the apostrophe. `CsvFormula` only writes that prefix. It does not inspect bytes. `text/csv` uses the same plain-text signature rule as `text/plain`: no NUL, and no html, script, or svg prefix. The import child supplies that byte-level policy and rejects the object before storage. Rejection tests cover a NUL and an html, script, or svg prefix. The tests on this task cover the phone, the number, and the formula.
 
 ### Decision 1 — A, refined
 
@@ -287,7 +291,7 @@ CSV text is the only place an apostrophe prefix is written. A cell is prefixed w
 
 The store is constructed for one slice. `BlobName` is scope and name only. The store prefixes `{slice}/{scope}/{name}`. Each segment is lowercase `a-z`, `0-9`, and hyphen, with no leading or trailing hyphen. Slice is at most 32 characters. Scope and name are at most 64. The caller cannot pass another slice's key.
 
-Put is create-only. A second put of the same name returns `AlreadyExists` and leaves the first bytes. `MemoryBlobStore` is that behavior. The memory provider buffers at most 32 MiB. It is an explicit provider. A host that registers durable blob-metadata rows refuses Memory, not only Feedback. Two configured providers fail closed. A provider switch while objects exist refuses startup until a copy migration has run. Until the Feedback child migrates, that host keeps reading `FeedbackAttachments:ConnectionString`.
+Put is create-only. A second put of the same name returns `AlreadyExists` and leaves the first bytes. Delete removes the bytes and retires the name. A later put returns `AlreadyExists` and stores nothing, so a receipt never names a different body. Azure, filesystem, and Postgres adapters keep that retirement. `MemoryBlobStore` is that behavior. The memory provider buffers at most 32 MiB. It is an explicit provider. A host that registers durable blob-metadata rows refuses Memory, not only Feedback. Two configured providers fail closed. A provider switch while objects exist refuses startup until a copy migration has run. Until the Feedback child migrates, that host keeps reading `FeedbackAttachments:ConnectionString`.
 
 The shared key is not the Feedback `StorageKey` column (`MaxLength` 80). Existing `{owner:N}/{attachment:N}` keys stay until that child reads them. The child widens the column or uses a new one.
 
@@ -295,7 +299,7 @@ Azure, filesystem, and Postgres `bytea` are a child. No new template symbol. `AW
 
 ### Decision 2 — A, refined
 
-One proxied write. The port has no presign method. The adapter may stage internally: Azure uncommitted blocks, a filesystem temp file renamed into place, or a buffered `bytea` row. The caller's key is not readable until sniff, hash, and the optional scan have passed. Empty, over-cap, and signature mismatch write nothing. The read stops at the cap and drops the tail.
+One proxied write. The port has no presign method. The adapter may stage internally: Azure uncommitted blocks, a filesystem temp file renamed into place, or a buffered `bytea` row. The caller's key is not readable until sniff, hash, and the optional scan have passed. Empty, over-cap, and signature mismatch write nothing. Each read asks for the remaining allowance plus one byte, then drops the tail. It does not fill a larger buffer past that allowance. A default `BlobName` is rejected before a key is built.
 
 A null scanner is success. A scanner that returns false is `ScanRejected`. A scanner that throws is `ScanFailed`, except `OperationCanceledException`, which propagates. No antivirus daemon ships.
 
