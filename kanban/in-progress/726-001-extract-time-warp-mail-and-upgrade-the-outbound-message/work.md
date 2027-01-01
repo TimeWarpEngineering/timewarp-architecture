@@ -27,7 +27,7 @@ Feedback copy, reply, and status notices are `Transactional`. `MailOptions` stil
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Done
 ## Notes
 
 - Task 726 decisions 2 and 6 govern the extraction. The HTTP accessor and its registration stay in web-server. The sender uses its own private data classification with the host's fallback erasing redactor.
@@ -80,3 +80,10 @@ Smoke with the following commands. Expect no refused project edges, no excluded 
 - `tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed through project class selection. It has no standalone JARIBU_MULTI guard.
 - `./bin/dev test --project architecture-conformance-tests` passed. The project exercises `architecture-package-model.cs`, which has no standalone JARIBU_MULTI guard.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings, including the unpublished TimeWarp.Mail pin.
+
+### Review disposition
+
+- Outcome: accepted-exceptions, 0 open findings after 2 rounds. Roster: general (effort 3 in round 1, effort 2 in round 2).
+- Final counts: bug 1 fixed; suggestion 1 fixed; nit 3 fixed, 1 wontfix.
+- M6 (nit, wontfix, decided by the reviewer): a blank `Mail:FromAddress` or `Mail:FromDisplayName` throws when options bind. Constructed trigger: no appsettings file sets either key. Task 726-003 covers the From settings for the live adapters.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
