@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Outbound sender selection only. This module does not register an inbound adapter.
 // Mail:Sender selects the sender. "Development" (set in appsettings.Development.json) registers
 // DevelopmentEmailSender; any other value or no value registers UnconfiguredEmailSender, which
 // throws so a deployed app without a real provider reports EmailCopySent=false instead of claiming

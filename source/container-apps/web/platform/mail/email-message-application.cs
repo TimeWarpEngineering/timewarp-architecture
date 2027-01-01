@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// No attachments and no from-address. The development sender writes a fixed
+// No attachments and no from-address. Inbound attribution is InboundReplyTrust, not this type.
+// The development sender writes a fixed
 // "From: no-reply@localhost" line in its pickup file. From stays on mail options, not on this
 // type. To and Subject become header lines, so the constructor rejects CR and LF in either
 // (ArgumentException). To is one bare addr-spec: exactly one @, a dot-atom on each side, and
