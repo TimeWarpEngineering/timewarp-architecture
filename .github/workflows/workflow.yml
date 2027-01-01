@@ -8,7 +8,7 @@ name: CI/CD
 #   ci-group        ci (fast), ci (integration), ci (publish): one `dev workflow` phase each. The
 #                   matrix is classify's ci_legs: a pull request that changed only fast-only dev CLI
 #                   paths runs ci (fast) alone (task 534, services/workflow-path-classes.cs).
-#                   ci (publish) also packs and verifies the 12 packages when pack_check is on
+#                   ci (publish) also packs and verifies the packable set when pack_check is on
 #   pack-only       a master push whose ci-group is off: carry forward or build and pack (task 533)
 #   ci              the required check over ci-group and pack-only; on master it publishes
 #                   Packages-<run_number> and keeps the two newest
@@ -47,7 +47,7 @@ name: CI/CD
 # the trailer `Green-Key: full-run` to the head commit, or dispatch this workflow with mode full.
 #
 # Packages (task 533, as timewarp-nuru and timewarp-ganda 470 and 711). Every master push CI accepts
-# ends with Packages-<run_number>: the 12 packages of `dev workflow` (ArchitecturePackableProjectService),
+# ends with Packages-<run_number>: the packages built by `dev workflow` (ArchitecturePackableProjectService),
 # built and verified once on that commit. The release job promotes those bytes; it never rebuilds.
 # classify writes packages=true for a push or dispatch on master only, so a pull request uploads no
 # Packages-*. With ci-group on, ci (publish) packs after publish all (`--pack`).
@@ -55,7 +55,7 @@ name: CI/CD
 # a pull request that changed a package-set path: a version file (Directory.Build.props at the root or
 # under source/), a source/ *.csproj, timewarp-templates/ or .template.config/, the package rules
 # (release-packages.cs, architecture-packable-project-service.cs, workflow-template-packages.cs), or
-# the CI roots. ci (publish) then packs and runs the same 12-package verification as master, and
+# the CI roots. ci (publish) then packs and runs the same package verification as master, and
 # uploads nothing; the publish leg stays on for those paths. Without it a pull request never packs
 # (packages=false), so a split template version passes the pull request and fails master.
 # The template package's version is read from source/Directory.Build.props, so that split cannot
@@ -172,7 +172,7 @@ jobs:
       packages: ${{ steps.classify.outputs.packages || 'false' }}
       pack: ${{ steps.classify.outputs.pack || 'false' }}
       carry_run: ${{ steps.classify.outputs.carry_run }}
-      # ci (publish) packs and verifies the 12 packages (task 618). A classify step that wrote nothing checks.
+      # ci (publish) packs and verifies the packable set (task 618). A classify step that wrote nothing checks.
       pack_check: ${{ steps.classify.outputs.pack_check || 'true' }}
     steps:
       - uses: actions/checkout@v7
@@ -220,7 +220,7 @@ jobs:
           dev-certs: 'true'
           aspire-cli: 'true'
 
-      # The publish leg also packs and verifies the 12 packages on a master run (task 533) and on a
+      # The publish leg also packs and verifies the packable set on a master run (task 533) and on a
       # pull request that changed the package set (task 618). Only a master run stages them.
       - name: Run CI pipeline
         run: dev workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.pack_check == 'true' && ' --pack' || '' }}

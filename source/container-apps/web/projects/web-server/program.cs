@@ -213,6 +213,8 @@ public partial class Program : IAspNetProgram
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
 #endif
     MailModule.ConfigureServices(serviceCollection, configuration);
+    serviceCollection.AddHttpContextAccessor();
+    serviceCollection.AddSingleton<IAppBaseUrlAccessor, HttpAppBaseUrlAccessor>();
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();
     InMemoryAgentHumanLinkStoresModule.ConfigureServices(serviceCollection, configuration);
 #if postgres

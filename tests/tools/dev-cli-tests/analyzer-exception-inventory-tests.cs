@@ -284,6 +284,21 @@ internal class Evaluate_Given_
     return Task.CompletedTask;
   }
 
+  public static Task ExcludedLibraries_Should_StayOutsideTheInventory()
+  {
+    string? root = FindRepoRoot();
+    root.ShouldNotBeNull();
+    DesignSystemNameGuardGeneration_.ShippingSourceScan.TryReadUnconditionalExcludes(root, out string[] excludes, out string? error)
+      .ShouldBeTrue(error);
+    foreach (string glob in excludes.Where(path => path.StartsWith("source/libraries/", StringComparison.Ordinal)
+      && path.EndsWith("/**", StringComparison.Ordinal)))
+    {
+      AnalyzerExceptionInventory.IsScanned(glob[..^2] + "example.cs").ShouldBeFalse(glob);
+    }
+
+    return Task.CompletedTask;
+  }
+
   public static async Task RepoTree_Should_HaveNoProblems()
   {
     string? root = FindRepoRoot();

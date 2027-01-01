@@ -1,7 +1,7 @@
 #region Purpose
 // Guards the platform pin checks (tasks 619, 621): in this repository every platform pin in root
 // Directory.Packages.props reads $(TimeWarpPlatformVersion), so editing <Version> in
-// source/Directory.Build.props alone moves all 11; the template pack writes that version into each pin
+// source/Directory.Build.props alone moves all 12; the template pack writes that version into each pin
 // of the shipped file; and a generated app's pins are literals at that version with no version-read
 // property left.
 #endregion
@@ -23,7 +23,7 @@ internal partial class FindPinErrors_Given_
     "TimeWarp.Foundation.Domain", "TimeWarp.Foundation.Contracts", "TimeWarp.Foundation.Application",
     "TimeWarp.Foundation.Infrastructure", "TimeWarp.Foundation.Server", "TimeWarp.Modules",
     "TimeWarp.Architecture.Analyzers", "TimeWarp.Architecture.Generators", "TimeWarp.Architecture.Attributes",
-    "TimeWarp.Identity", "TimeWarp.402",
+    "TimeWarp.Identity", "TimeWarp.Mail", "TimeWarp.402",
   ];
 
   public static Task Repository_Should_ReadTheOneVersionPropertyOnEveryPlatformPin()

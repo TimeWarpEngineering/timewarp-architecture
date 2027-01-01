@@ -8,7 +8,7 @@
 // endpoint) so the real EnableRedaction + AddRedaction wiring runs. A capturing BaseExporter is
 // attached through ConfigureOpenTelemetryLoggerProvider: it sits at the same point the OTLP exporter
 // would, so an erased attribute there means an erased attribute on the wire. The recipient
-// ([PersonalData]) and body ([SensitiveData]) must be absent; the unclassified subject must survive,
+// and body ([PrivateMailData]) must be absent; the unclassified subject must survive,
 // which proves the message itself was logged and only the classified values were erased.
 #endregion
 
@@ -38,9 +38,11 @@ internal class SendAsync_Should
 
     using (IHost host = hostApplicationBuilder.Build())
     {
-      await host.Services.GetRequiredService<DevelopmentEmailSender>()
-        .SendAsync(new EmailMessage(Recipient, Subject, Body));
+      EmailSendResult emailSendResult = await host.Services.GetRequiredService<DevelopmentEmailSender>()
+        .SendAsync(new EmailMessage(Recipient, Subject, Body, MailCategory.Transactional));
 
+      emailSendResult.EmailSendStatus.ShouldBe(EmailSendStatus.Accepted);
+      emailSendResult.MessageId.ShouldNotBeNullOrEmpty();
       IReadOnlyList<FakeLogRecord> records = host.Services.GetFakeLogCollector().GetSnapshot();
       FakeLogRecord mailFakeLogRecord = records.Single(fakeLogRecord => fakeLogRecord.Id.Id == 1);
       mailFakeLogRecord.GetStructuredStateValue("To").ShouldBe(string.Empty);
@@ -57,6 +59,46 @@ internal class SendAsync_Should
     capturingLogExporter.Exported.ShouldContain(text => text.Contains(Subject, StringComparison.Ordinal));
     capturingLogExporter.Exported.ShouldAllBe(text => !text.Contains(Recipient, StringComparison.Ordinal));
     capturingLogExporter.Exported.ShouldAllBe(text => !text.Contains(Body, StringComparison.Ordinal));
+  }
+
+  public static async Task Pickup_Should_SnapshotRichContentAndReturnWireMessageId()
+  {
+    string directory = Directory.CreateTempSubdirectory().FullName;
+    try
+    {
+      DevelopmentEmailSender developmentEmailSender = new(NullLogger<DevelopmentEmailSender>.Instance,
+        Options.Create(new MailOptions { PickupDirectory = directory, FromAddress = "other@example.com" }));
+      byte[] bytes = [1, 2, 3];
+      List<EmailAttachment> attachments = [new("file.txt", "text/plain", bytes, "<file@local>")];
+      Dictionary<string, string> headers = new() { ["X-Test"] = "original" };
+      List<string> references = ["<root@local>"];
+      EmailMessage emailMessage = new(Recipient, Subject, Body, MailCategory.Transactional, "<p>HTML</p>",
+        attachments, "reply@example.com", "<custom@local>", "<parent@local>", references, headers);
+      bytes[0] = 0;
+      attachments.Clear();
+      headers.Clear();
+      references.Clear();
+      EmailSendResult emailSendResult = await developmentEmailSender.SendAsync(emailMessage);
+      emailSendResult.EmailSendStatus.ShouldBe(EmailSendStatus.Accepted);
+      emailSendResult.MessageId.ShouldBe("<custom@local>");
+      string path = Directory.GetFiles(directory, "*.eml").Single();
+      string content = await File.ReadAllTextAsync(path);
+      foreach (string expected in new[] { "From: no-reply@localhost", $"Message-ID: {emailSendResult.MessageId}",
+        "References: <root@local>", "In-Reply-To: <parent@local>", "Reply-To: reply@example.com",
+        "X-Test: original", Body, "<p>HTML</p>", "file.txt", "AQID", "Content-ID: <file@local>" })
+      {
+        content.ShouldContain(expected);
+      }
+
+      File.Delete(path);
+      EmailSendResult generatedEmailSendResult = await developmentEmailSender.SendAsync(new EmailMessage(Recipient, Subject, Body, MailCategory.Transactional));
+      generatedEmailSendResult.MessageId.ShouldNotBeNullOrEmpty();
+      (await File.ReadAllTextAsync(Directory.GetFiles(directory, "*.eml").Single())).ShouldContain($"Message-ID: {generatedEmailSendResult.MessageId}");
+    }
+    finally
+    {
+      Directory.Delete(directory, recursive: true);
+    }
   }
 
   private sealed class CapturingLogExporter : BaseExporter<LogRecord>

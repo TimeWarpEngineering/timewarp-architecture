@@ -97,7 +97,7 @@ dev-cli-capabilities.require-verify-samples = false</_AppAudit>
     </ItemGroup>
   </Target>
 
-  <!-- Root Directory.Packages.props ships stamped, not as committed (task 621). In this repo the 11
+  <!-- Root Directory.Packages.props ships stamped, not as committed (task 621). In this repo the
        platform pins read $(TimeWarpPlatformVersion), the one <Version> line in
        source/Directory.Build.props. A generated app must get the literal version instead: its own
        source/Directory.Build.props is the app's version, so a pin that read it would follow the

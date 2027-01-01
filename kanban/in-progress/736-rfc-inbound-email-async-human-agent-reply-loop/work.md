@@ -31,10 +31,11 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d137-35ca-7c30-ad86-6695f286155c, max-turns 500, Done — 2027-01-01T13:09:08Z
 - Fix pass implement-fix-3 (2027-01-01): a consumed weaker disposition stays open for a stronger delivery, the issuer and the ceremony share `TimeWarp.Mail.Inbound`, and every authentic token checks the stored recipient.
 - Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d160-c711-7e30-80ee-e532ba1936cd, max-turns 500, Done — 2027-01-01T13:30:30Z
+- Fix pass after verify Fail (2027-01-01): merged `origin/master` `ae2f39963`. Task 726-001 had moved `EmailMessage` into `TimeWarp.Mail` and deleted the old file. The inbound attribution sentence now lives on the extracted type, and the evidence matrix names those paths.
 
 ## Results
 
-Attribution requires a transport check, aligned DKIM pass, and a DMARC pass. The verified address must name the same principal as the token and the same addr-spec the token was issued to. A consumed `BrowserConfirmation` or `Rejected` stays open, so a later stronger delivery runs once and the effect already consumed does not run again. `NamedAction` and `UntrustedText` finalize their own effects. The issuer and the verification ceremony share `TimeWarp.Mail.Inbound`. `Issue` stays internal, the web application is not a friend of that assembly, and child 736-001 carries the compilation check of both sides. The ceremony store in 736-003 compiles into that library. Children 736-001 through 736-004 follow the resolution.
+Merged origin/master so task 726-001's `TimeWarp.Mail` extraction and this task's inbound trust fold both stand. `EmailMessage` now lives in `source/libraries/timewarp-mail/email-message.cs`, with `ReplyTo`, `MessageId`, `InReplyTo`, and `References`, and its Design region records that inbound attribution is `InboundReplyTrust`. Attribution still requires a transport check, aligned DKIM pass, and a DMARC pass. The verified address must name the same principal as the token and the same addr-spec the token was issued to. A consumed `BrowserConfirmation` or `Rejected` stays open, so a later stronger delivery runs once and the effect already consumed does not run again. `NamedAction` and `UntrustedText` finalize their own effects. The issuer and the verification ceremony share `TimeWarp.Mail.Inbound`. `Issue` stays internal, the web application is not a friend of that assembly, and child 736-001 carries the compilation check of both sides. The ceremony store in 736-003 compiles into that library. Children 736-001 through 736-004 follow the resolution.
 
 ### Round 2 review disposition
 
@@ -46,27 +47,37 @@ This fix pass closes the three bugs round 2 left open. Six earlier bugs (M1–M3
 
 Host records for the request are `review/review-framework.md`, `review/round-2/merged.md`, and `review/round-2/verdict.json`.
 
+### Merge with origin/master
+
+Verify failed because `origin/master` (`ae2f39963`) deleted `source/container-apps/web/platform/mail/email-message-application.cs` after task 726-001 moved it to `source/libraries/timewarp-mail/email-message.cs`, while this branch had added one Design sentence. The merge keeps the extracted type and puts that sentence on it: inbound attribution is `InboundReplyTrust`, not `EmailMessage`. The same merge kept the outbound-only sentences on `IEmailSender` and `MailModule`. Kitchen add/add conflicts were an older land of this task; the later text already contains that land. Checked claims in `rfc/rfc.md` that named the old paths now name the extracted library. `UseMailPackages` exists. Tasks 728 and 731 are in progress and have an `rfc/`; this tree still has no job runner and no shared blob port.
+
 ### How to validate
 
 **Smoke**
 
 ```bash
 ./bin/dev build
-./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs
+./bin/dev test --no-build source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs source/container-apps/web/features/feedback/feedback-admin-tests.cs source/container-apps/web/features/feedback/feedback-filing-tests.cs source/container-apps/web/features/feedback/feedback-triage-tests.cs
 ganda repo audit --fix
 ```
 
 **Expect**
 
-- `./bin/dev build`: PASS, 0 errors, 0 warnings, 115.8s. Full log `artifacts/dev-logs/build.log`. The log records 0 warnings and 0 errors for the solution, `timewarp-testing-tests`, `api-jaribu-tests`, and `web-jaribu-tests`.
-- `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs`: passed in 10.4s (`dotnet run --file`). The file is a standalone runfile (`#if !JARIBU_MULTI`). The same file is compiled into `web-jaribu-tests`; that project built with the solution, and CI runs the aggregator. The runfile covers missing, unavailable, gray, and failed DMARC apart from DKIM, a mismatched principal with the same address, a different verified address on the original token, both arrival orders, and consumption between those arrivals. Issuance stays on `VerificationBoundary.Issue`.
-- `ganda repo audit --fix`: exit 0. 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`, and `kanban-landed` at Info for other live walks). `--fix` changed no file on this pass.
+- `./bin/dev build`: PASS, 0 errors, 0 warnings, 146.0s. Full log `artifacts/dev-logs/build.log`. That log records 0 warnings and 0 errors for the solution, `timewarp-testing-tests`, `api-jaribu-tests`, and `web-jaribu-tests`.
+- `./bin/dev test --no-build` (one call, `files` is a catch-all): PASS, 5 passed, 0 failed, 115.2s. Full log `artifacts/dev-logs/test.log`.
+- `source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs`: passed in 10.3s (`dotnet run --file`). Standalone runfile (`#if !JARIBU_MULTI`).
+- `source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs`: passed in 7.3s (`dotnet run --file`). Standalone runfile. This is the suite that covers `EmailMessage` after the move.
+- `source/container-apps/web/features/feedback/feedback-admin-tests.cs`: passed in 40.8s (`dotnet run --file`). Standalone runfile. The merge edited it.
+- `source/container-apps/web/features/feedback/feedback-filing-tests.cs`: passed in 27.3s (`dotnet run --file`). Standalone runfile. The merge edited it.
+- `source/container-apps/web/features/feedback/feedback-triage-tests.cs`: passed in 29.5s (`dotnet run --file`). Standalone runfile. The merge edited it.
+- These merge-edited test files have no `#if !JARIBU_MULTI` guard, so this pass did not run them and CI runs them: `source/container-apps/web/features/feedback/feedback-attachment-world-tests.cs`, `source/container-apps/web/features/feedback/feedback-triage-world-tests.cs`, `tests/architecture/architecture-conformance-tests/architecture-package-model.cs`, `tests/container-apps/web/web-server-integration-tests/features/mail/development-email-sender-redaction-tests.cs`, `tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs`, `tests/tools/dev-cli-tests/platform-pin-rules-tests.cs`, `tests/tools/dev-cli-tests/release-packages-tests.cs`.
+- `ganda repo audit --fix`: exit 0. 48 passed, 0 failed, 6 warnings (`build-settings`, `gitignore-scope`, `package-pin-currency` for an unpublished `TimeWarp.Mail` release, `workflow-settings`, `written-paths`, and `kanban-landed` at Info for live walks 727 and 728). `--fix` changed no file on this pass.
 
-No page, `.razor`, `.css`, or script changed, so there is no screenshot. This pass did not re-run `./bin/dev template-smoke`. The earlier smoke on the previous tree is not evidence for this diff.
+No page, `.razor`, `.css`, or script changed, so there is no screenshot. This pass did not re-run `./bin/dev template-smoke`.
 
 ### Evidence boundaries
 
-- **Proved:** the solution build and the trust runfile above.
+- **Proved:** the solution build, the trust runfile, the `EmailMessage` runfile, and the three feedback runfiles the merge edited.
 - **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md`.
 - **Out of scope:** a live Resend or SES webhook, a CrunchIt stage write, the production verification store, and the inbound library the children add.
 
@@ -91,6 +102,11 @@ The goal is unchanged. The resolution text that contradicted invariant 1 is corr
 - Original Decision 3 assembly sentence, including the correction above: `Issue` is internal to the web application assembly, and the production store compiles there. Change: the issuer and the ceremony share `TimeWarp.Mail.Inbound`. The web application is not a friend. A compilation check on 736-001 proves the caller can issue a credential and a host feature cannot.
 - Original Decision 5 consumption sentence: after `Consumed`, later evidence is stored and the effect does not run again. Change: `Run` is true only when the reconciled rank is strictly higher. `BrowserConfirmation` and `Rejected` do not finalize. `NamedAction` and `UntrustedText` finalize their own effects and do not repeat. A higher disposition still runs once.
 - Original Decision 2 and 736-002: the stored recipient hash is checked when the local-part was rewritten. Change: every authentic token path checks that hash against the aligned `From`, including an intact local-part. A different verified address of the same principal does not bind the original token.
+- Original evidence row: the outbound message has no threading fields, at `source/container-apps/web/platform/mail/email-message-application.cs`, constructor `(to, subject, body)`. Change: task 726-001 moved the type to `source/libraries/timewarp-mail/email-message.cs`. The constructor takes the threading fields, attachments, and a header bag. `From` stays a reserved header. Inbound attribution is `InboundReplyTrust`.
+- Original Decision 2 resolution: `EmailMessage` still has no `ReplyTo`, and the constructor is `(to, subject, body)`. Change: `ReplyTo`, `MessageId`, `InReplyTo`, and `References` exist. The child that mints the id writes the `reply+` local-part into `ReplyTo`.
+- Original Decision 6 resolution: the trust types sit beside `NonTransactionalSendGuard` and leave with the mail extraction. Change: that guard now lives in `TimeWarp.Mail`. The trust types stay in `platform/mail` until child 736-001 creates `TimeWarp.Mail.Inbound`. They do not move into the outbound assembly.
+- Original Decision 5: neither task 728 nor task 731 has an `rfc/` yet. Change: both kitchens are in progress and contain an `rfc/`. This tree still has no job runner and no shared blob port.
+- Original template row: exclusions at lines 63–65 name `timewarp-modules`, `timewarp-identity`, and `timewarp-402`, and there is no mail switch. Change: `timewarp-mail` is on that exclude list (lines 63–66). `UseMailPackages` is in root `Directory.Build.props` at lines 21 and 23. There is still no inbound template symbol.
 
 ## Learnings
 
@@ -99,4 +115,5 @@ The first restatement treated "do not trust raw From" as the whole sender rule a
 ## Review
 
 - Round 1: ChangesRequested — M1 through M7. The earlier fix pass addressed them.
-- Round 2: ChangesRequested — open M4, M8, M9. This fix pass addresses them. The host runs review round 3.
+- Round 2: ChangesRequested — open M4, M8, M9. The earlier fix pass addressed them.
+- Verify then failed on the merge with `origin/master` `ae2f39963`. This pass merges that ref and keeps both the extraction and the trust fold. The host runs verify, then review.

@@ -10,14 +10,16 @@ namespace TimeWarp.Architecture.Features.Feedback
 {
   using static Shouldly.ShouldBeBooleanExtensions;
   using CallerPermissionCheckFactory = TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory;
-  using EmailMessage = TimeWarp.Architecture.Mail.EmailMessage;
+  using EmailMessage = TimeWarp.Mail.EmailMessage;
+  using EmailSendResult = TimeWarp.Mail.EmailSendResult;
+  using EmailSendStatus = TimeWarp.Mail.EmailSendStatus;
   using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
   using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
   using FeedbackOwnerNames = TimeWarp.Architecture.Features.Feedback.Application.FeedbackOwnerNames;
   using IAgentPermissionScopeSource = TimeWarp.Architecture.Authorization.IAgentPermissionScopeSource;
-  using IAppBaseUrlAccessor = TimeWarp.Architecture.Mail.IAppBaseUrlAccessor;
+  using IAppBaseUrlAccessor = TimeWarp.Mail.IAppBaseUrlAccessor;
   using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
-  using IEmailSender = TimeWarp.Architecture.Mail.IEmailSender;
+  using IEmailSender = TimeWarp.Mail.IEmailSender;
   using InMemoryPrincipalStore = TimeWarp.Identity.InMemoryPrincipalStore;
   using InMemoryProfileStore = TimeWarp.Architecture.Features.Profiles.Application.InMemoryProfileStore;
   using InMemoryRolePermissionStore = TimeWarp.Architecture.Features.Admin.Roles.Application.InMemoryRolePermissionStore;
@@ -274,21 +276,21 @@ namespace TimeWarp.Architecture.Features.Feedback
       Scopes.TryGetValue(principalId.Value, out IReadOnlyList<string>? scopes) ? scopes : null;
   }
 
-  internal sealed class TriageMailCapture : IEmailSender
+  internal sealed class TriageMailCapture(EmailSendStatus emailSendStatus = EmailSendStatus.Accepted) : IEmailSender
   {
     public List<EmailMessage> Messages { get; } = [];
 
-    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
+    public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
     {
       cancellationToken.ThrowIfCancellationRequested();
       Messages.Add(emailMessage);
-      return Task.CompletedTask;
+      return Task.FromResult(new EmailSendResult(emailSendStatus, emailSendStatus == EmailSendStatus.Accepted ? "<test@localhost>" : null));
     }
   }
 
   internal sealed class TriageBrokenMail : IEmailSender
   {
-    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
+    public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
       throw new InvalidOperationException("Mail transport is down");
   }
 

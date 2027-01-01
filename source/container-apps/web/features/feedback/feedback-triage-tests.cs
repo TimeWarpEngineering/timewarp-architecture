@@ -38,6 +38,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using TimeWarp.Architecture.Authorization;
   using TimeWarp.Architecture.Features.Feedback.Domain;
   using TimeWarp.Identity;
+  using TimeWarp.Mail;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
   using AddNoteContract = TimeWarp.Architecture.Features.Feedback.AddFeedbackNote;
@@ -61,6 +62,27 @@ namespace TimeWarp.Architecture.Features.Feedback
     internal static void Register() => RegisterTests<FeedbackItemTriage_Given_>();
 
     private static readonly DateTimeOffset At = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero);
+
+    public static async Task RefusedMail_Should_PreserveStatusAndReplyWithoutReportingDelivery()
+    {
+      foreach (EmailSendStatus emailSendStatus in new[] { EmailSendStatus.Fenced, EmailSendStatus.Suppressed })
+      {
+        TriageMailCapture triageMailCapture = new(emailSendStatus);
+        TriageWorld triageWorld = new(triageMailCapture);
+        await triageWorld.SetFilerEmailAsync("ada@example.com");
+        FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+        ReplyContract.Response replyResponse = (await triageWorld.Reply().Handle(
+            new ReplyContract.Command { FeedbackItemId = feedbackItem.Id, Body = "Saved reply" }, CancellationToken.None))
+          .Match(response => response, _ => throw new InvalidOperationException("Expected reply success"));
+        replyResponse.FilerEmailed.ShouldBeFalse();
+        (await triageWorld.FilerGetAsync(feedbackItem.Id)).Activity.Single().Body.ShouldBe("Saved reply");
+        ChangeStatusContract.Response changeResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Completed);
+        changeResponse.FilerEmailed.ShouldBeFalse();
+        changeResponse.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.Completed);
+        triageMailCapture.Messages.Count.ShouldBe(2);
+        triageMailCapture.Messages.ShouldAllBe(emailMessage => emailMessage.MailCategory == MailCategory.Transactional);
+      }
+    }
 
     public static Task File_Should_StartNewWithAnEmptyThread()
     {

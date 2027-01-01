@@ -10,14 +10,14 @@
   <PropertyGroup Label="Package Metadata">
     <!--#if (templateRepository)-->
     <!-- Template repository only; generation strips this region (task 621). The one package version
-         line for all 12 packages. Lives here (not root) so it matches the TimeWarp convention,
+         line for all 13 packages. Lives here (not root) so it matches the TimeWarp convention,
          `dev check-version`, and the `ganda repo audit` released-version fix, which read and edit
-         source/Directory.Build.props. timewarp-templates/Directory.Build.props and the 11 platform
+         source/Directory.Build.props. timewarp-templates/Directory.Build.props and the 12 platform
          pins in root Directory.Packages.props read this element's value at evaluation
          (msbuild/timewarp-source-version.props; tasks 618, 621), so editing this line alone moves
          every package and pin. Keep exactly one Version element in this file. -->
     <!--#else-->
-    <!-- This app's own package version. The 11 platform pins in root Directory.Packages.props do not
+    <!-- This app's own package version. The 12 platform pins in root Directory.Packages.props do not
          read it: they are the platform release this app was generated from, written as literals when
          the template was packed. -->
     <!--#endif-->

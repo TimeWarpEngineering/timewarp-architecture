@@ -33,7 +33,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using FluentValidation.Results;
   using Shouldly;
   using TimeWarp.Architecture.Features.Feedback.Domain;
-  using TimeWarp.Architecture.Mail;
+  using TimeWarp.Mail;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;

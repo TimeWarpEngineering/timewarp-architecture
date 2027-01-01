@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\libraries\timewarp-mail\timewarp-mail.csproj" Condition="'$(UseMailPackages)' != 'true'" />
+    <PackageReference Include="TimeWarp.Mail" Condition="'$(UseMailPackages)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- IOptions, IHostEnvironment, IConfiguration, and ILogger are in the net11 shared
          framework (NU1510). TokenBucketRateLimiter is not, so RateLimiting stays. -->
     <PackageReference Include="System.Threading.RateLimiting" />

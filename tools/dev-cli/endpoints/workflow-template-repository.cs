@@ -30,7 +30,7 @@
 //   packages, pack, carry_run, pack_check  ReleasePackages.OutputLines (services/release-packages.cs):
 //             whether this run publishes Packages-*, whether pack-only runs (ci-group off), the
 //             earlier run pack-only carries forward (WorkflowTemplatePackages.FindCarryRunAsync), and
-//             whether ci (publish) packs and verifies the 12 packages (a staging run, or a diff with a
+//             whether ci (publish) packs and verifies the packable set (a staging run, or a diff with a
 //             WorkflowPathClasses.IsPackageSetPath path; task 618).
 // Attestation: classify verifies the ganda-audit note on HEAD's tree once per run (RunAttestationAsync,
 // the DevCli AttestationVerifyRunner). Mode: --attestation, then dev.jsonc attestation.mode, else warn.
