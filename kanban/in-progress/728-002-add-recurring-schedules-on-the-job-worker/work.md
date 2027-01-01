@@ -2,6 +2,7 @@
 
 Fri Jan  1 21:46:17 UTC 2027
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T21:56:39Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fed3a1d5-9349-4359-ac72-866ae0414e4a, max-turns 200, artifacts verdict.json — 2027-01-01T22:00:03Z
 
 ## Goal (implementer restatement)
 
@@ -16,6 +17,10 @@ Add recurring schedules on the worker from 728-001. The binding rules are `skill
 - An empty-claim test loads one supported pending job due now and one unpaused schedule due one minute later. Another replica cancels that job before the claim, so the claim returns no row and both replacement job minima are absent. The worker delays until the schedule instant, does not wait for the 15-minute discovery read, and still enqueues that occurrence when the missed-run policy is `skip`. Drive the delay with `TimeProvider`
 - Register no schedule for Microsoft 365 directory sync
 No new Aspire resource and no external HTTP kicker. Unattended cron on `aca-neon` is an operator setting min replicas to 1. This task does not change `AcaNeonCompute.MinReplicas`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -38,3 +43,7 @@ The existing worker now wakes for recurring schedules alongside pending jobs, ex
 - `job-queue-tests.cs` passed. Expect supported retries and lease discovery to keep their deadlines.
 - `job-schedule-tests.cs` passed. Expect startup and an empty claim to wake at the one-minute schedule without intermediate queries. Expect a skip occurrence at that wake, one catch-up after downtime, no advance on conflict and local-time conversion across both DST transitions.
 - `ganda repo audit --fix` passed 49 checks with zero failures. Five warnings covered build settings, gitignore scope, TimeWarp.Mail release resolution, workflow settings and unmatched written paths.
+
+### Review
+
+- Round 1 (general, effort 3, claude-opus-5-6) at 2c2a6c0c1: 3 suggestions and 1 nit, all open. No bugs. Disposition pending a fix pass. The goal restatement matches the task, so no misread is recorded. Findings are in `review/round-1/`, with the framework in `review/review-framework.md`.
