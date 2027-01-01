@@ -28,7 +28,7 @@ Task 731 is the durable blob port. Until it exists, a kept attachment blocks the
 
 - Fix pass 2 addressed M1–M7. Package and inventory checks now include inbound mail. Replay collects failures while continuing other deliveries and cursor writes. A mailbox reset retires unfetched UIDs and rejects unresolved old verdicts because the old UID can no longer be fetched. Retrieved effects finish before retirement. Interrupted imports propagate I/O errors and retries preserve attachment outcomes.
 - The integration group runs the same restart scenario as memory using PostgresTestAvailability and a fresh database. Only the template repository builds the inbound fixture in web-infrastructure-tests.
-
+- Round 2: Done
 ## Notes
 
 - The opt-in module uses the existing PostgresDbOptions connection or the Aspire postgres-db connection. Without a configured database the inbox and cursor live in memory. The first PostgreSQL commit initializes the inbox table and indexes. The role needs schema creation rights.
@@ -40,6 +40,14 @@ Task 731 is the durable blob port. Until it exists, a kept attachment blocks the
 ## Results
 
 Add the optional TimeWarp.Mail.Inbound library for authenticated retrieval jobs, message-level reconciliation and mailbox cursor recovery. PostgreSQL persists delivery evidence, consumed dispositions and attachment decisions across restarts. Hosts without PostgreSQL use memory. Development hosts can import local .eml files without trusting sender verdicts. Replay reports delivery failures after processing independent work. A mailbox reset retires obsolete UIDs, and retries keep previous attachment receipts. The stock web server has no inbound dependency.
+
+### Review disposition
+
+- Outcome: `accepted-exceptions` after 2 rounds with the `general` reviewer (effort 3, then effort 2). Files are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+- Final counts: bug 6 fixed, suggestion 1 fixed, nit 2 wontfix, 0 open.
+- M1 through M7 are fixed in 0a1b9e53b.
+- M8 (nit, wontfix): the comment at `source/Directory.Build.props:13` still says 15 packages. It is a stale count in a comment, and the release package test enforces the real set of 16. Decided by the reviewer.
+- M9 (nit, wontfix, constructed trigger): a mailbox whose UIDVALIDITY returns to an earlier value skips a UID that was retired before it was fetched. RFC 3501 requires the value to increase, and no org mailbox is known to do this. Decided by the reviewer.
 
 ### How to validate
 
