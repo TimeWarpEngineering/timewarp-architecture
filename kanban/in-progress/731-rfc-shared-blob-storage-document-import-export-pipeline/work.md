@@ -16,6 +16,7 @@
 - Codex ballot: session `01a2d123-4823-7953-b8f0-bb5ac159078e`, model `gpt-6.3-astra` (the ballot names itself GPT-6)
 - Claude adversarial ballot: model `claude-opus-5-6`, effort high. No session id was printed
 - grok-4.7 first consult hit max turns (log task `30bf2a91-64e5-4d14-8f66-c5d449fded10`) and cast no ballot. The retry ballot is the one in the tally. No session id was printed
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d142-5f26-7693-9443-4bc017cbec6e, max-turns 500, Done — 2027-01-01T12:52:54Z
 
 ## Results
 
