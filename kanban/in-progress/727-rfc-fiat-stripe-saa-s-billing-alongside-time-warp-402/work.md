@@ -24,6 +24,8 @@
 - Fix pass implement-fix-3: Grok 4.7 (2027-01-01). Addressed review round 2 M8: the paid subscription invoice fixture and the offline fixture test that checks its amounts and subscription id.
 - Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d17d-ac11-77f3-af5c-6bf85eebf02a, max-turns 500, Done — 2027-01-01T13:52:57Z
 
+- Round 3 review, general, effort 2, Codex session `01a2d187-a1c3-7672-b1b7-73d3d8436080`, uncapped. Read-only delta check by `read_delta`.
+
 ## Results
 
 Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A one-time pack grants from a Checkout Session's `payment_status` and `amount_total`, and a subscription credit grants from an Invoice's `status` and `amount_paid`, using the documented fixtures beside the RFC. The paid invoice fixture is a `subscription_cycle` document: `amount_due` and `amount_paid` are both 100, `amount_remaining` and `amount_overpaid` are 0, and the subscription id on `parent.subscription_details` is the same id on the recurring line. The offline fixture test checks those amounts and that shared id. Snapshot writes capture the projection revision before the fetch, compare it under the row lock, and retry a conflict outside the transaction, including a first insert. The operator command also retrieves unresolved Checkout Session ids this server stored. A refund effect records the original debit and shortfall and is not recomputed when the balance later changes. Flat, tiered, and quantity plans share one entitlement read. SmokeBilling uses a separate pin rewrite so both billing packages resolve to `2.0.0-smoke` while the platform pin count stays 11. `past_due` denies access. The `billing` template symbol defaults off. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
@@ -74,6 +76,8 @@ Round 2, general, effort 2, at `5d504c492725eebfc38dddf14552563d5a0554ca`. Seven
 
 Implement-fix-3 addresses M8. `invoice-paid.json` now has `amount_due` 100 with `amount_paid` 100, `amount_remaining` 0, and `amount_overpaid` 0. `billing_reason` `subscription_cycle` has `parent.type` `subscription_details`, and the only line is `subscription_item_details` with the same subscription id (`sub_1MowQVLkdIwHu7ixeRlqHVzs`). The line period is that subscription item's documented current period. 727-001, 727-002, and 727-003 require the offline fixture test to check the amounts and that shared id. The invoice grant rule is unchanged.
 
+Round 3, general, effort 2, at `47566ae311e839a8e90490b2eca902b5fc8a4fa9`. Clean disposition after three rounds. All eight bugs (M1–M8) fixed, zero open, zero exceptions, no suggestions or nits. The paid invoice balances and its recurring line shares the invoice subscription id. All three child checklists require both checks. The goal restatement matches the task. Reviewed the recorded build and audit and the earlier smoke and targeted tests without rerunning gates. See `review/review-framework.md`, `review/round-3/merged.md` and `review/round-3/verdict.json`.
+
 ## Checklist additions
 
 - Deferred: Stripe Connect, parent-pays-for-children, `send_invoice` subscriptions, a reconcile timer, `Stripe.net`, Adyen, Braintree, Paddle, and a general ledger.
@@ -97,3 +101,4 @@ None. The children add the libraries. This task does not move the credit ledger.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 - Round 2: Blocked — open M8
+- Round 3: Done
