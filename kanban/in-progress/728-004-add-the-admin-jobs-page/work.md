@@ -1,6 +1,7 @@
 ## Session
 Fri Jan  1 22:25:06 UTC 2027
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T23:14:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b84d10c1-8060-4754-be35-696c81e21d8f, max-turns 200, artifacts verdict.json — 2027-01-01T23:17:09Z
 
 ## Goal (implementer restatement)
 Add `/admin/jobs` and the two job permission ids. The binding rules are `skills/tw-background-jobs`, Decision 5. Locate `rfc/rfc.md` with `find kanban -type f -path '*/728-rfc-durable-background-jobs-scheduling-distributed-locks/rfc/rfc.md'` (exactly one match). Do not re-open the ballot.
@@ -13,6 +14,10 @@ Add `/admin/jobs` and the two job permission ids. The binding rules are `skills/
 - The page does not edit JSON, run arbitrary SQL, or delete history
 - Do not add a queue-depth gauge, and do not select the job tables from `/alive` or `/api/health`
 Counters and the execute span are 728-001. This page reads the rows those tasks store. It does not start a second worker.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
