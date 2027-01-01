@@ -4,6 +4,8 @@
 
 #region Design
 // The replace-set store owns these grants independently of the packaged Principal.
+// Task 729: this row stays the platform grant. It does not grow an organization column.
+// Tenant membership is a different aggregate. See skills/tw-tenancy.
 #endregion
 
 namespace TimeWarp.Architecture.Features;

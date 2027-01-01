@@ -351,6 +351,13 @@ Aggregation is `Restrict`. A plain
 association is not ownership: required emits `NoAction`, optional emits `ClientNoAction`.
 A typed id with no line is not a foreign key. Strict ownership failures are TWE022.
 
+`Organization` as a tenant boundary is `tw-tenancy` (task 729). The tenant owner is an
+«ApplicationRoot». A workspace is a different type aggregated by it. Business rows that opt in
+are aggregated by the organization. An optional workspace link is a plain association whose
+workspace end is many, so the foreign key is not a unique `WithOne`. The folder protocol is
+not the isolation key.
+why: task 729
+
 The generated shape, the PostgreSQL outcomes, the owner-trigger install, Financial, and the deferrals are in
 [references/ownership-and-deletion.md](references/ownership-and-deletion.md).
 why: task 724. The trigger install is review round 2 M6.

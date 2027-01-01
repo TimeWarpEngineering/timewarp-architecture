@@ -157,6 +157,9 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
   one source; the SPA loads `/brand.json`.
 - Do not make a brand value a `dotnet new` parameter. `sourceName` renames the product; the rest
   is configuration.
+- Do not add a second brand source for a tenant. A per-tenant mark is composed over this section.
+  The rules are `tw-tenancy`. `BrandOptions` does not read a tenant.
+  why: task 729
 
 ## Code
 
