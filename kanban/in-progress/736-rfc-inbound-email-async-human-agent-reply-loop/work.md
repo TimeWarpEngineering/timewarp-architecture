@@ -23,6 +23,9 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 - Reviewer: grok-security, session `01a2d120-0731-78d2-93b6-7d2c612d87f1` (2027-01-01)
 - Reviewer: grok-adversarial, session `01a2d120-0738-7ec3-a30f-a4a7f4e78db2` (2027-01-01)
 
+- Round 1 general reviewer, Codex session `01a2d135-b8c6-7970-889b-d195799b3a93`, effort 3, turn cap 200. Read-only lifecycle check by `check` (GPT-6.2-sol).
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2027-01-01T12:26:11Z
+
 ## Results
 
 Inbound mail is a separate trust decision from outbound send. Three Grok reviewers balloted `rfc/rfc.md`. The resolution is folded into `InboundReplyTrust` and `VerifiedPrincipalEmail`, short Design notes on the outbound mail types and on `Profile.SetEmail`, and four child kitchens that land with this branch.
@@ -57,3 +60,15 @@ ganda repo audit --fix
 - **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md` for Svix, Resend `authentication`, SES verdicts, Mailgun's HMAC coverage, Postmark's lack of HMAC, and Cloudflare's `Authentication-Results` rule.
 - **Empirical checks:** `./bin/dev build` passed (0 errors, 0 warnings). `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs --no-build` passed in 11.7s. `ganda repo audit --fix` exited 0 (50 passed, 0 failed, 4 warnings). The post-commit attest then failed `runfile-executable` because the new runfile was not executable. It now matches the other mail runfiles.
 - **Out of scope:** live provider delivery, CrunchIt stage changes, and the verification store.
+
+### Review disposition
+
+Round 1, general, effort 3. Fix pass required. Seven open bugs (M1–M7), zero fixed or waived. The host records the review under `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`. Reviewed the recorded build, trust tests and audit without rerunning gates. Generated-app smoke results are missing.
+
+## Learnings
+
+The restatement reduced the sender invariant to rejecting raw From and omitted the requirement for ballots from different models. The original task requires DKIM/DMARC verification and independent models. The resolution allows missing DMARC policy and the three recorded ballots all identify Grok.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
