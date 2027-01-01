@@ -1,0 +1,14 @@
+/* Purpose: Align delivery settings and wrap the test controls on narrow screens. */
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: var(--twe-space-2);
+  overflow-wrap: anywhere;
+}
+dd { margin: 0; font-weight: 600; }
+.recipient {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--twe-space-2);
+}

@@ -1,2 +1,3 @@
-- evidence/admin-mail.png route /Admin/Mail principal first local passkey administrator look at durable suppression storage, the inspection warning and the accepted Development test send covers MailPage, MailPage.razor.cs
-- evidence/mail-unsubscribe.png route /Mail/Unsubscribe principal anonymous look at the explicit confirmation button and transactional exception covers UnsubscribePage, UnsubscribePage.razor.cs
+- evidence/admin-mail.png route /Admin/Mail principal first local passkey administrator look at the delivery settings, durable storage, inspection warning and accepted test with UTC timestamp covers MailPage, MailPage.razor.cs, MailPage.razor.css
+- evidence/mail-unsubscribe.png route /Mail/Unsubscribe principal anonymous look at the confirmation button and the account and security message exception covers UnsubscribePage, UnsubscribePage.razor.cs
+- evidence/mail-unsubscribe-success.png route /Mail/Unsubscribe principal anonymous look at the success message after confirming a protected link

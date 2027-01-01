@@ -185,7 +185,7 @@ namespace TimeWarp.Architecture.Mail
       await liveEmailSender.SendAsync(announcementEmailMessage);
       EmailMessage sentEmailMessage = recordingTransport.LastEmailMessage.ShouldNotBeNull();
       sentEmailMessage.Headers["List-Unsubscribe"].ShouldBe("<https://example.com/Mail/Unsubscribe?token=test>");
-      sentEmailMessage.Headers["List-Unsubscribe-Post"].ShouldBe("One-Click");
+      sentEmailMessage.Headers["List-Unsubscribe-Post"].ShouldBe("List-Unsubscribe=One-Click");
       sentEmailMessage.Body.ShouldContain("Unsubscribe");
       sentEmailMessage.HtmlBody.ShouldNotBeNull().ShouldContain("Unsubscribe");
       await inMemoryEmailOptOutStore.OptOutAsync(" A@EXAMPLE.COM ");
@@ -207,10 +207,15 @@ namespace TimeWarp.Architecture.Mail
         RecordingTransport recordingTransport = new();
         LiveEmailSender liveEmailSender = new(recordingTransport, mailOptions, new InMemoryEmailSuppressionStore(),
           new InMemoryEmailOptOutStore(), new Endpoint(false), new FeedbackMailLimit());
-        EmailMessage emailMessage = new("a@example.com.attacker.org", "test", "text", MailCategory.Transactional) { IsFeedback = true };
+        EmailMessage emailMessage = new("a@example.com.attacker.org", "test", "text", MailCategory.Transactional,
+          "<p>HTML</p>", [new EmailAttachment("file.txt", "text/plain", new byte[] { 1, 2, 3 })]) { IsFeedback = true };
         (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Fenced);
         recordingTransport.LastEmailMessage.ShouldBeNull();
-        (await File.ReadAllTextAsync(Directory.GetFiles(directory).Single())).ShouldContain("To: " + emailMessage.To);
+        string content = await File.ReadAllTextAsync(Directory.GetFiles(directory, "*.eml").Single());
+        content.ShouldContain("To: " + emailMessage.To);
+        content.ShouldContain("<p>HTML</p>");
+        content.ShouldContain("file.txt");
+        content.ShouldContain("AQID");
         mailOptions.AllowedAddresses.Add(emailMessage.To);
         (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Accepted);
         (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Suppressed);

@@ -215,7 +215,7 @@ public partial class Program : IAspNetProgram
 #endif
     MailModule.ConfigureServices(serviceCollection, configuration);
     serviceCollection.AddSingleton<IUnsubscribeEndpoint, UnsubscribeEndpoint>();
-    serviceCollection.AddSingleton<MailTestStatus>();
+    serviceCollection.AddSingleton<TimeWarp.Architecture.Features.Admin.Mail.Application.MailTestStatus>();
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddSingleton<IAppBaseUrlAccessor, HttpAppBaseUrlAccessor>();
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();

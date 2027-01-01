@@ -24,26 +24,38 @@ When a provider manages `List-Unsubscribe` itself, our store learns from that pr
 
 ## Implementation notes
 
+Fix pass 2 addresses M1–M9 from round 1, including the emitted form, browser result, durable stores, generated admin operations, component analyzer, inspection files and page evidence.
+
 - Live adapters register a keyed `ILiveEmailTransport` under the configured sender id. The host wraps it in the scoped pipeline. Task 726-003 owns provider integration and webhook verification.
 - The feedback quota is one live attempt per recipient per minute per process. Fenced and suppressed messages consume no quota. Admin test status is process-local and contains only a timestamp and outcome.
 - The PostgreSQL registration marks the durable ring beside PersistKeysToDbContext. The migration uses a composite key so opt-out and suppression can coexist. Repeated writes use ON CONFLICT DO NOTHING.
 - A direct POST during browser validation exposed a route collision with the Blazor confirmation page. The one-click POST now takes priority over the page route.
 
+### Round 1 fixes
+
+- M1–M4. Send the RFC 8058 key/value header, accept both form encodings and list the anonymous POST in OpenAPI exclusions. Only the browser confirmation redirects to a result page.
+- M5. Exercise the migrated PostgreSQL schema and both registration paths. The template already excludes the entire infrastructure test project without PostgreSQL. Added the individual registration test exclusion.
+- M6–M7. Replace /mail/status with generated AdminAccess operations and state actions, register the Mail tag and snapshot types, and show the last outcome and UTC time separately. TWA0026 now checks Razor declaration files containing user-authored component methods.
+- M8–M9. Share a MIME writer between development pickup and fenced inspection and document keyed senders and the default fence.
+
 ## Results
 
-Live mail now checks the recipient allowlist and local suppression records before delivery. Announcement and lifecycle messages require a working unsubscribe path. PostgreSQL hosts store suppressions and opt-outs durably, and unrestricted delivery requires both stores. Administrators can inspect the settings and send a test through the same pipeline. See the [mail page](evidence/admin-mail.png) and [unsubscribe confirmation](evidence/mail-unsubscribe.png).
+Live mail now checks the recipient allowlist and local suppression records before delivery. Announcement and lifecycle messages require a working unsubscribe path. PostgreSQL hosts store suppressions and opt-outs durably, and unrestricted delivery requires both stores. Administrators can inspect the settings and send a test through the same pipeline. See the [mail page](evidence/admin-mail.png), [unsubscribe confirmation](evidence/mail-unsubscribe.png) and [success message](evidence/mail-unsubscribe-success.png).
 
 ### How to validate
 
-- Smoke with `./bin/dev run`. Expect the migration to finish and a passkey administrator to see durable storage on /Admin/Mail. Send a Development test with empty pickup and expect Accepted. Open /Mail/Unsubscribe anonymously and expect a confirmation before any opt-out. Verified with Playwright CLI.
-- `./bin/dev db add-migration MailPreferences` succeeded after restore and compilation fixes. Aspire applied the migration.
-- `./bin/dev build` passed with zero warnings and zero errors.
-- Ran the following two files in one `./bin/dev test` invocation.
-- `source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs` passed all 13 tests, including refusal before transport, fencing, quota, suppression and headers.
-- `tests/container-apps/web/web-server-integration-tests/features/mail/one-click-tests.cs` passed as a filtered project test. It has no standalone JARIBU_MULTI guard. GET preserved preferences and two POSTs returned empty 200 responses.
-- `./bin/dev check-version` passed for 2.0.0-beta.56.
-- `./bin/dev template-smoke` passed SmokeDefault and exposed a PostgreSQL-only data protection import in SmokeNoPostgres. Moved the import outside the conditional. `./bin/dev template-smoke --variant SmokeNoPostgres` then passed the generated build and standalone tests.
-- `ganda repo audit --fix` exited 0 with 48 passed, 0 failed and 6 warnings. The package currency check could not resolve the latest TimeWarp.Mail release.
+- Smoke with `Postgres__UseDataVolume=false ./bin/dev run`. Expect the first passkey administrator to see durable storage on /Admin/Mail. Send a Development test with empty pickup and expect Accepted. Open a protected /Mail/Unsubscribe link anonymously and confirm. Expect a visible success message and a visible error for a damaged link. Verified all three results with Playwright CLI using the ephemeral host ring and a test address. No live transport was used.
+- `./bin/dev build` passed with zero warnings and zero errors. After the targeted tests exposed a missing OpenAPI tag description and automatic redirect following, the two affected files were rebuilt and rerun together.
+- `./bin/dev test <files>` ran the seven files below together. Only the sender guard is a standalone runfile. The CLI selected project classes for the other six.
+- `source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs` passed, including the exact header and rich fence file.
+- `tests/container-apps/web/web-server-integration-tests/features/mail/one-click-tests.cs` passed on rerun, including the emitted header body, multipart repeats and both browser results.
+- `tests/container-apps/web/web-server-integration-tests/features/mail/mail-registration-tests.cs` passed with and without a connection.
+- `tests/container-apps/web/web-infrastructure-tests/ef-mail-preferences-tests.cs` passed against migrated PostgreSQL.
+- `tests/analyzers/timewarp-architecture-analyzers-tests/component-side-effect-category-analyzer-tests.cs` passed including GetFromJsonAsync in a Razor declaration.
+- `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed on rerun with the generated operations and anonymous exclusion.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` passed.
+- Earlier implementation gates passed for `./bin/dev db add-migration MailPreferences`, `./bin/dev check-version`, SmokeDefault under `./bin/dev template-smoke` and `./bin/dev template-smoke --variant SmokeNoPostgres` after the data protection import fix.
+- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including an unresolved latest TimeWarp.Mail release.
 
 ## Review
 

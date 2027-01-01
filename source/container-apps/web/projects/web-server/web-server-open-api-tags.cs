@@ -45,6 +45,7 @@ internal static class WebServerOpenApiTags
       "Agent surface. Demo capability an agent calls with its bearer and pays for per request with x402; "
       + "the 402 response carries the payment terms.",
     ["DirectorySync"] = "Browser administrators with settings.write only. Read run history, preview Microsoft 365 directory changes and apply selected rows. Agent tokens are not accepted.",
+    ["Mail"] = "Administrators with a browser session can inspect delivery settings and send a transactional test message.",
     ["Principals"] = "Admin only. Lists principals (humans and agents) and sets their roles and agent scopes.",
     ["Profiles"] =
       "The current user's profile. GET is anonymous and returns the demo profile to an anonymous caller; "

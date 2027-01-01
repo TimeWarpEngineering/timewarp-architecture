@@ -81,10 +81,9 @@ public sealed class LiveEmailSender(
     string address = emailMessage.To;
     if (mailOptions.IsFenced && !Allowed(address))
     {
-      string directory = mailOptions.FenceDirectory!;
-      Directory.CreateDirectory(directory);
-      await File.WriteAllTextAsync(Path.Combine(directory, $"{Guid.NewGuid():N}.txt"),
-        $"To: {address}\r\nSubject: {emailMessage.Subject}\r\n\r\n{emailMessage.Body}", cancellationToken).ConfigureAwait(false);
+      await EmailFileWriter.WriteAsync(mailOptions.FenceDirectory!, emailMessage,
+        emailMessage.MessageId ?? $"<{Guid.NewGuid():N}@localhost>", mailOptions.FromAddress ?? "no-reply@localhost",
+        cancellationToken).ConfigureAwait(false);
       return new(EmailSendStatus.Fenced, null);
     }
 

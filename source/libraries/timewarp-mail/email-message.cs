@@ -76,7 +76,7 @@ public sealed class EmailMessage
     Attachments, ReplyTo, MessageId, InReplyTo, References)
   {
     Headers = Headers.Add("List-Unsubscribe", $"<{unsubscribeUri.AbsoluteUri}>")
-      .Add("List-Unsubscribe-Post", "One-Click"),
+      .Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
     IsFeedback = IsFeedback,
   };
 

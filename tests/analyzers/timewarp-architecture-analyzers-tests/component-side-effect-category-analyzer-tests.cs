@@ -116,6 +116,32 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
     await csharpAnalyzerTest.RunAsync();
   }
 
+  public static async Task Given_Json_Extension_In_Razor_Declaration_Flags()
+  {
+    const string source =
+      """
+      using System.Net.Http;
+      using System.Net.Http.Json;
+      using System.Threading.Tasks;
+      using Microsoft.AspNetCore.Components;
+
+      public partial class MailPage : ComponentBase
+      {
+        protected override async Task OnInitializedAsync()
+        {
+          using HttpClient client = new HttpClient();
+          _ = await {|#0:client.GetFromJsonAsync<string>("api/admin/mail")|};
+        }
+      }
+      """;
+
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
+      Test(source, "MailPage_razor.decl.g.cs");
+    csharpAnalyzerTest.ReferenceAssemblies = ReferenceAssemblies.Net.Net80;
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "HttpClient.GetFromJsonAsync"));
+    await csharpAnalyzerTest.RunAsync();
+  }
+
   public static async Task Given_HttpClient_In_Handler_And_Lifecycle_Flags()
   {
     const string source =
