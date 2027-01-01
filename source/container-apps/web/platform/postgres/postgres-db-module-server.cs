@@ -81,6 +81,9 @@ public sealed partial class PostgresDbModule : IModule
       configuration["PostgresDbOptions:ConnectionString"]
       ?? configuration.GetConnectionString(PostgresDatabaseResourceName);
 
+    serviceCollection.AddSingleton<JobSignal>();
+    serviceCollection.AddScoped<IJobStore>(serviceProvider => new JobStore(serviceProvider.GetService<PostgresDbContext>(),
+      serviceProvider.GetRequiredService<JobSignal>(), serviceProvider.GetServices<IJobReader>()));
     if (string.IsNullOrWhiteSpace(connectionString))
     {
       return;
@@ -90,7 +93,8 @@ public sealed partial class PostgresDbModule : IModule
 
     _ = serviceCollection.AddDbContext<PostgresDbContext>
     (
-      dbContextOptionsBuilder => dbContextOptionsBuilder.UseNpgsql(connectionString, NpgsqlOptions(configuration))
+      (serviceProvider, dbContextOptionsBuilder) => dbContextOptionsBuilder.UseNpgsql(connectionString, NpgsqlOptions(configuration))
+        .AddInterceptors(serviceProvider.GetRequiredService<JobSignal>())
     );
 
     serviceCollection
@@ -149,6 +153,11 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IProtectedSecretStore>();
     serviceCollection.AddScoped<IProtectedSecretStore, EfProtectedSecretStore>();
     serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
+#if postgres
+    serviceCollection.AddScoped<JobStore>();
+    serviceCollection.AddSingleton<JobPump>();
+    serviceCollection.AddHostedService<JobWorker>();
+#endif
 
     serviceCollection.RemoveAll<IPaymentReferenceStore>();
     serviceCollection.AddScoped<IPaymentReferenceStore, EfPaymentReferenceStore>();

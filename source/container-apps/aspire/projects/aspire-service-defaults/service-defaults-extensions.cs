@@ -92,6 +92,7 @@ public static class ServiceDefaultsExtensions
           meterProviderBuilder.AddAspNetCoreInstrumentation()
                   .AddHttpClientInstrumentation()
                   .AddRuntimeInstrumentation()
+                  .AddMeter(TimeWarp.Foundation.Configuration.JobTelemetry.Name)
                   .AddMeter(TimeWarp.Foundation.Configuration.AnalyticsMeters.MeterName)
                   .AddMeter(TimeWarp.Foundation.Configuration.GenAiTelemetry.MeterName);
         })
@@ -99,6 +100,7 @@ public static class ServiceDefaultsExtensions
         {
           tracerProviderBuilder.AddAspNetCoreInstrumentation()
                   .AddHttpClientInstrumentation()
+                  .AddSource(TimeWarp.Foundation.Configuration.JobTelemetry.Name)
                   .AddSource(TimeWarp.Foundation.Configuration.GenAiTelemetry.SourceName);
         });
 
