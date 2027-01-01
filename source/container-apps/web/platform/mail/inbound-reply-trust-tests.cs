@@ -12,9 +12,10 @@
 #region Design
 // Each method is one hole the ballot named: no transport, an undecided verdict, a bad token,
 // catch-all mail, a mailbox scan that must not run a named action, a forward, an unverified
-// address, a principal mismatch, DMARC apart from DKIM, and arrival order. The decision type
-// has no subject field. Issue is internal, so this assembly is a friend and production code
-// outside the web application assembly is not.
+// address, a principal mismatch, a different verified address on the original token, DMARC
+// apart from DKIM, arrival order, and consumption between arrivals. The decision type has no
+// subject field. Issue is internal, so this assembly is a friend and production code outside
+// the web application assembly is not.
 #endregion
 
 //-:cnd:noEmit
@@ -100,6 +101,22 @@ namespace TimeWarp.Architecture.Mail
     public static Task MismatchedPrincipal_Should_NotRunTheAction()
     {
       Disposition(tokenPrincipalId: OtherPrincipalId).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      return Task.CompletedTask;
+    }
+
+    public static Task DifferentVerifiedAddress_Should_NotBindTheOriginalToken()
+    {
+      const string newlyVerified = "new@client.example";
+      Disposition(
+        verifiedAddrSpec: newlyVerified,
+        alignedFrom: newlyVerified,
+        tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(
+        purpose: InboundReplyTrust.Purpose.ThreadText,
+        verifiedAddrSpec: newlyVerified,
+        alignedFrom: newlyVerified,
+        tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
       return Task.CompletedTask;
     }
 
@@ -194,6 +211,59 @@ namespace TimeWarp.Architecture.Mail
       return Task.CompletedTask;
     }
 
+    public static Task Reconcile_Should_AdmitStrongerEvidenceAfterConsumption()
+    {
+      InboundReplyTrust.Decision mailboxCopyDecision = Decision(provenance: InboundReplyTrust.Provenance.MailboxScan);
+      InboundReplyTrust.Decision webhookActionDecision = Decision();
+      InboundReplyTrust.Disposition mailboxConfirmationDisposition = InboundReplyTrust.Decide(mailboxCopyDecision);
+      mailboxConfirmationDisposition.ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      InboundReplyTrust.Finalizes(mailboxConfirmationDisposition).ShouldBeFalse();
+      InboundReplyTrust.ReconciledEffect actionAfterConfirmationReconciledEffect = InboundReplyTrust.Reconcile(
+        mailboxConfirmationDisposition,
+        [mailboxCopyDecision, webhookActionDecision]);
+      actionAfterConfirmationReconciledEffect.Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      actionAfterConfirmationReconciledEffect.Run.ShouldBeTrue();
+
+      InboundReplyTrust.Disposition consumedActionDisposition = InboundReplyTrust.Decide(webhookActionDecision);
+      consumedActionDisposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      InboundReplyTrust.Finalizes(consumedActionDisposition).ShouldBeTrue();
+      InboundReplyTrust.ReconciledEffect copyAfterActionReconciledEffect = InboundReplyTrust.Reconcile(
+        consumedActionDisposition,
+        [webhookActionDecision, mailboxCopyDecision]);
+      copyAfterActionReconciledEffect.Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      copyAfterActionReconciledEffect.Run.ShouldBeFalse();
+
+      InboundReplyTrust.Decision tokenlessWebhookDecision = Decision(tokenState: InboundReplyTrust.TokenState.Absent);
+      InboundReplyTrust.Decision verifiedMailboxDecision = Decision(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent);
+      InboundReplyTrust.Disposition consumedRejectionDisposition = InboundReplyTrust.Decide(tokenlessWebhookDecision);
+      consumedRejectionDisposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
+      InboundReplyTrust.Finalizes(consumedRejectionDisposition).ShouldBeFalse();
+      InboundReplyTrust.ReconciledEffect proposalAfterRejectionReconciledEffect = InboundReplyTrust.Reconcile(
+        consumedRejectionDisposition,
+        [tokenlessWebhookDecision, verifiedMailboxDecision]);
+      proposalAfterRejectionReconciledEffect.Disposition.ShouldBe(InboundReplyTrust.Disposition.UntrustedText);
+      proposalAfterRejectionReconciledEffect.Run.ShouldBeTrue();
+
+      InboundReplyTrust.Disposition consumedProposalDisposition = InboundReplyTrust.Decide(verifiedMailboxDecision);
+      consumedProposalDisposition.ShouldBe(InboundReplyTrust.Disposition.UntrustedText);
+      InboundReplyTrust.Finalizes(consumedProposalDisposition).ShouldBeTrue();
+      InboundReplyTrust.ReconciledEffect rejectionAfterProposalReconciledEffect = InboundReplyTrust.Reconcile(
+        consumedProposalDisposition,
+        [verifiedMailboxDecision, tokenlessWebhookDecision]);
+      rejectionAfterProposalReconciledEffect.Disposition.ShouldBe(InboundReplyTrust.Disposition.UntrustedText);
+      rejectionAfterProposalReconciledEffect.Run.ShouldBeFalse();
+
+      InboundReplyTrust.ReconciledEffect actionAfterProposalReconciledEffect = InboundReplyTrust.Reconcile(
+        consumedProposalDisposition,
+        [verifiedMailboxDecision, webhookActionDecision]);
+      actionAfterProposalReconciledEffect.Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      actionAfterProposalReconciledEffect.Run.ShouldBeTrue();
+      InboundReplyTrust.Finalizes(InboundReplyTrust.Disposition.VerdictPending).ShouldBeFalse();
+      return Task.CompletedTask;
+    }
+
     private static InboundReplyTrust.Disposition Disposition(
       InboundReplyTrust.Provenance provenance = InboundReplyTrust.Provenance.Webhook,
       bool transportAuthenticated = true,
@@ -204,7 +274,9 @@ namespace TimeWarp.Architecture.Mail
       InboundReplyTrust.Purpose purpose = InboundReplyTrust.Purpose.NamedAction,
       string alignedFrom = Bookkeeper,
       PrincipalId? tokenPrincipalId = null,
-      bool useDefaultPrincipal = true)
+      bool useDefaultPrincipal = true,
+      string? verifiedAddrSpec = null,
+      string? tokenRecipientAddrSpec = null)
     {
       return InboundReplyTrust.Decide(Decision(
         provenance,
@@ -216,7 +288,9 @@ namespace TimeWarp.Architecture.Mail
         purpose,
         alignedFrom,
         tokenPrincipalId,
-        useDefaultPrincipal));
+        useDefaultPrincipal,
+        verifiedAddrSpec,
+        tokenRecipientAddrSpec));
     }
 
     private static InboundReplyTrust.Decision Decision(
@@ -229,12 +303,14 @@ namespace TimeWarp.Architecture.Mail
       InboundReplyTrust.Purpose purpose = InboundReplyTrust.Purpose.NamedAction,
       string alignedFrom = Bookkeeper,
       PrincipalId? tokenPrincipalId = null,
-      bool useDefaultPrincipal = true)
+      bool useDefaultPrincipal = true,
+      string? verifiedAddrSpec = null,
+      string? tokenRecipientAddrSpec = null)
     {
       VerifiedPrincipalEmail? verifiedPrincipalEmail = verified
         ? VerifiedPrincipalEmail.VerificationBoundary.Issue(
           BookkeeperPrincipalId,
-          Bookkeeper,
+          verifiedAddrSpec ?? Bookkeeper,
           DateTimeOffset.UnixEpoch.AddSeconds(1),
           "ceremony")
         : null;
@@ -250,6 +326,9 @@ namespace TimeWarp.Architecture.Mail
         TokenPrincipalId = tokenState == InboundReplyTrust.TokenState.Authentic ? boundPrincipalId : null,
         VerifiedPrincipalEmail = verifiedPrincipalEmail,
         AlignedFromAddrSpec = alignedFrom,
+        TokenRecipientAddrSpec = tokenState == InboundReplyTrust.TokenState.Authentic
+          ? tokenRecipientAddrSpec ?? alignedFrom
+          : null,
       };
     }
   }

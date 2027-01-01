@@ -15,10 +15,10 @@ The binding resolution is task 736, Decision 2. Locate `rfc/rfc.md` with `find k
 ## Checklist
 
 - [ ] Mint a 128-bit id from a CSPRNG. Encode it in base32 with no dots. The local-part is `reply+` plus that id, at most 64 octets, or the mint fails
-- [ ] Compare the id case-insensitively. Store purpose, correlation id, the outbound recipient's `PrincipalId`, the recipient addr-spec hash, expiry, consumption, and the outbound `Message-Id` on the row. Do not put those fields in the address. `Decide` treats a matching address with a different principal as unbound
+- [ ] Compare the id case-insensitively. Store purpose, correlation id, the outbound recipient's `PrincipalId`, the recipient addr-spec hash, expiry, consumption, and the outbound `Message-Id` on the row. Do not put those fields in the address. `Decide` treats a matching address with a different principal as unbound, and it treats a different verified address of the same principal as unbound when the stored recipient hash does not equal the aligned `From`. Pass that stored recipient into `Decide` on every authentic token, not only when the local-part was rewritten
 - [ ] An unknown id is `Invalid`. Scanned mail with no id is `Absent`, not a failure
 - [ ] `NamedAction` consumption is unique in the same commit as the effect. A second delivery is not a second action
-- [ ] `In-Reply-To` and `References` select the row only together with the id, or, when the local-part was rewritten, only when the stored recipient hash equals the aligned `From` and the stored `PrincipalId` equals the verified principal. They never authorize alone
+- [ ] Every authentic token path checks the stored recipient hash against the aligned `From`, including when the local-part still contains the id. A verified address of the same principal does not bind the token when it differs from that hash. `In-Reply-To` and `References` select the row only together with the id, or, when the local-part was rewritten, only when that same recipient hash matches and the stored `PrincipalId` equals the verified principal. They never authorize alone
 - [ ] Do not stamp `HttpContext.User`. Do not take `IProtectedSecretStore`. The executor calls the command's existing policy as an explicit principal argument
 
 ## Notes

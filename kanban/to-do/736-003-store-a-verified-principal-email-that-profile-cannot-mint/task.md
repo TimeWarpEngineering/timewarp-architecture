@@ -4,7 +4,7 @@ Lands-with: 736
 
 ## Description
 
-Add the only production caller of `VerifiedPrincipalEmail.VerificationBoundary.Issue`. A profile address the user typed is not that caller. Until this store exists, `InboundReplyTrust` full-pass dispositions stay unreachable in production. `Issue` is internal to the web application assembly and the credential constructor is private. This store is compiled into that assembly. Do not make `Issue` public.
+Add the only production caller of `VerifiedPrincipalEmail.VerificationBoundary.Issue`. A profile address the user typed is not that caller. Until this store exists, `InboundReplyTrust` full-pass dispositions stay unreachable in production. `Issue` is internal and the credential constructor is private. This store compiles into `TimeWarp.Mail.Inbound`, the same assembly as `VerifiedPrincipalEmail` (736-001). It does not compile into the web application assembly. Do not make `Issue` public. Do not grant the web application `InternalsVisibleTo`. The compilation check on 736-001 proves this caller can issue a credential and an ordinary host feature cannot.
 
 The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find kanban -type f -path '*/736-rfc-inbound-email-async-human-agent-reply-loop/rfc/rfc.md'` (exactly one match). Do not re-open it.
 

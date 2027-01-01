@@ -4,13 +4,13 @@
 
 #region Design
 // The credential constructor is private. VerificationBoundary.Issue is the only constructor
-// path. Issue is internal, so a separate assembly cannot call it. Feature code compiled into
-// this assembly can. Profile.SetEmail stores an unverified string and must not call Issue.
-// There is no analyzer on that call. Issue rejects an empty principal, a blank address, a
-// blank ceremony id, and a default timestamp. The value it returns carries that principal id
-// and that addr-spec. Inbound reply trust accepts only this type, so a caller cannot pass a
-// bool or that profile field, and cannot claim the address belongs to a different principal.
-// The production store is the later caller in this assembly.
+// path. Issue is internal to the assembly that compiles this type. The verification ceremony
+// is the only production caller and compiles in that same assembly. Profile.SetEmail stores
+// an unverified string and must not call Issue. Issue rejects an empty principal, a blank
+// address, a blank ceremony id, and a default timestamp. The value it returns carries that
+// principal id and that addr-spec. Inbound reply trust accepts only this type, so a caller
+// cannot pass a bool or that profile field, and cannot claim the address belongs to a
+// different principal.
 #endregion
 
 namespace TimeWarp.Architecture.Mail;

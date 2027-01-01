@@ -29,20 +29,21 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2027-01-01T12:26:11Z
 - Fix pass implement-fix-2 (2027-01-01): folded the Claude ballot, required both verdicts and a principal-bound credential, and split delivery evidence from the effect.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d137-35ca-7c30-ad86-6695f286155c, max-turns 500, Done — 2027-01-01T13:09:08Z
+- Fix pass implement-fix-3 (2027-01-01): a consumed weaker disposition stays open for a stronger delivery, the issuer and the ceremony share `TimeWarp.Mail.Inbound`, and every authentic token checks the stored recipient.
 
 ## Results
 
-Attribution of an inbound message now requires a transport check, aligned DKIM pass, and a DMARC pass, and the verified address must name the same principal as the token. A fourth ballot, Claude Sonnet session `21f95be1-df62-464b-801e-651814904ae6`, is recorded beside the three Grok ballots. `VerifiedPrincipalEmail` is issued only by internal `VerificationBoundary.Issue`, which carries the principal id; `Profile.SetEmail` must not call it, and a separate assembly cannot. `InboundReplyTrust.Reconcile` returns one disposition independent of arrival order, so a tokenless webhook cannot hide a verified mailbox proposal and a mailbox copy cannot hide a webhook named action. The webhook commits a retrieval job before acknowledging, and replay covers a crash after acknowledgment and after consumption. The evidence matrix names `Principal` and the feedback blob store. Children 736-001 through 736-004 follow that resolution. The production verification store stays in 736-003.
+Attribution requires a transport check, aligned DKIM pass, and a DMARC pass. The verified address must name the same principal as the token and the same addr-spec the token was issued to. A consumed `BrowserConfirmation` or `Rejected` stays open, so a later stronger delivery runs once and the effect already consumed does not run again. `NamedAction` and `UntrustedText` finalize their own effects. The issuer and the verification ceremony share `TimeWarp.Mail.Inbound`. `Issue` stays internal, the web application is not a friend of that assembly, and child 736-001 carries the compilation check of both sides. The ceremony store in 736-003 compiles into that library. Children 736-001 through 736-004 follow the resolution.
 
 ### Round 2 review disposition
 
-Changes requested after two general rounds. Six bugs fixed (M1–M3, M5–M7), three open (M4, M8, M9), no exceptions, suggestions or nits. The prior goal misread is recorded in Learnings. Round 2 checked the fix delta and recorded gates without rerunning them.
+This fix pass closes the three bugs round 2 left open. Six earlier bugs (M1–M3, M5–M7) stayed fixed. No exceptions, suggestions, or nits were open.
 
-- M4 remains open. Exercise consumption between arrivals, including a mailbox confirmation before the actionable webhook.
-- M8 requires a consistent assembly for the internal issuer and its production caller after the move in 736-001.
-- M9 requires checking the original recipient address on an ordinary token reply even when the same principal verifies a different address.
+- M4: `Reconcile(executedDisposition, evidence)` sets `Run` only when the new rank is strictly higher. `Finalizes` is true only for `NamedAction` and `UntrustedText`. The trust runfile consumes a mailbox confirmation before the webhook, a named action before the mailbox copy, a tokenless rejection before the mailbox proposal, and a proposal before the tokenless webhook.
+- M8: Decision 3, 736-001, and 736-003 name one assembly, `TimeWarp.Mail.Inbound`, for `VerifiedPrincipalEmail` and the ceremony. `Issue` stays internal. The compilation check is a 736-001 checklist item because that child creates the assembly. This task does not add the library.
+- M9: `TokenIsBound` requires the stored recipient addr-spec to equal the aligned `From` on every authentic token path. The regression uses the same principal, a newly verified address, and the original token, for `NamedAction` and `ThreadText`.
 
-Host records are `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+Host records for the request are `review/review-framework.md`, `review/round-2/merged.md`, and `review/round-2/verdict.json`.
 
 ### How to validate
 
@@ -51,35 +52,33 @@ Host records are `review/review-framework.md`, `review/round-2/merged.md` and `r
 ```bash
 ./bin/dev build
 ./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs
-./bin/dev template-smoke
 ganda repo audit --fix
 ```
 
 **Expect**
 
-- `./bin/dev build`: PASS, 0 errors, 0 warnings, 72.5s. Full log `artifacts/dev-logs/build.log`.
-- `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs`: passed in 24.8s. The file is a standalone runfile (`#if !JARIBU_MULTI`). It is also compiled into `web-jaribu-tests`; CI runs that aggregator. The runfile covers missing, unavailable, gray, and failed DMARC apart from DKIM, a mismatched principal with the same address, both arrival orders with and without a token, and issuance only through `VerificationBoundary.Issue`.
-- `./bin/dev template-smoke`: SUCCEEDED. Variants were SmokeDefault and SmokeNoPostgres (no `--matrix`). SmokeDefault OK: build 0 warnings, 0 errors; generated `dev build` passed; standalone runfiles create-role 6/6, weather forecasts 5/5, hello 4/4. SmokeNoPostgres OK: build 0 warnings, 0 errors.
-- `ganda repo audit --fix`: exit 0. 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `task-live-dead-end`, `workflow-settings`, `written-paths`). `kanban-landed` was Info. `--fix` changed no file on this pass.
+- `./bin/dev build`: PASS, 0 errors, 0 warnings, 115.8s. Full log `artifacts/dev-logs/build.log`. The log records 0 warnings and 0 errors for the solution, `timewarp-testing-tests`, `api-jaribu-tests`, and `web-jaribu-tests`.
+- `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs`: passed in 10.4s (`dotnet run --file`). The file is a standalone runfile (`#if !JARIBU_MULTI`). The same file is compiled into `web-jaribu-tests`; that project built with the solution, and CI runs the aggregator. The runfile covers missing, unavailable, gray, and failed DMARC apart from DKIM, a mismatched principal with the same address, a different verified address on the original token, both arrival orders, and consumption between those arrivals. Issuance stays on `VerificationBoundary.Issue`.
+- `ganda repo audit --fix`: exit 0. 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`, and `kanban-landed` at Info for other live walks). `--fix` changed no file on this pass.
 
-No page, `.razor`, `.css`, or script changed, so there is no screenshot.
+No page, `.razor`, `.css`, or script changed, so there is no screenshot. This pass did not re-run `./bin/dev template-smoke`. The earlier smoke on the previous tree is not evidence for this diff.
 
 ### Evidence boundaries
 
-- **Proved:** the trust runfile and the generated-app smoke above.
+- **Proved:** the solution build and the trust runfile above.
 - **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md`.
-- **Out of scope:** a live Resend or SES webhook, a CrunchIt stage write, and the production verification store.
+- **Out of scope:** a live Resend or SES webhook, a CrunchIt stage write, the production verification store, and the inbound library the children add.
 
 ## Checklist additions
 
-- `736-001`: an unauthenticated delivery is not evidence and cannot claim the effect key; differing bodies under one `Message-Id` do not create a second effect; the development intake does not parse `Authentication-Results` or invent a `Pass`.
-- `736-002`: the purpose field is the action binding. Arguments are not stored on the row.
-- `736-003`: the only production caller is internal `VerificationBoundary.Issue`. Do not make `Issue` public.
+- `736-001`: an unauthenticated delivery is not evidence and cannot claim the effect key; differing bodies under one `Message-Id` do not create a second effect; the development intake does not parse `Authentication-Results` or invent a `Pass`. The ceremony compiles into `TimeWarp.Mail.Inbound` with the issuer. A compilation check proves that caller can issue a credential and a host feature cannot. A consumed `BrowserConfirmation` or `Rejected` stays open for a strictly higher disposition.
+- `736-002`: the purpose field is the action binding. Arguments are not stored on the row. Every authentic token path checks the stored recipient hash, including when the local-part still contains the id.
+- `736-003`: the only production caller is internal `VerificationBoundary.Issue`, compiled into `TimeWarp.Mail.Inbound`. Do not make `Issue` public.
 - `736-004`: commit a `RetrievePending` job before `200`, and attribute only when both aligned DKIM and DMARC are `pass`.
 
 ## Refactor proposal
 
-None. Same-assembly feature code can still call internal `Issue`. `Profile.SetEmail` is forbidden from doing that by its Design region and by child 736-003. This task does not add an analyzer.
+None. The compilation check on 736-001 is the boundary. This task does not add an analyzer. `Profile.SetEmail` must not call `Issue`.
 
 ## Spec corrections
 
@@ -88,6 +87,9 @@ The goal is unchanged. The resolution text that contradicted invariant 1 is corr
 - Original Decision 3 resolution: aligned DKIM with no DMARC record is acceptable, and grok-adversarial's "aligned DKIM or a real DMARC pass" was the recorded dissent. Change: that sentence is withdrawn. Attribution requires transport authentication, aligned DKIM pass, and DMARC pass. SPF-only DMARC is not enough. Gray, missing, and unavailable are not pass.
 - Original Decision 5: one disposition per message, so the first delivery wins. Change: evidence rows stay separate from one effect. `Reconcile` is order-independent. A bad signature is not evidence and cannot claim the `Message-Id`. Retrieval is committed before acknowledgment, and a crash after `200` retries without another webhook.
 - Original Design claim: a generated app cannot mint `VerifiedPrincipalEmail` because `Issue` is internal. Change: a separate assembly cannot call `Issue`. Feature code compiled into the web application assembly can. `Profile.SetEmail` must not call it.
+- Original Decision 3 assembly sentence, including the correction above: `Issue` is internal to the web application assembly, and the production store compiles there. Change: the issuer and the ceremony share `TimeWarp.Mail.Inbound`. The web application is not a friend. A compilation check on 736-001 proves the caller can issue a credential and a host feature cannot.
+- Original Decision 5 consumption sentence: after `Consumed`, later evidence is stored and the effect does not run again. Change: `Run` is true only when the reconciled rank is strictly higher. `BrowserConfirmation` and `Rejected` do not finalize. `NamedAction` and `UntrustedText` finalize their own effects and do not repeat. A higher disposition still runs once.
+- Original Decision 2 and 736-002: the stored recipient hash is checked when the local-part was rewritten. Change: every authentic token path checks that hash against the aligned `From`, including an intact local-part. A different verified address of the same principal does not bind the original token.
 
 ## Learnings
 
@@ -95,5 +97,5 @@ The first restatement treated "do not trust raw From" as the whole sender rule a
 
 ## Review
 
-- Round 1: ChangesRequested — M1 through M7. This fix pass addresses them. The host runs review round 2.
-- Round 2: Blocked — open M4, M8, M9
+- Round 1: ChangesRequested — M1 through M7. The earlier fix pass addressed them.
+- Round 2: ChangesRequested — open M4, M8, M9. This fix pass addresses them. The host runs review round 3.

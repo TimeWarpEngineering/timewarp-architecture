@@ -9,8 +9,9 @@
 // stay VerdictPending rather than a rejection. SPF-only DMARC, where DMARC passes and DKIM does
 // not, is not attribution.
 // The verified credential carries a principal id. A named action also requires that id to equal
-// the principal stored on the token. An address match with a different principal is not binding.
-// There is no separate bound flag the caller can set.
+// the principal stored on the token, and the stored recipient addr-spec to equal the aligned
+// From. An address match with a different principal is not binding. A different verified address
+// of the same principal is not binding either. There is no separate bound flag the caller can set.
 // A webhook with no token is catch-all noise and is Rejected. A mailbox message with no token
 // can become UntrustedText when both verdicts pass and the address is a VerifiedPrincipalEmail.
 // UntrustedText is display and an in-app proposal. It is not a stage write and not a tool call.
@@ -18,8 +19,11 @@
 // on a mailbox scan become BrowserConfirmation, so a forwarded reply cannot run there.
 // Reconcile folds every delivery of one message into one effect. Arrival order does not matter.
 // NamedAction outranks UntrustedText, then BrowserConfirmation, then VerdictPending, then
-// Rejected. A tokenless webhook does not hide a verified mailbox proposal, and a mailbox copy
-// does not hide a webhook named action. Consuming the effect once is the inbox's job.
+// Rejected. Finalizes is true only for NamedAction and UntrustedText. The overload that takes
+// the disposition already run sets Run only when the new rank is strictly higher. A consumed
+// BrowserConfirmation still admits NamedAction. A consumed Rejected still admits UntrustedText.
+// The higher effect runs once, and the effect already consumed does not run again. A consumed
+// NamedAction does not run again. A consumed UntrustedText does not create a second proposal.
 // Rights changes and agent-link decisions never return NamedAction. BrowserConfirmation names
 // the principal on the token row inside the app. It is not a message sent to header From.
 // Anything this order does not allow is Rejected.
@@ -110,6 +114,19 @@ public static class InboundReplyTrust
     return effectDisposition;
   }
 
+  public static bool Finalizes(Disposition disposition) =>
+    disposition is Disposition.NamedAction or Disposition.UntrustedText;
+
+  public static ReconciledEffect Reconcile(Disposition executedDisposition, IReadOnlyList<Decision> deliveries)
+  {
+    Disposition reconciledDisposition = Reconcile(deliveries);
+    return new ReconciledEffect
+    {
+      Disposition = reconciledDisposition,
+      Run = Rank(reconciledDisposition) > Rank(executedDisposition),
+    };
+  }
+
   private static int Rank(Disposition disposition) => disposition switch
   {
     Disposition.NamedAction => 4,
@@ -139,9 +156,18 @@ public static class InboundReplyTrust
       return false;
     }
 
+    if (string.IsNullOrWhiteSpace(decision.TokenRecipientAddrSpec))
+    {
+      return false;
+    }
+
     return tokenPrincipalId == verifiedPrincipalEmail.PrincipalId
       && string.Equals(
         verifiedPrincipalEmail.AddrSpec,
+        decision.AlignedFromAddrSpec,
+        StringComparison.Ordinal)
+      && string.Equals(
+        decision.TokenRecipientAddrSpec,
         decision.AlignedFromAddrSpec,
         StringComparison.Ordinal);
   }
@@ -195,6 +221,13 @@ public static class InboundReplyTrust
     NamedAction,
   }
 
+  public readonly record struct ReconciledEffect
+  {
+    public required Disposition Disposition { get; init; }
+
+    public required bool Run { get; init; }
+  }
+
   public readonly record struct Decision
   {
     public required Provenance Provenance { get; init; }
@@ -214,5 +247,7 @@ public static class InboundReplyTrust
     public VerifiedPrincipalEmail? VerifiedPrincipalEmail { get; init; }
 
     public string? AlignedFromAddrSpec { get; init; }
+
+    public string? TokenRecipientAddrSpec { get; init; }
   }
 }
