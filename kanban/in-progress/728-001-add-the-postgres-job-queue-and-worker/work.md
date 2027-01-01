@@ -2,6 +2,7 @@
 
 2027-01-01 · Implement queue and worker in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T17:04:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 356f4232-b269-4ff3-ace6-a096c59997ca, max-turns 200, artifacts verdict.json — 2027-01-01T17:08:48Z
 
 ## Goal (implementer restatement)
 
@@ -41,3 +42,11 @@ Add the jobs.jobs migration and a serial Postgres worker in web-server. Enqueue 
 - Expect duplicates to preserve the domain commit, rollback to leave no job, lost replies to lease at most one row, and cancellation and shutdown to respect the current token. The eighth expired lease ends dead. The worker runs a supported retry without a new enqueue and discovers another writer's expired lease without restarting.
 - The timing tests fire TimeProvider timers and advance database eligibility separately because PostgreSQL owns now(). The test reader stands in for a registered application handler.
 - `ganda repo audit --fix` passed 49 checks with no failures and no edits. Warnings covered build settings, gitignore scope, the unresolved latest TimeWarp.Mail release, workflow settings and 42 unmatched written paths.
+
+### Review
+
+- Round 1 (general, effort 3, claude-opus-5-6) at 0e354436a: 1 bug, 2 suggestions, 2 nits, all open. Disposition pending a fix pass. The goal restatement matches the task, so no misread is recorded. Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
