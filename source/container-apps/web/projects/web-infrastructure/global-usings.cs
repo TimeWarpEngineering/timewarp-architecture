@@ -9,6 +9,7 @@
 // engine strips this block when the postgres flag is false.
 #endregion
 #if(postgres)
+global using TimeWarp.Mail;
 global using FluentValidation;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.ChangeTracking;

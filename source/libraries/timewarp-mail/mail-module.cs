@@ -5,11 +5,8 @@
 #region Design
 // Outbound sender selection only. This module does not register an inbound adapter.
 // Mail:Sender selects the sender. "Development" (set in appsettings.Development.json) registers
-// DevelopmentEmailSender; any other value or no value registers UnconfiguredEmailSender, which
-// throws so a deployed app without a real provider reports EmailCopySent=false instead of claiming
-// a delivery that never happened. A provider package replaces IEmailSender after this method
-// returns. This method does not name a vendor. Tests that need a fake construct IEmailSender
-// themselves and do not boot this module.
+// DevelopmentEmailSender. Other ids select keyed ILiveEmailTransport registrations behind
+// LiveEmailSender. An absent adapter preserves the unconfigured sender.
 #endregion
 
 namespace TimeWarp.Mail;
@@ -29,7 +26,22 @@ public sealed class MailModule : IModule
     }
     else
     {
-      serviceCollection.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+      serviceCollection.AddSingleton<FeedbackMailLimit>();
+      serviceCollection.AddScoped<IEmailSender>(serviceProvider =>
+      {
+        MailOptions mailOptions = serviceProvider.GetRequiredService<IOptions<MailOptions>>().Value;
+        if (string.IsNullOrWhiteSpace(mailOptions.Sender) ||
+            serviceProvider.GetKeyedService<ILiveEmailTransport>(mailOptions.Sender) is not { } liveEmailTransport)
+        {
+          return new UnconfiguredEmailSender();
+        }
+
+        return new LiveEmailSender(liveEmailTransport, mailOptions,
+          serviceProvider.GetRequiredService<IEmailSuppressionStore>(),
+          serviceProvider.GetRequiredService<IEmailOptOutStore>(),
+          serviceProvider.GetRequiredService<IUnsubscribeEndpoint>(),
+          serviceProvider.GetRequiredService<FeedbackMailLimit>());
+      });
     }
   }
 }

@@ -81,7 +81,7 @@ internal static class FeedbackFilerMail
         return false;
       }
 
-      EmailSendResult emailSendResult = await emailSender.SendAsync(new EmailMessage(email, subject, body, MailCategory.Transactional), CancellationToken.None)
+      EmailSendResult emailSendResult = await emailSender.SendAsync(new EmailMessage(email, subject, body, MailCategory.Transactional) { IsFeedback = true }, CancellationToken.None)
         .ConfigureAwait(false);
       return emailSendResult.EmailSendStatus == EmailSendStatus.Accepted;
     }

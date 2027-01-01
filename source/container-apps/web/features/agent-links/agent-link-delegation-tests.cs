@@ -23,7 +23,7 @@
 // is a delegable permission id must list the agent scheme. The in-app assistant's contracts
 // (AgentChats) are out of scope by the task (the human's own tool) and are skipped by namespace.
 // Task 719 requires the three directory operations to check settings.write in a browser session only.
-// Assert both properties for each one and still require an agent-reachable settings.write operation.
+// Assert the policy and scheme for every exception and keep settings.write agent-reachable.
 // The feedback permissions are expected reachable only under `postgres`: a generated app without
 // it has no feedback contracts (template.json excludes features/feedback), task 633.
 #endregion
@@ -225,19 +225,19 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static Task DelegablePolicy_Should_AcceptTheAgentScheme()
     {
-      HashSet<Type> browserOnly =
-      [
-        typeof(Admin.DirectorySync.ReadDirectory),
-        typeof(Admin.DirectorySync.PreviewDirectory),
-        typeof(Admin.DirectorySync.ApplyDirectory)
-      ];
+      Dictionary<Type, string> browserOnly = new()
+      {
+        [typeof(Admin.DirectorySync.ReadDirectory)] = PermissionIds.SettingsWrite,
+        [typeof(Admin.DirectorySync.PreviewDirectory)] = PermissionIds.SettingsWrite,
+        [typeof(Admin.DirectorySync.ApplyDirectory)] = PermissionIds.SettingsWrite
+      };
       List<string> sessionOnly = [];
       HashSet<string> reachable = [with(StringComparer.Ordinal)];
       foreach ((Type contractType, string policy, string schemes) in PermissionContracts())
       {
-        if (browserOnly.Remove(contractType))
+        if (browserOnly.Remove(contractType, out string? expectedPolicy))
         {
-          policy.ShouldBe(PermissionIds.SettingsWrite);
+          policy.ShouldBe(expectedPolicy);
           schemes.ShouldBe(AuthenticationSchemeNames.IdentitySession);
           continue;
         }
@@ -262,7 +262,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
         }
       }
 
-      browserOnly.ShouldBeEmpty("All three directory contracts must declare their authorization policy.");
+      browserOnly.ShouldBeEmpty("All browser-only contracts must declare their authorization policy.");
       sessionOnly.ShouldBeEmpty(
         "A grant can list every delegable permission, so a contract whose policy is one must accept the agent scheme "
         + "(AuthenticationSchemeNames.SessionOrAgentToken).");
@@ -270,7 +270,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       [
         PermissionIds.ProfileRead, PermissionIds.ProfileWrite, PermissionIds.SettingsRead, PermissionIds.SettingsWrite,
         PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsRead,
-        PermissionIds.AdminPrincipalsManage,
+        PermissionIds.AdminPrincipalsManage, PermissionIds.AdminAccess,
 #if postgres
         PermissionIds.AdminFeedbackManage, PermissionIds.FeedbackFileSelf,
 #endif

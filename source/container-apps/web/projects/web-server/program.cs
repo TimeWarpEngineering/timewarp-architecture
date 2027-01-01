@@ -146,6 +146,7 @@ public partial class Program : IAspNetProgram
       ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration, webApplicationBuilder.Environment.EnvironmentName);
 
       WebApplication webApplication = webApplicationBuilder.Build();
+      MailEndpoints.Validate(webApplication.Services);
       logger = webApplication.Services.GetRequiredService<ILogger<Program>>();
       if (webApplication.Configuration.GetSection("EntraProvisioning").Exists())
       {
@@ -213,6 +214,8 @@ public partial class Program : IAspNetProgram
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
 #endif
     MailModule.ConfigureServices(serviceCollection, configuration);
+    serviceCollection.AddSingleton<IUnsubscribeEndpoint, UnsubscribeEndpoint>();
+    serviceCollection.AddSingleton<TimeWarp.Architecture.Features.Admin.Mail.Application.MailTestStatus>();
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddSingleton<IAppBaseUrlAccessor, HttpAppBaseUrlAccessor>();
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();
@@ -361,6 +364,7 @@ public partial class Program : IAspNetProgram
         candidatePasskeySite.RpId.Equals(requestHost, StringComparison.OrdinalIgnoreCase));
       return passkeySite is null ? Results.NotFound() : Results.Json(new { origins = passkeySite.ExactOrigins() });
     }).AllowAnonymous();
+    MailEndpoints.Map(webApplication);
     BrandEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();

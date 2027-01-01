@@ -38,6 +38,8 @@ internal class ActionCatalog_Should
     "Feedback.UploadFeedbackAttachment",
 #endif
     "FormSuggestion.SetFormSuggestion",
+    "Mail.ReadMail",
+    "Mail.SendTestMail",
     "Profile.SignOut",
     "Profile.UpdateProfile",
     "Role.CreateRole",
@@ -111,6 +113,13 @@ internal class ActionCatalog_Should
       actionCatalogEntry.Permissions.ShouldBe([PermissionIds.FeedbackFileSelf], fileAction);
     }
 #endif
+
+    foreach (string mailAction in new[] { "Mail.ReadMail", "Mail.SendTestMail" })
+    {
+      ActionCatalogEntry actionCatalogEntry = actionCatalog.Find(mailAction).ShouldNotBeNull();
+      actionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Human, mailAction);
+      actionCatalogEntry.Permissions.ShouldBe([PermissionIds.AdminAccess], mailAction);
+    }
 
     foreach (string itemAction in new[] { "Credentials.RevokeCredential", "Credentials.RenameCredential" })
     {

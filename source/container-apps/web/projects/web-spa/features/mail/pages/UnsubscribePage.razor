@@ -1,0 +1,30 @@
+@namespace TimeWarp.Architecture.Features
+@inherits BaseComponent
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.Mail();
+  public static string Title => "Unsubscribe";
+  [SupplyParameterFromQuery] private string? Token { get; set; }
+  [SupplyParameterFromQuery] private string? Result { get; set; }
+}
+
+<TimeWarpPage Title="Unsubscribe">
+  <Section Title="Email preferences">
+    @if (Result == "success")
+    {
+      <p role="status">You are unsubscribed. You will still receive account and security messages.</p>
+    }
+    else if (string.IsNullOrWhiteSpace(Token))
+    {
+      <p role="alert">This link is not valid. Open the unsubscribe link in your email and try again.</p>
+    }
+    else
+    {
+      <p>Stop announcements and updates. You will still receive account and security messages.</p>
+      <form method="post">
+        <input type="hidden" name="confirm" value="unsubscribe" />
+        <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">Unsubscribe</FluentButton>
+      </form>
+    }
+  </Section>
+</TimeWarpPage>

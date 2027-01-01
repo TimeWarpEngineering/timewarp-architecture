@@ -57,6 +57,8 @@ public sealed class EmailMessage
     Headers = ValidateHeaders(headers);
   }
 
+  public bool IsFeedback { get; init; }
+
   public string To { get; }
   public string Subject { get; }
   public string Body { get; }
@@ -67,7 +69,17 @@ public sealed class EmailMessage
   public string? MessageId { get; }
   public string? InReplyTo { get; }
   public ImmutableArray<string> References { get; }
-  public ImmutableDictionary<string, string> Headers { get; }
+  public ImmutableDictionary<string, string> Headers { get; private init; }
+
+  internal EmailMessage WithUnsubscribe(Uri unsubscribeUri) => new(
+    To, Subject, Body + "\n\nUnsubscribe: " + unsubscribeUri.AbsoluteUri, MailCategory,
+    HtmlBody is null ? null : HtmlBody + $"<p><a href=\"{System.Net.WebUtility.HtmlEncode(unsubscribeUri.AbsoluteUri)}\">Unsubscribe</a></p>",
+    Attachments, ReplyTo, MessageId, InReplyTo, References)
+  {
+    Headers = Headers.Add("List-Unsubscribe", $"<{unsubscribeUri.AbsoluteUri}>")
+      .Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
+    IsFeedback = IsFeedback,
+  };
 
   private static ImmutableDictionary<string, string> ValidateHeaders(IReadOnlyDictionary<string, string>? headers)
   {

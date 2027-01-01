@@ -49,6 +49,7 @@ internal static class WebServerOpenApiExcludedRoutes
 
   internal static readonly OpenApiExcludedRoute[] All =
   [
+    new("POST", UnsubscribeEndpoint.Path, "Anonymous email opt-out form authorized by a protected recipient token."),
     new("GET", Program.WebAuthnRoute, "Anonymous WebAuthn related origins document on the relying party host."),
     new("POST", "/" + ConfirmEntraMergeEndpoint.RoutePath, "Signed-in browser confirmation of a Microsoft 365 account merge."),
     new("GET", BrandStylesheet.Path, "Brand stylesheet (text/css) rendered from BrandOptions. Anonymous."),

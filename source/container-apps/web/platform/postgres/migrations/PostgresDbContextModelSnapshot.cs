@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230100625_AddProfileNames";
+    public override string LastMigrationId => "20270101132529_MailPreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,6 +38,19 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("tenant");
 
                 b.ToTable("directory_sync", "identity");
+            });
+
+        modelBuilder.Entity("MailPreference", b =>
+            {
+                b.Property<string>("address")
+                    .HasColumnType("text");
+
+                b.Property<bool>("opt_out")
+                    .HasColumnType("boolean");
+
+                b.HasKey("address", "opt_out");
+
+                b.ToTable("preferences", "mail");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>

@@ -9,6 +9,10 @@ public interface IEmailSuppressionStore
   bool IsDurable { get; }
   Task<bool> IsSuppressedAsync(string address, CancellationToken cancellationToken = default);
   Task SuppressAsync(string address, CancellationToken cancellationToken = default);
+  Task RecordBounceAsync(string address, bool permanent, CancellationToken cancellationToken = default) =>
+    permanent ? SuppressAsync(address, cancellationToken) : Task.CompletedTask;
+  Task RecordComplaintAsync(string address, CancellationToken cancellationToken = default) =>
+    SuppressAsync(address, cancellationToken);
 }
 
 public sealed class InMemoryEmailSuppressionStore : IEmailSuppressionStore

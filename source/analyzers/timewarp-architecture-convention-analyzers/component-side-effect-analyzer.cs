@@ -64,7 +64,7 @@
 // Analyze: Cheapest filter first: most operations in the compilation are not inside a component.
 // GetReceiverType: Unreduced classic extension method: the receiver is the `this` parameter.
 // HasOptOut: Accessor bodies: the attribute sits on the property / event, not the accessor.
-// IsExemptGeneratedCode: Razor/cshtml-generated trees carry user-authored @code — analyze them.
+// IsExemptGeneratedCode: Razor splits user-authored members into *_razor.decl.g.cs and markup into *_razor.g.cs. Analyze both.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -335,6 +335,7 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
   private static bool IsRazorGeneratedPath(string path) =>
     path.EndsWith("_razor.g.cs", StringComparison.OrdinalIgnoreCase)
+    || path.EndsWith("_razor.decl.g.cs", StringComparison.OrdinalIgnoreCase)
     || path.EndsWith(".razor.g.cs", StringComparison.OrdinalIgnoreCase)
     || path.EndsWith("_cshtml.g.cs", StringComparison.OrdinalIgnoreCase)
     || path.EndsWith(".cshtml.g.cs", StringComparison.OrdinalIgnoreCase);

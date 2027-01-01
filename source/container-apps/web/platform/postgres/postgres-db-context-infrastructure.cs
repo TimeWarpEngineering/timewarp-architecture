@@ -108,6 +108,13 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
     base.OnModelCreating(modelBuilder);
     modelBuilder.Entity<AccountMerge>().ToTable("account_merges", "identity").HasKey(accountMerge => accountMerge.Id);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.SharedTypeEntity<Dictionary<string, object>>("MailPreference", preferenceEntityTypeBuilder =>
+    {
+      preferenceEntityTypeBuilder.ToTable("preferences", "mail");
+      preferenceEntityTypeBuilder.IndexerProperty<string>("address");
+      preferenceEntityTypeBuilder.IndexerProperty<bool>("opt_out");
+      preferenceEntityTypeBuilder.HasKey("address", "opt_out");
+    });
     modelBuilder.SharedTypeEntity<Dictionary<string, object>>("DirectoryCheckpoint", checkpointEntityTypeBuilder =>
     {
       checkpointEntityTypeBuilder.ToTable("directory_sync", "identity");
