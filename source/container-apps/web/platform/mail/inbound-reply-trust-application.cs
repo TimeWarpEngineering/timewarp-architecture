@@ -4,17 +4,24 @@
 
 #region Design
 // Pure. No subject, body, tag, header From, or profile string is an input, so none of those
-// can select a disposition. Aligned DKIM pass is required before text or a named action.
-// SPF-only DMARC, a gray or missing verdict, and a sender-written Authentication-Results
-// header are not that pass. The adapter maps unknown, null, and processing_failed to
-// Unavailable, which stays VerdictPending rather than a rejection.
-// A webhook with no token is catch-all noise and is Rejected. A mailbox message with no
-// token can become UntrustedText when DKIM aligns and the address is a VerifiedPrincipalEmail.
+// can select a disposition. Attribution requires aligned DKIM pass and DMARC pass. Gray, fail,
+// and a sender-written Authentication-Results header are not that pass. Missing and Unavailable
+// stay VerdictPending rather than a rejection. SPF-only DMARC, where DMARC passes and DKIM does
+// not, is not attribution.
+// The verified credential carries a principal id. A named action also requires that id to equal
+// the principal stored on the token. An address match with a different principal is not binding.
+// There is no separate bound flag the caller can set.
+// A webhook with no token is catch-all noise and is Rejected. A mailbox message with no token
+// can become UntrustedText when both verdicts pass and the address is a VerifiedPrincipalEmail.
 // UntrustedText is display and an in-app proposal. It is not a stage write and not a tool call.
-// NamedAction is webhook-only, and only for the purpose stored with the token. The same
-// facts on a mailbox scan become BrowserConfirmation, so a forwarded reply cannot run there.
-// Rights changes and agent-link decisions never return NamedAction. BrowserConfirmation
-// names the principal on the token row inside the app. It is not a message sent to header From.
+// NamedAction is webhook-only, and only for the purpose stored with the token. The same facts
+// on a mailbox scan become BrowserConfirmation, so a forwarded reply cannot run there.
+// Reconcile folds every delivery of one message into one effect. Arrival order does not matter.
+// NamedAction outranks UntrustedText, then BrowserConfirmation, then VerdictPending, then
+// Rejected. A tokenless webhook does not hide a verified mailbox proposal, and a mailbox copy
+// does not hide a webhook named action. Consuming the effect once is the inbox's job.
+// Rights changes and agent-link decisions never return NamedAction. BrowserConfirmation names
+// the principal on the token row inside the app. It is not a message sent to header From.
 // Anything this order does not allow is Rejected.
 #endregion
 
@@ -29,7 +36,8 @@ public static class InboundReplyTrust
       return Disposition.Rejected;
     }
 
-    if (decision.DkimAlignment is DkimAlignment.Missing or DkimAlignment.Unavailable)
+    if (decision.DkimAlignment is DkimAlignment.Missing or DkimAlignment.Unavailable
+      || decision.DmarcVerdict is DmarcVerdict.Missing or DmarcVerdict.Unavailable)
     {
       return Disposition.VerdictPending;
     }
@@ -46,7 +54,7 @@ public static class InboundReplyTrust
         : Disposition.Rejected;
     }
 
-    if (decision.DkimAlignment != DkimAlignment.Pass)
+    if (decision.DkimAlignment != DkimAlignment.Pass || decision.DmarcVerdict != DmarcVerdict.Pass)
     {
       return decision.TokenState == TokenState.Authentic
         ? Disposition.BrowserConfirmation
@@ -63,7 +71,7 @@ public static class InboundReplyTrust
       return Disposition.UntrustedText;
     }
 
-    if (!decision.RecipientBound || !AddressIsVerified(decision))
+    if (!TokenIsBound(decision))
     {
       return Disposition.BrowserConfirmation;
     }
@@ -86,12 +94,57 @@ public static class InboundReplyTrust
     return Disposition.Rejected;
   }
 
+  public static Disposition Reconcile(IReadOnlyList<Decision> deliveries)
+  {
+    ArgumentNullException.ThrowIfNull(deliveries);
+    Disposition effectDisposition = Disposition.Rejected;
+    foreach (Decision deliveryDecision in deliveries)
+    {
+      Disposition deliveryDisposition = Decide(deliveryDecision);
+      if (Rank(deliveryDisposition) > Rank(effectDisposition))
+      {
+        effectDisposition = deliveryDisposition;
+      }
+    }
+
+    return effectDisposition;
+  }
+
+  private static int Rank(Disposition disposition) => disposition switch
+  {
+    Disposition.NamedAction => 4,
+    Disposition.UntrustedText => 3,
+    Disposition.BrowserConfirmation => 2,
+    Disposition.VerdictPending => 1,
+    Disposition.Rejected => 0,
+    _ => 0,
+  };
+
   private static bool AddressIsVerified(Decision decision) =>
-    decision.VerifiedPrincipalEmail is not null
+    decision.VerifiedPrincipalEmail is VerifiedPrincipalEmail verifiedPrincipalEmail
     && string.Equals(
-      decision.VerifiedPrincipalEmail.AddrSpec,
+      verifiedPrincipalEmail.AddrSpec,
       decision.AlignedFromAddrSpec,
       StringComparison.Ordinal);
+
+  private static bool TokenIsBound(Decision decision)
+  {
+    if (decision.VerifiedPrincipalEmail is not VerifiedPrincipalEmail verifiedPrincipalEmail)
+    {
+      return false;
+    }
+
+    if (decision.TokenPrincipalId is not PrincipalId tokenPrincipalId || tokenPrincipalId.IsEmpty)
+    {
+      return false;
+    }
+
+    return tokenPrincipalId == verifiedPrincipalEmail.PrincipalId
+      && string.Equals(
+        verifiedPrincipalEmail.AddrSpec,
+        decision.AlignedFromAddrSpec,
+        StringComparison.Ordinal);
+  }
 
   public enum Provenance
   {
@@ -100,6 +153,15 @@ public static class InboundReplyTrust
   }
 
   public enum DkimAlignment
+  {
+    Missing,
+    Fail,
+    Gray,
+    Pass,
+    Unavailable,
+  }
+
+  public enum DmarcVerdict
   {
     Missing,
     Fail,
@@ -141,11 +203,13 @@ public static class InboundReplyTrust
 
     public required DkimAlignment DkimAlignment { get; init; }
 
+    public required DmarcVerdict DmarcVerdict { get; init; }
+
     public required TokenState TokenState { get; init; }
 
-    public required bool RecipientBound { get; init; }
-
     public required Purpose Purpose { get; init; }
+
+    public PrincipalId? TokenPrincipalId { get; init; }
 
     public VerifiedPrincipalEmail? VerifiedPrincipalEmail { get; init; }
 

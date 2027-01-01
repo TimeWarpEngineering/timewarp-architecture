@@ -3,6 +3,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
+#:property AssemblyName=inbound-reply-trust-tests
 
 #region Purpose
 // Host-free proof that inbound mail is attributed only by the trust inputs, never by a subject tag.
@@ -11,7 +12,9 @@
 #region Design
 // Each method is one hole the ballot named: no transport, an undecided verdict, a bad token,
 // catch-all mail, a mailbox scan that must not run a named action, a forward, an unverified
-// address, and rights or agent-link purpose. The decision type has no subject field.
+// address, a principal mismatch, DMARC apart from DKIM, and arrival order. The decision type
+// has no subject field. Issue is internal, so this assembly is a friend and production code
+// outside the web application assembly is not.
 #endregion
 
 //-:cnd:noEmit
@@ -23,12 +26,16 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Mail
 {
 
+  using System.Reflection;
   using Shouldly;
+  using TimeWarp.Identity;
   using static TimeWarp.Jaribu.TestRunner;
 
   internal class InboundReplyTrust_Given_
   {
     private const string Bookkeeper = "bookkeeper@client.example";
+    private static readonly PrincipalId BookkeeperPrincipalId = PrincipalId.New();
+    private static readonly PrincipalId OtherPrincipalId = PrincipalId.New();
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InboundReplyTrust_Given_>();
@@ -84,9 +91,15 @@ namespace TimeWarp.Architecture.Mail
 
     public static Task ForwardOrUnverifiedSender_Should_AskInTheApp()
     {
-      Disposition(bound: false).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(useDefaultPrincipal: false).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
       Disposition(verified: false).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
       Disposition(alignedFrom: "other@client.example").ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      return Task.CompletedTask;
+    }
+
+    public static Task MismatchedPrincipal_Should_NotRunTheAction()
+    {
+      Disposition(tokenPrincipalId: OtherPrincipalId).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
       return Task.CompletedTask;
     }
 
@@ -96,6 +109,31 @@ namespace TimeWarp.Architecture.Mail
         .ShouldBe(InboundReplyTrust.Disposition.Rejected);
       Disposition(dkimAlignment: InboundReplyTrust.DkimAlignment.Gray)
         .ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      return Task.CompletedTask;
+    }
+
+    public static Task Dmarc_Should_BeRequiredApartFromDkim()
+    {
+      Disposition(dmarcVerdict: InboundReplyTrust.DmarcVerdict.Missing).ShouldBe(InboundReplyTrust.Disposition.VerdictPending);
+      Disposition(dmarcVerdict: InboundReplyTrust.DmarcVerdict.Unavailable).ShouldBe(InboundReplyTrust.Disposition.VerdictPending);
+      Disposition(dmarcVerdict: InboundReplyTrust.DmarcVerdict.Gray).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(dmarcVerdict: InboundReplyTrust.DmarcVerdict.Fail).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(dmarcVerdict: InboundReplyTrust.DmarcVerdict.Pass).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      Disposition(
+        dmarcVerdict: InboundReplyTrust.DmarcVerdict.Pass,
+        dkimAlignment: InboundReplyTrust.DkimAlignment.Fail).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent,
+        dmarcVerdict: InboundReplyTrust.DmarcVerdict.Gray).ShouldBe(InboundReplyTrust.Disposition.Rejected);
+      Disposition(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent,
+        dmarcVerdict: InboundReplyTrust.DmarcVerdict.Fail).ShouldBe(InboundReplyTrust.Disposition.Rejected);
+      Disposition(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent,
+        dmarcVerdict: InboundReplyTrust.DmarcVerdict.Missing).ShouldBe(InboundReplyTrust.Disposition.VerdictPending);
       return Task.CompletedTask;
     }
 
@@ -117,12 +155,42 @@ namespace TimeWarp.Architecture.Mail
       return Task.CompletedTask;
     }
 
-    public static Task Ceremony_Should_RejectAMismatchedAddress()
+    public static Task Issue_Should_StayOnTheVerificationBoundary()
     {
-      VerifiedPrincipalEmail.Ceremony ceremony = new(Bookkeeper, DateTimeOffset.UnixEpoch.AddSeconds(1), "ceremony");
       ArgumentException argumentException = Should.Throw<ArgumentException>(
-        () => VerifiedPrincipalEmail.Issue("other@client.example", ceremony));
-      argumentException.Message.ShouldContain("different address");
+        () => VerifiedPrincipalEmail.VerificationBoundary.Issue(
+          default,
+          Bookkeeper,
+          DateTimeOffset.UnixEpoch.AddSeconds(1),
+          "ceremony"));
+      argumentException.Message.ShouldContain("principal");
+      typeof(VerifiedPrincipalEmail).GetConstructors(BindingFlags.Public | BindingFlags.Instance).Length.ShouldBe(0);
+      typeof(VerifiedPrincipalEmail).GetMethod("Issue", BindingFlags.Public | BindingFlags.Static).ShouldBeNull();
+      typeof(VerifiedPrincipalEmail.VerificationBoundary)
+        .GetMethod("Issue", BindingFlags.Public | BindingFlags.Static)
+        .ShouldBeNull();
+      return Task.CompletedTask;
+    }
+
+    public static Task Reconcile_Should_IgnoreArrivalOrder()
+    {
+      InboundReplyTrust.Decision tokenlessWebhookDecision = Decision(
+        tokenState: InboundReplyTrust.TokenState.Absent);
+      InboundReplyTrust.Decision verifiedMailboxDecision = Decision(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent);
+      InboundReplyTrust.Disposition withoutTokenWebhookFirstDisposition = InboundReplyTrust.Reconcile([tokenlessWebhookDecision, verifiedMailboxDecision]);
+      InboundReplyTrust.Disposition withoutTokenMailboxFirstDisposition = InboundReplyTrust.Reconcile([verifiedMailboxDecision, tokenlessWebhookDecision]);
+      withoutTokenWebhookFirstDisposition.ShouldBe(InboundReplyTrust.Disposition.UntrustedText);
+      withoutTokenMailboxFirstDisposition.ShouldBe(withoutTokenWebhookFirstDisposition);
+
+      InboundReplyTrust.Decision webhookActionDecision = Decision();
+      InboundReplyTrust.Decision mailboxCopyDecision = Decision(provenance: InboundReplyTrust.Provenance.MailboxScan);
+      InboundReplyTrust.Disposition withTokenWebhookFirstDisposition = InboundReplyTrust.Reconcile([webhookActionDecision, mailboxCopyDecision]);
+      InboundReplyTrust.Disposition withTokenMailboxFirstDisposition = InboundReplyTrust.Reconcile([mailboxCopyDecision, webhookActionDecision]);
+      withTokenWebhookFirstDisposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      withTokenMailboxFirstDisposition.ShouldBe(withTokenWebhookFirstDisposition);
+      InboundReplyTrust.Reconcile([]).ShouldBe(InboundReplyTrust.Disposition.Rejected);
       return Task.CompletedTask;
     }
 
@@ -130,28 +198,59 @@ namespace TimeWarp.Architecture.Mail
       InboundReplyTrust.Provenance provenance = InboundReplyTrust.Provenance.Webhook,
       bool transportAuthenticated = true,
       InboundReplyTrust.DkimAlignment dkimAlignment = InboundReplyTrust.DkimAlignment.Pass,
+      InboundReplyTrust.DmarcVerdict dmarcVerdict = InboundReplyTrust.DmarcVerdict.Pass,
       InboundReplyTrust.TokenState tokenState = InboundReplyTrust.TokenState.Authentic,
-      bool bound = true,
       bool verified = true,
       InboundReplyTrust.Purpose purpose = InboundReplyTrust.Purpose.NamedAction,
-      string alignedFrom = Bookkeeper)
+      string alignedFrom = Bookkeeper,
+      PrincipalId? tokenPrincipalId = null,
+      bool useDefaultPrincipal = true)
+    {
+      return InboundReplyTrust.Decide(Decision(
+        provenance,
+        transportAuthenticated,
+        dkimAlignment,
+        dmarcVerdict,
+        tokenState,
+        verified,
+        purpose,
+        alignedFrom,
+        tokenPrincipalId,
+        useDefaultPrincipal));
+    }
+
+    private static InboundReplyTrust.Decision Decision(
+      InboundReplyTrust.Provenance provenance = InboundReplyTrust.Provenance.Webhook,
+      bool transportAuthenticated = true,
+      InboundReplyTrust.DkimAlignment dkimAlignment = InboundReplyTrust.DkimAlignment.Pass,
+      InboundReplyTrust.DmarcVerdict dmarcVerdict = InboundReplyTrust.DmarcVerdict.Pass,
+      InboundReplyTrust.TokenState tokenState = InboundReplyTrust.TokenState.Authentic,
+      bool verified = true,
+      InboundReplyTrust.Purpose purpose = InboundReplyTrust.Purpose.NamedAction,
+      string alignedFrom = Bookkeeper,
+      PrincipalId? tokenPrincipalId = null,
+      bool useDefaultPrincipal = true)
     {
       VerifiedPrincipalEmail? verifiedPrincipalEmail = verified
-        ? VerifiedPrincipalEmail.Issue(
+        ? VerifiedPrincipalEmail.VerificationBoundary.Issue(
+          BookkeeperPrincipalId,
           Bookkeeper,
-          new VerifiedPrincipalEmail.Ceremony(Bookkeeper, DateTimeOffset.UnixEpoch.AddSeconds(1), "ceremony"))
+          DateTimeOffset.UnixEpoch.AddSeconds(1),
+          "ceremony")
         : null;
-      return InboundReplyTrust.Decide(new InboundReplyTrust.Decision
+      PrincipalId? boundPrincipalId = tokenPrincipalId ?? (useDefaultPrincipal ? BookkeeperPrincipalId : null);
+      return new InboundReplyTrust.Decision
       {
         Provenance = provenance,
         TransportAuthenticated = transportAuthenticated,
         DkimAlignment = dkimAlignment,
+        DmarcVerdict = dmarcVerdict,
         TokenState = tokenState,
-        RecipientBound = bound,
         Purpose = purpose,
+        TokenPrincipalId = tokenState == InboundReplyTrust.TokenState.Authentic ? boundPrincipalId : null,
         VerifiedPrincipalEmail = verifiedPrincipalEmail,
         AlignedFromAddrSpec = alignedFrom,
-      });
+      };
     }
   }
 }

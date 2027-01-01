@@ -13,7 +13,8 @@
 // there are no public setters.
 // Email is optional progressive profile: passkey/agent-key register, session, and token
 // never require it. Null or whitespace clears the field; a present value is trimmed, length-capped,
-// and format-checked. SetEmail does not issue VerifiedPrincipalEmail. An address with more than
+// and format-checked. SetEmail does not call VerifiedPrincipalEmail.VerificationBoundary.Issue.
+// An address with more than
 // one @ can still be stored. It does not live on TimeWarp.Identity.Principal — identity stays credentials
 // and trust; product chrome hangs here. Agent↔human links are a separate Features.AgentLinks
 // slice; metered capability does not require a human link.

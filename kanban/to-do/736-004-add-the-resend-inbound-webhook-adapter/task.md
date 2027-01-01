@@ -16,8 +16,8 @@ The binding resolution is task 736, Decision 1. Locate `rfc/rfc.md` with `find k
 
 - [ ] Add `TimeWarp.Mail.Inbound.Resend` as a packable project the template host does not reference. Typed `HttpClient` only. No Resend NuGet package, no AWS SDK, no Graph
 - [ ] Verify `svix-id`, `svix-timestamp`, and `svix-signature` over the raw body. A bad signature is `401` or `400` and writes no row
-- [ ] Commit `(provider id, svix-id)` before `200`. A retry of an unfinished retrieve resumes the GET. It does not drop the message and does not insert a second row
-- [ ] Read SPF, DKIM, and DMARC from the retrieve `authentication` object only. Do not search MIME `Authentication-Results`. Map `null`, `unknown`, and `processing_failed` to `Unavailable`. Aligned DKIM `pass` is the pass `InboundReplyTrust` accepts. SPF-only DMARC is not
+- [ ] Commit a `RetrievePending` job for `(provider id, svix-id)` before `200`. The job is durable work, not a finished message. Restart retries an unfinished GET without another webhook. A repeat POST of the same id returns `200`, does not insert a second job, and does not depend on that POST to make progress
+- [ ] Read SPF, DKIM, and DMARC from the retrieve `authentication` object only. Do not search MIME `Authentication-Results`. Map `null`, `unknown`, and `processing_failed` to `Unavailable` for both DKIM and DMARC. `InboundReplyTrust` attributes only when aligned DKIM is `pass` and DMARC is `pass`. DMARC `gray`, `fail`, and `missing` are not pass. SPF-only DMARC is not pass
 - [ ] Parse the reply id from the address the provider accepted, not from header `To` and not from `received_for`
 - [ ] Exclude the project directory in the existing `(true)` template modifier. Do not add a symbol
 
