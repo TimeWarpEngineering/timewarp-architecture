@@ -10,15 +10,15 @@ Postmark, Amazon SES, Mailgun, Azure Communication Services, and Microsoft 365 G
 
 ## Checklist
 
-- [ ] `TimeWarp.Mail.Resend` sends with a typed `HttpClient` to `POST /emails` (or batch). No vendor SDK. It does not call Resend Broadcasts
-- [ ] One `Idempotency-Key` per logical send, frozen body, kept by Resend for 24 hours. Retry a timeout or a 5xx only with that key. Do not retry `409 invalid_idempotent_request`. A later retry is allowed for `409 concurrent_idempotent_requests`. `429` backs off and is not treated as a 5xx
-- [ ] The named client may keep the standard resilience handler's timeout and circuit breaker. It must not add a POST retry beside the idempotent one. `DisableForUnsafeHttpMethods` already skips POST on the app-wide handler; do not describe this client as free of `ConfigureHttpClientDefaults` unless the registration removes those handlers
-- [ ] Verify Resend webhooks from the raw body with `svix-id`, `svix-timestamp`, and `svix-signature`, then call the suppression and opt-out ports. The core library does not verify Svix
-- [ ] `TimeWarp.Mail.Smtp` uses MailKit inside that package only. One attempt, no idempotency key. The SMTP module refuses `Mail:Delivery` `Unrestricted` until a bounce intake is registered. This task does not add that intake
-- [ ] A transport that cannot preserve `In-Reply-To`, `References`, or a custom header the caller set fails the send. It does not drop the header
-- [ ] `FromAddress` and `FromDisplayName` reject CR and LF. Credentials are configuration or `IProtectedSecretStore` names. `MailOptions` grows no Resend or SMTP fields; those sections live in the adapter assemblies
-- [ ] Neither package is a `ProjectReference` of `web-server`, `web-application`, or `web-spa`. Adding one is a reference plus a module registration that replaces `IEmailSender` after `MailModule`
-- [ ] The development sender and `SmokeNoPostgres` still build with neither package referenced
+- [x] `TimeWarp.Mail.Resend` sends with a typed `HttpClient` to `POST /emails` (or batch). No vendor SDK. It does not call Resend Broadcasts
+- [x] One `Idempotency-Key` per logical send, frozen body, kept by Resend for 24 hours. Retry a timeout or a 5xx only with that key. Do not retry `409 invalid_idempotent_request`. A later retry is allowed for `409 concurrent_idempotent_requests`. `429` backs off and is not treated as a 5xx
+- [x] The named client may keep the standard resilience handler's timeout and circuit breaker. It must not add a POST retry beside the idempotent one. `DisableForUnsafeHttpMethods` already skips POST on the app-wide handler; do not describe this client as free of `ConfigureHttpClientDefaults` unless the registration removes those handlers
+- [x] Verify Resend webhooks from the raw body with `svix-id`, `svix-timestamp`, and `svix-signature`, then call the suppression and opt-out ports. The core library does not verify Svix
+- [x] `TimeWarp.Mail.Smtp` uses MailKit inside that package only. One attempt, no idempotency key. The SMTP module refuses `Mail:Delivery` `Unrestricted` until a bounce intake is registered. This task does not add that intake
+- [x] A transport that cannot preserve `In-Reply-To`, `References`, or a custom header the caller set fails the send. It does not drop the header
+- [x] `FromAddress` and `FromDisplayName` reject CR and LF. Credentials are configuration or `IProtectedSecretStore` names. `MailOptions` grows no Resend or SMTP fields; those sections live in the adapter assemblies
+- [x] Neither package is a `ProjectReference` of `web-server`, `web-application`, or `web-spa`. Adding one is a reference plus a module registration that replaces `IEmailSender` after `MailModule`
+- [x] The development sender and `SmokeNoPostgres` still build with neither package referenced
 
 ## Notes
 

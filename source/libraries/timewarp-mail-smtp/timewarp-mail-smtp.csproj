@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>TimeWarp.Mail.Smtp</PackageId>
+    <Description>Optional Smtp transport for TimeWarp.Mail.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-mail/timewarp-mail.csproj" />
+    <PackageReference Include="MailKit" />
+    <InternalsVisibleTo Include="mail-adapter-tests" />
+  </ItemGroup>
+</Project>
