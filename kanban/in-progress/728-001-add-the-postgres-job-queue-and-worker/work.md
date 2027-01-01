@@ -2,6 +2,10 @@
 
 2027-01-01 · Implement queue and worker in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T17:04:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 356f4232-b269-4ff3-ace6-a096c59997ca, max-turns 200, artifacts verdict.json — 2027-01-01T17:08:48Z
+
+- 2027-01-02 · Address round 1 findings M1 through M5 in the claimed worktree.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T17:27:20Z
 
 ## Goal (implementer restatement)
 
@@ -32,12 +36,30 @@ Statuses are `pending`, `leased`, `succeeded`, `dead`, and `cancelled`. A file j
 
 ## Results
 
-Add the jobs.jobs migration and a serial Postgres worker in web-server. Enqueue participates in the caller's transaction and wakes the local worker on commit. Claims use PostgresSave to resolve lost replies, then verify lease ownership before dispatching a registered mediator request. Supported request versions, expiring leases, retry deadlines and 15-minute discovery drive the worker. Operator cancellation, shutdown, bounded retention, counters and execute tracing share the same queue. This change registers no application job or recurring schedule.
+Add the jobs.jobs migration and a serial Postgres worker in web-server. Enqueue participates in the caller's transaction and wakes the local worker on commit. Claims use PostgresSave to resolve lost replies, then verify lease ownership before dispatching a registered mediator request. Supported request versions, expiring leases, retry deadlines and 15-minute discovery drive the worker. Operator cancellation, shutdown, bounded retention, counters and execute tracing share the same queue. A handler that returns normally still attempts token-guarded completion during shutdown or after heartbeat failure. A confirmed commit wakes the worker even if the original commit reply was lost. This change registers no application job or recurring schedule.
 
 ### How to validate
 
 - Smoke by running `./bin/dev build`. Passed with zero warnings and zero errors.
-- Run `./bin/dev test tests/container-apps/web/web-infrastructure-tests/job-queue-tests.cs`. Passed all 10 tests against migrated PostgreSQL with zero skips. This is a project test file without a JARIBU_MULTI guard. The CLI selected JobStore_.Durable_jobs.
+- Run `./bin/dev test tests/container-apps/web/web-infrastructure-tests/job-queue-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-save-retry-tests.cs tests/container-apps/web/web-server-integration-tests/features/jobs/job-registration-tests.cs`. All three project test files ran through CLI class selection. None has a standalone JARIBU_MULTI guard.
+- `tests/container-apps/web/web-infrastructure-tests/job-queue-tests.cs` passed 13 tests with zero skips.
+- `tests/container-apps/web/web-infrastructure-tests/postgres-save-retry-tests.cs` passed 9 tests with zero skips.
+- `tests/container-apps/web/web-server-integration-tests/features/jobs/job-registration-tests.cs` passed 1 test with zero skips.
 - Expect duplicates to preserve the domain commit, rollback to leave no job, lost replies to lease at most one row, and cancellation and shutdown to respect the current token. The eighth expired lease ends dead. The worker runs a supported retry without a new enqueue and discovers another writer's expired lease without restarting.
 - The timing tests fire TimeProvider timers and advance database eligibility separately because PostgreSQL owns now(). The test reader stands in for a registered application handler.
-- `ganda repo audit --fix` passed 49 checks with no failures and no edits. Warnings covered build settings, gitignore scope, the unresolved latest TimeWarp.Mail release, workflow settings and 42 unmatched written paths.
+- `ganda repo audit --fix` passed 48 checks with zero failures and six warnings or informational entries. These covered another live task, build settings, gitignore scope, the unresolved latest TimeWarp.Mail release, workflow settings and 42 unmatched written paths.
+
+### Round 1 fixes
+
+- M1 and M2. Expect a normal handler return to finish as succeeded during shutdown or after a rejected heartbeat. A handler cancelled by shutdown returns to pending at attempt zero.
+- M3. The context records the EF transaction identifier alongside the signal. Both the interceptor and verified commit path consume only the matching wake. The lost-reply test uses RunDirectoryAsync to exercise PostgresSave with an enqueue inside the transaction.
+- M4. Compare the queue command count at timer creation and immediately before firing. Include reader and non-query commands.
+- M5. Correct the module and context design notes. Resolve IJobStore without a connection and expect InvalidOperationException on enqueue. Exclude that registration test from generated apps without Postgres.
+
+### Review
+
+- Round 1 (general, effort 3, claude-opus-5-6) at 0e354436a: 1 bug, 2 suggestions, 2 nits, all open. Disposition pending a fix pass. The goal restatement matches the task, so no misread is recorded. Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
