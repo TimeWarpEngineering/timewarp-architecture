@@ -34,6 +34,11 @@ public sealed class MailOptions
 
   public string? Sender { get; set; }
   public string? PickupDirectory { get; set; }
+  public string? Delivery { get; set; }
+  public string? FenceDirectory { get; set; }
+  public System.Collections.ObjectModel.Collection<string> AllowedDomains { get; } = [];
+  public System.Collections.ObjectModel.Collection<string> AllowedAddresses { get; } = [];
+  public bool IsFenced => !string.Equals(Delivery, "Unrestricted", StringComparison.Ordinal);
   [ConfigurationKeyName("PublicBaseUrl")]
   public Uri? PublicBaseUrlUri { get; set; }
 }

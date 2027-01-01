@@ -128,6 +128,110 @@ namespace TimeWarp.Architecture.Mail
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<NonTransactionalSendGuard_Given_>();
 
+    private sealed class RecordingTransport : ILiveEmailTransport
+    {
+      public EmailMessage? LastEmailMessage { get; private set; }
+
+      public bool ManagesUnsubscribe(EmailMessage emailMessage) => false;
+
+      public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
+      {
+        LastEmailMessage = emailMessage;
+        return Task.FromResult(new EmailSendResult(EmailSendStatus.Accepted, null));
+      }
+    }
+
+    private sealed class Endpoint(bool durable) : IUnsubscribeEndpoint
+    {
+      public bool HasDurableKeyRing => durable;
+      public Uri CreateUri(Uri publicBaseUrlUri, string address) => new(publicBaseUrlUri, "/Mail/Unsubscribe?token=test");
+    }
+
+    public static async Task AllowlistedLiveMail_Should_RefuseBeforeTransportForEitherMissingPrerequisite()
+    {
+      foreach (bool durable in new[] { false, true })
+      {
+        MailOptions mailOptions = new()
+        {
+          AllowedDomains = { "EXAMPLE.com" },
+          PublicBaseUrlUri = new Uri(durable ? "http://example.com" : "https://example.com"),
+        };
+        RecordingTransport recordingTransport = new();
+        LiveEmailSender liveEmailSender = new(recordingTransport, mailOptions, new InMemoryEmailSuppressionStore(),
+          new InMemoryEmailOptOutStore(), new Endpoint(durable), new FeedbackMailLimit());
+        foreach (MailCategory mailCategory in new[] { MailCategory.Announcement, MailCategory.Lifecycle })
+        {
+          await Should.ThrowAsync<InvalidOperationException>(() =>
+            liveEmailSender.SendAsync(new EmailMessage("a@example.com", "test", "text", mailCategory)));
+          recordingTransport.LastEmailMessage.ShouldBeNull();
+        }
+
+        await liveEmailSender.SendAsync(new EmailMessage("a@example.com", "test", "text", MailCategory.Transactional));
+        recordingTransport.LastEmailMessage.ShouldNotBeNull().Headers.ShouldBeEmpty();
+      }
+    }
+
+    public static async Task Preferences_Should_StopPermanentFailuresAndRespectCategory()
+    {
+      IEmailSuppressionStore emailSuppressionStore = new InMemoryEmailSuppressionStore();
+      InMemoryEmailOptOutStore inMemoryEmailOptOutStore = new();
+      RecordingTransport recordingTransport = new();
+      MailOptions mailOptions = new() { AllowedAddresses = { "A@example.com" }, PublicBaseUrlUri = new Uri("https://example.com") };
+      LiveEmailSender liveEmailSender = new(recordingTransport, mailOptions, emailSuppressionStore,
+        inMemoryEmailOptOutStore, new Endpoint(true), new FeedbackMailLimit());
+      const string address = "a@example.com";
+      await emailSuppressionStore.RecordBounceAsync(address, false);
+      EmailMessage announcementEmailMessage = new(address, "test", "text", MailCategory.Announcement, "<p>text</p>");
+      await liveEmailSender.SendAsync(announcementEmailMessage);
+      EmailMessage sentEmailMessage = recordingTransport.LastEmailMessage.ShouldNotBeNull();
+      sentEmailMessage.Headers["List-Unsubscribe"].ShouldBe("<https://example.com/Mail/Unsubscribe?token=test>");
+      sentEmailMessage.Headers["List-Unsubscribe-Post"].ShouldBe("One-Click");
+      sentEmailMessage.Body.ShouldContain("Unsubscribe");
+      sentEmailMessage.HtmlBody.ShouldNotBeNull().ShouldContain("Unsubscribe");
+      await inMemoryEmailOptOutStore.OptOutAsync(" A@EXAMPLE.COM ");
+      (await liveEmailSender.SendAsync(announcementEmailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Suppressed);
+      EmailMessage transactionalEmailMessage = new(address, "test", "text", MailCategory.Transactional);
+      (await liveEmailSender.SendAsync(transactionalEmailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Accepted);
+      await emailSuppressionStore.RecordBounceAsync(address, true);
+      (await liveEmailSender.SendAsync(transactionalEmailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Suppressed);
+      await emailSuppressionStore.RecordComplaintAsync(" b@example.com ");
+      (await emailSuppressionStore.IsSuppressedAsync("B@example.com")).ShouldBeTrue();
+    }
+
+    public static async Task Fence_Should_InspectWithoutSpendingFeedbackQuota()
+    {
+      string directory = Directory.CreateTempSubdirectory().FullName;
+      try
+      {
+        MailOptions mailOptions = new() { AllowedDomains = { "example.com" }, FenceDirectory = directory };
+        RecordingTransport recordingTransport = new();
+        LiveEmailSender liveEmailSender = new(recordingTransport, mailOptions, new InMemoryEmailSuppressionStore(),
+          new InMemoryEmailOptOutStore(), new Endpoint(false), new FeedbackMailLimit());
+        EmailMessage emailMessage = new("a@example.com.attacker.org", "test", "text", MailCategory.Transactional) { IsFeedback = true };
+        (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Fenced);
+        recordingTransport.LastEmailMessage.ShouldBeNull();
+        (await File.ReadAllTextAsync(Directory.GetFiles(directory).Single())).ShouldContain("To: " + emailMessage.To);
+        mailOptions.AllowedAddresses.Add(emailMessage.To);
+        (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Accepted);
+        (await liveEmailSender.SendAsync(emailMessage)).EmailSendStatus.ShouldBe(EmailSendStatus.Suppressed);
+      }
+      finally
+      {
+        Directory.Delete(directory, true);
+      }
+    }
+
+    public static Task Startup_Should_RequireInspectionOrDurability()
+    {
+      MailOptions mailOptions = new();
+      Should.Throw<InvalidOperationException>(() => LiveEmailSender.Validate(mailOptions, true, false));
+      LiveEmailSender.Validate(mailOptions, false, false);
+      mailOptions.Delivery = "Unrestricted";
+      Should.Throw<InvalidOperationException>(() => LiveEmailSender.Validate(mailOptions, true, false));
+      LiveEmailSender.Validate(mailOptions, true, true);
+      return Task.CompletedTask;
+    }
+
     public static Task MissingDurableKeyRing_Should_RefuseAnnouncementAndLifecycle()
     {
       InvalidOperationException announcementInvalidOperationException = Should.Throw<InvalidOperationException>(() =>

@@ -1,0 +1,16 @@
+@namespace TimeWarp.Architecture.Features
+@inherits BaseComponent
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.Mail();
+  public static string Title => "Unsubscribe";
+}
+
+<TimeWarpPage Title="Unsubscribe">
+  <Section Title="Email preferences">
+    <p>Stop announcements and lifecycle email. You will still receive transactional messages.</p>
+    <form method="post">
+      <button type="submit" name="List-Unsubscribe" value="One-Click">Unsubscribe</button>
+    </form>
+  </Section>
+</TimeWarpPage>

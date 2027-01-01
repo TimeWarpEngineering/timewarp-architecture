@@ -242,7 +242,7 @@ public sealed class SubmitFeedback
         }
 
         EmailSendResult emailSendResult = await EmailSender.SendAsync(
-          new EmailMessage(email, $"Feedback {feedbackItem.Id.Value:D}", BuildBody(feedbackItem, feedbackKind, permalink), MailCategory.Transactional),
+          new EmailMessage(email, $"Feedback {feedbackItem.Id.Value:D}", BuildBody(feedbackItem, feedbackKind, permalink), MailCategory.Transactional) { IsFeedback = true },
           CancellationToken.None).ConfigureAwait(false);
         return emailSendResult.EmailSendStatus == EmailSendStatus.Accepted;
       }

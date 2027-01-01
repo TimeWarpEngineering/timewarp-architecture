@@ -8,19 +8,19 @@ Stop a live mail sender from reaching recipients outside an allowlist, and make 
 
 ## Checklist
 
-- [ ] Fence only a sender that can leave the process. `Mail:Sender` `Development` and the unconfigured sender are unchanged, including the empty-pickup log-only completion
-- [ ] `Mail:Delivery` `Unrestricted` is the only opt-out. A missing value, `Development`, and `Staging` are fenced. Do not read `ASPNETCORE_ENVIRONMENT` for this
-- [ ] Allowlisted recipients (parsed DNS labels, case-insensitive, never a substring; one addr-spec) go to the live sender. Everyone else is written to `Mail:FenceDirectory` with the original `To`, result `Fenced`, no throw. An allowlist match does not waive the unsubscribe refusal
-- [ ] `FenceDirectory` is not `PickupDirectory`. Startup fails when a live sender is fenced and the directory is empty. The admin copy states that the directory is an inspection sink, not an MTA pickup
-- [ ] Feedback's verified-address or rate-limit gate still applies to an allowlisted live send. A sink does not trip it
-- [ ] EF implementations of the suppression and opt-out stores replace the in-memory ones only when `PostgresDbModule` has a connection string, after that module runs. The durability flag is what startup reads
-- [ ] `Delivery=Unrestricted` throws at startup unless the durable store is registered. The check is not inside `MailModule`, which runs before `PostgresDbModule`. `SmokeNoPostgres` does not set `Unrestricted` and still builds
-- [ ] Hard bounce and complaint suppress every category. Opt-out suppresses `Announcement` and `Lifecycle` only. Soft bounces are not stored as suppressions. Normalize the address before lookup
-- [ ] RFC 8058 one-click for `Announcement` and `Lifecycle` only: HTTPS URI in angle brackets, no redirect, form body `List-Unsubscribe=One-Click`, `200` or `202` with an empty body, GET does not opt out, a repeat POST succeeds. Transactional carries neither unsubscribe header
-- [ ] Emit RFC 8058 headers for `Announcement` and `Lifecycle` only when the application endpoint works: `PublicBaseUrl` is HTTPS and the data-protection ring is the durable postgres ring. Those messages also include a visible unsubscribe in the body. Transactional carries neither header
-- [ ] Call `NonTransactionalSendGuard.RequireUnsubscribePath` before a live sender writes to the network. Refuse `Announcement` and `Lifecycle` when neither the application endpoint nor verified provider-managed unsubscribe handling is available. Dropping the headers and sending is a failure. Do not add an allowlist argument. `Transactional` still sends
-- [ ] Keep `non-transactional-send-guard-tests.cs`. It refuses `Announcement` and `Lifecycle` when the durable key ring is missing and when `PublicBaseUrl` is not HTTPS, with no verified provider path, and it lets `Transactional` through. Add a test that the live sender is not called in each of those two states
-- [ ] `/Admin/Mail` shows sender id, whether From is set, delivery mode, allowlist sizes, whether suppression storage is durable, and the last test-send. Test-send uses the same pipeline. Permission is the existing administrator permission. The page is host UI, not a type in `TimeWarp.Mail`
+- [x] Fence only a sender that can leave the process. `Mail:Sender` `Development` and the unconfigured sender are unchanged, including the empty-pickup log-only completion
+- [x] `Mail:Delivery` `Unrestricted` is the only opt-out. A missing value, `Development`, and `Staging` are fenced. Do not read `ASPNETCORE_ENVIRONMENT` for this
+- [x] Allowlisted recipients (parsed DNS labels, case-insensitive, never a substring; one addr-spec) go to the live sender. Everyone else is written to `Mail:FenceDirectory` with the original `To`, result `Fenced`, no throw. An allowlist match does not waive the unsubscribe refusal
+- [x] `FenceDirectory` is not `PickupDirectory`. Startup fails when a live sender is fenced and the directory is empty. The admin copy states that the directory is an inspection sink, not an MTA pickup
+- [x] Feedback's verified-address or rate-limit gate still applies to an allowlisted live send. A sink does not trip it
+- [x] EF implementations of the suppression and opt-out stores replace the in-memory ones only when `PostgresDbModule` has a connection string, after that module runs. The durability flag is what startup reads
+- [x] `Delivery=Unrestricted` throws at startup unless the durable store is registered. The check is not inside `MailModule`, which runs before `PostgresDbModule`. `SmokeNoPostgres` does not set `Unrestricted` and still builds
+- [x] Hard bounce and complaint suppress every category. Opt-out suppresses `Announcement` and `Lifecycle` only. Soft bounces are not stored as suppressions. Normalize the address before lookup
+- [x] RFC 8058 one-click for `Announcement` and `Lifecycle` only: HTTPS URI in angle brackets, no redirect, form body `List-Unsubscribe=One-Click`, `200` or `202` with an empty body, GET does not opt out, a repeat POST succeeds. Transactional carries neither unsubscribe header
+- [x] Emit RFC 8058 headers for `Announcement` and `Lifecycle` only when the application endpoint works: `PublicBaseUrl` is HTTPS and the data-protection ring is the durable postgres ring. Those messages also include a visible unsubscribe in the body. Transactional carries neither header
+- [x] Call `NonTransactionalSendGuard.RequireUnsubscribePath` before a live sender writes to the network. Refuse `Announcement` and `Lifecycle` when neither the application endpoint nor verified provider-managed unsubscribe handling is available. Dropping the headers and sending is a failure. Do not add an allowlist argument. `Transactional` still sends
+- [x] Keep `non-transactional-send-guard-tests.cs`. It refuses `Announcement` and `Lifecycle` when the durable key ring is missing and when `PublicBaseUrl` is not HTTPS, with no verified provider path, and it lets `Transactional` through. Add a test that the live sender is not called in each of those two states
+- [x] `/Admin/Mail` shows sender id, whether From is set, delivery mode, allowlist sizes, whether suppression storage is durable, and the last test-send. Test-send uses the same pipeline. Permission is the existing administrator permission. The page is host UI, not a type in `TimeWarp.Mail`
 
 ## Notes
 

@@ -97,6 +97,12 @@ public sealed partial class PostgresDbModule : IModule
       .AddDataProtection()
       .SetApplicationName(DataProtectionDefaults.ApplicationName)
       .PersistKeysToDbContext<PostgresDbContext>();
+    serviceCollection.AddSingleton<MailKeyRing>();
+
+    serviceCollection.RemoveAll<IEmailSuppressionStore>();
+    serviceCollection.RemoveAll<IEmailOptOutStore>();
+    serviceCollection.AddScoped<IEmailSuppressionStore, EfMailPreferences>();
+    serviceCollection.AddScoped<IEmailOptOutStore, EfMailPreferences>();
 
     EfMergeBoundary.ConfigureDurableMerge(serviceCollection);
     serviceCollection.RemoveAll<IPrincipalStore>();

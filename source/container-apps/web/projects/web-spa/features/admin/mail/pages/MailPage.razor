@@ -1,0 +1,63 @@
+@namespace TimeWarp.Architecture.Features
+@inherits BaseComponent
+@inject IHttpClientFactory HttpClientFactory
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.Mail();
+  public static string Title => "Mail";
+  private MailAdminSummary? Summary;
+  private bool Failed;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    if (!RendererInfo.IsInteractive) return;
+    using HttpClient httpClient = HttpClientFactory.CreateClient(TimeWarp.Foundation.Configuration.ServiceNames.WebServiceName);
+    try
+    {
+      Summary = await httpClient.GetFromJsonAsync<MailAdminSummary>("mail/status");
+    }
+    catch (HttpRequestException)
+    {
+      Failed = true;
+    }
+  }
+}
+
+<TimeWarpPage Title="Mail">
+  <div class="twe-stack">
+    @if (Summary is { } summary)
+    {
+      <Section Title="Delivery settings">
+        <dl>
+          <dt>Sender</dt><dd>@summary.Sender</dd>
+          <dt>From address</dt><dd>@(summary.FromSet ? "Set" : "Missing")</dd>
+          <dt>Delivery</dt><dd>@summary.Delivery @(summary.Fenced ? "(live mail fenced)" : "")</dd>
+          <dt>Allowed domains</dt><dd>@summary.Domains</dd>
+          <dt>Allowed addresses</dt><dd>@summary.Addresses</dd>
+          <dt>Suppression storage</dt><dd>@(summary.Durable ? "Durable" : "In memory")</dd>
+        </dl>
+        <p>FenceDirectory is an inspection sink for mail outside the allowlist. Keep it separate from any MTA pickup directory.</p>
+      </Section>
+      <Section Title="Test delivery">
+        <form method="post" action="/mail/status">
+          @if (OperatingSystem.IsBrowser())
+          {
+            <input type="hidden" name="@summary.FormField" value="@summary.Token" />
+          }
+          else
+          {
+            <AntiforgeryToken />
+          }
+          <label>Recipient <input type="email" name="to" required /></label>
+          <button type="submit">Send test</button>
+        </form>
+        <p role="status">Last test send · @summary.Last</p>
+      </Section>
+    }
+    else
+    {
+      <p role="status">@(Failed ? "Could not load mail settings." : "Loading mail settings…")</p>
+    }
+  </div>
+</TimeWarpPage>
