@@ -19,7 +19,7 @@ Counters and the execute span are 728-001. This page reads the rows those tasks 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Fix pass for M1 through M4 retains the goal above. Cover a blocked singleton retry and recent finished jobs, align the action column and label queue states for operators.
@@ -32,6 +32,13 @@ Counters and the execute span are 728-001. This page reads the rows those tasks 
 ## Results
 
 Added `/admin/jobs` for inspecting the queue by status and seeing recurring schedules in UTC. The Administrator migration grants separate read and manage permissions. Operators can retry dead jobs, cancel pending jobs, request cancellation from a worker, and pause or resume schedules. Conditional updates preserve worker completions when a page is stale. Retry leaves a dead job untouched if a newer active job holds its singleton key. Finished jobs show their UTC completion time with the newest first. The queue labels leased jobs as Running and keeps actions aligned across statuses.
+
+### Review disposition
+
+- Disposition: clean after two rounds. Roster: general. Budget effort: 2.
+- Final counts: 0 open, 4 fixed (1 bug, 2 suggestions, 1 nit), 0 wontfix.
+- M1 singleton retry, M2 action column, M3 finished-job order and time, and M4 status labels were fixed in 6cf9e2064.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
