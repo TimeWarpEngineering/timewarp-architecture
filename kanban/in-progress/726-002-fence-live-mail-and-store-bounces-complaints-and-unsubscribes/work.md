@@ -90,8 +90,11 @@ Two rounds, effort 3, general reviewer. Round 2 confirmed M1–M9 fixed and rais
 
 Round 3 reviewed the CI fix pass, a682e6227..de5fa9d4e, and raised one bug, M11, which is open. The mail contracts refuse linked agents and the delegation test was given an exemption, with no recorded reason. The round 2 disposition no longer stands until M11 is settled. Current counts are 1 open bug, 9 fixed and 1 wontfix nit. The host writes the round 3 findings under `review/round-3/`.
 
+Round 4 (effort 2, general reviewer) reviewed the M11 fix, de5fa9d4e..e8cdc64e8, and confirmed it. It raised one nit, M12, marked wontfix. Final counts after four rounds are 0 open, 10 fixed (7 bugs, 2 suggestions, 1 nit) and 2 wontfix nits (M10, M12). Outcome is accepted-exceptions, with the rationale in [disposition](review/disposition.md). The host writes the round 4 findings under `review/round-4/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Done
 - Round 3: Blocked — open M11
+- Round 4: Done
