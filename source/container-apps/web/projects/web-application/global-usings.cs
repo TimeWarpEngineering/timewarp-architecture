@@ -13,6 +13,7 @@ global using TimeWarp.Architecture.Payment;
 global using TimeWarp.Foundation.Behaviors;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
+global using TimeWarp.Mail;
 global using TimeWarp.Architecture.Features.Identity.Application;
 global using TimeWarp.Mediator;
 global using Microsoft.Extensions.Configuration;
@@ -49,6 +50,5 @@ global using TimeWarp.X402;
 #if(postgres)
 global using System.Net.Mime;
 global using TimeWarp.Architecture.Features.Feedback.Domain;
-global using TimeWarp.Mail;
 global using TimeWarp.Architecture.Versioning;
 #endif
