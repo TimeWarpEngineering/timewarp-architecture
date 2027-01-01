@@ -13,6 +13,12 @@
 // Amounts are decimal major units of the account currency (typically USD for $ prices). Atomicity
 // of multi-step host workflows (settle then credit) is the host's responsibility until a unit-of-work
 // seam exists.
+// Fiat billing is not this package (task 727). A host grants a credit pack with CreditAsync.
+// The amount is the catalog's major units, not a Stripe minor-unit conversion. The receipt id
+// is global: "stripe:cs:" plus the Checkout Session id for a one-time pack, or "stripe:in:"
+// plus the Invoice id for a subscription credit line. Charge and payment-intent events are
+// not a second grant. The key stays PrincipalId. DebitAsync does not follow a merged
+// successor; a clawback resolves that successor before it debits.
 //
 // Debit does NOT demote TrustTier: balance and tier are orthogonal. SettlementFunding
 // promotes on successful settle; empty balance after DebitAsync leaves Funded/Established intact.
