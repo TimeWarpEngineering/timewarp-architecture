@@ -15,6 +15,9 @@
 - RFC oracle: Grok 4.7 (2027-01-01)
 - Ballots, read-only, same day: grok-architecture `01a2d142-85b1-77c3-946f-7676b59b1d6d`, grok-payments `01a2d142-85b1-77c3-946f-76876c93228c`, grok-adversarial `01a2d142-85b1-77c3-946f-769dc7c9fd87`. The author did not rewrite them.
 
+- Round 1 review, general, effort 2, Codex session `01a2d162-81b9-76f3-8966-dc43fa1902c5`, uncapped. Read-only ledger trace by `trace`.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T13:15:21Z
+
 ## Results
 
 Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A paid pack credits the catalog's major units through the existing ledger, with receipt ids `stripe:cs:` and `stripe:in:`, and `past_due` denies access because Stripe can leave a subscription in that status after retries end. Webhooks verify the raw body, fetch the snapshot outside any database lock, and return 200 only after the short commit. The `billing` template symbol defaults off so a postgres app does not compile the webhook. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
@@ -54,6 +57,10 @@ One `./bin/dev test --no-build` call, 7 passed, 0 failed, in 165.3s. Log: `artif
 
 `./bin/dev template-smoke` was not run. Template output did not change. SmokeBilling is 727-003.
 
+### Review disposition
+
+Round 1, general, effort 2, at `f42e7f58f0b18cde6978b4a86caffcf9532b3dda`. Fix pass requested for seven open bugs (M1–M7). No suggestions, nits, fixes or exceptions. The goal restatement matches the task. The RFC and child checklists need corrections to grant inputs, concurrent snapshot handling, reconciliation, refund replay, plan quotas and smoke package selection. The validation record lacks template smoke. Reviewed the recorded gates without rerunning them. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Checklist additions
 
 - Deferred: Stripe Connect, parent-pays-for-children, `send_invoice` subscriptions, a reconcile timer, `Stripe.net`, Adyen, Braintree, Paddle, and a general ledger.
@@ -65,3 +72,7 @@ One `./bin/dev test --no-build` call, 7 passed, 0 failed, in 165.3s. Log: `artif
 ## Refactor proposal
 
 None. The children add the libraries. This task does not move the credit ledger.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
