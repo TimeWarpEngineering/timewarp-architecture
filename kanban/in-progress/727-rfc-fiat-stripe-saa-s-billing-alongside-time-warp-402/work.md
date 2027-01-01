@@ -21,10 +21,11 @@
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d164-12b0-79e2-854d-d6bc9816aec1, max-turns 500, Done — 2027-01-01T13:40:32Z
 
 - Round 2 review, general, effort 2, Codex session `01a2d17c-38cf-7f90-81d4-6aca2402d8f5`, uncapped. Read-only fixture and checklist trace by `trace`.
+- Fix pass implement-fix-3: Grok 4.7 (2027-01-01). Addressed review round 2 M8: the paid subscription invoice fixture and the offline fixture test that checks its amounts and subscription id.
 
 ## Results
 
-Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A one-time pack grants from a Checkout Session's `payment_status` and `amount_total`, and a subscription credit grants from an Invoice's `status` and `amount_paid`, using the documented fixtures beside the RFC. Snapshot writes capture the projection revision before the fetch, compare it under the row lock, and retry a conflict outside the transaction, including a first insert. The operator command also retrieves unresolved Checkout Session ids this server stored. A refund effect records the original debit and shortfall and is not recomputed when the balance later changes. Flat, tiered, and quantity plans share one entitlement read. SmokeBilling uses a separate pin rewrite so both billing packages resolve to `2.0.0-smoke` while the platform pin count stays 11. `past_due` denies access. The `billing` template symbol defaults off. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
+Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A one-time pack grants from a Checkout Session's `payment_status` and `amount_total`, and a subscription credit grants from an Invoice's `status` and `amount_paid`, using the documented fixtures beside the RFC. The paid invoice fixture is a `subscription_cycle` document: `amount_due` and `amount_paid` are both 100, `amount_remaining` and `amount_overpaid` are 0, and the subscription id on `parent.subscription_details` is the same id on the recurring line. The offline fixture test checks those amounts and that shared id. Snapshot writes capture the projection revision before the fetch, compare it under the row lock, and retry a conflict outside the transaction, including a first insert. The operator command also retrieves unresolved Checkout Session ids this server stored. A refund effect records the original debit and shortfall and is not recomputed when the balance later changes. Flat, tiered, and quantity plans share one entitlement read. SmokeBilling uses a separate pin rewrite so both billing packages resolve to `2.0.0-smoke` while the platform pin count stays 11. `past_due` denies access. The `billing` template symbol defaults off. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
 
 Ballots: grok-architecture, grok-payments, and grok-adversarial (2027-01-01). Decisions 1, 2, and 4 are 3–0 for B, with the grant amount, the fetch-outside-the-lock pipeline, and the signature parser tightened against the ledger and the Stripe signature header. Decision 3 keeps B and drops the organization column: task 729 has not named an organization id. Decision 5 keeps B and denies `past_due`; architecture and payments wanted allow, and the maintainer did not adopt that because Stripe's status table says `past_due` does not guarantee another attempt. Decision 6 keeps A, a default-off `billing` symbol; the adversarial ballot wanted no symbol, which is recorded and not adopted, because both the billing core and the adapter are optional. Resolution text is in `rfc/rfc.md`.
 
@@ -48,7 +49,7 @@ Smoke:
 ganda repo audit --fix
 ```
 
-Expect: the build passes with 0 warnings and 0 errors. Default template smoke, with no `--matrix`, passes SmokeDefault and SmokeNoPostgres. The audit passes with 0 failures. This fix pass edits the RFC, two JSON fixtures, and the three child checklists. It does not edit a test file or production code, so the Jaribu files from the first pass are not rerun.
+Expect: the build passes with 0 warnings and 0 errors. Default template smoke, with no `--matrix`, passes SmokeDefault and SmokeNoPostgres. The audit passes with 0 failures. Implement-fix-2 edited the RFC, two JSON fixtures, and the three child checklists. It did not edit a test file or production code, so the Jaribu files from the first pass were not rerun.
 
 `./bin/dev build` passed: 0 Error(s), 0 Warning(s), in 165.7s. Summary log: `/tmp/task-727-build.log`. Full log: `artifacts/dev-logs/build.log` (`Build succeeded`, 0 Warning(s), 0 Error(s)).
 
@@ -56,13 +57,21 @@ Expect: the build passes with 0 warnings and 0 errors. Default template smoke, w
 
 `ganda repo audit --fix` on the RFC edits: 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `kanban-landed` info for other live walks, `workflow-settings`, `written-paths`). It wrote nothing. A second run, after this Results section, passed the same way and wrote nothing.
 
-The first pass's `./bin/dev test --no-build` of the six ledger and payment files (7 passed, 0 failed, 165.3s, log `artifacts/dev-logs/test.log`) still stands. This fix pass did not change those files. Each of those files except `credit-pack-checkout-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs them.
+The first pass's `./bin/dev test --no-build` of the six ledger and payment files (7 passed, 0 failed, 165.3s, log `artifacts/dev-logs/test.log`) still stands. Implement-fix-2 did not change those files. Each of those files except `credit-pack-checkout-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs them.
+
+Implement-fix-3 edits `rfc/fixtures/invoice-paid.json`, the resolution sentences that describe that fixture, and the fixture checks on 727-001, 727-002, and 727-003. It does not edit packed content, a test file, or production code. Template smoke is not rerun. No Jaribu file is rerun.
+
+`./bin/dev build` passed: 0 Error(s), 0 Warning(s), in 63.3s. Full log: `artifacts/dev-logs/build.log` (`Build succeeded`, 0 Warning(s), 0 Error(s)).
+
+`ganda repo audit --fix` on this fix pass: 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `kanban-landed` info for other live walks, `workflow-settings`, `written-paths`). It wrote nothing. A second run, after this sentence, passed the same way and wrote nothing.
 
 ### Review disposition
 
 Round 1, general, effort 2, at `f42e7f58f0b18cde6978b4a86caffcf9532b3dda`. Fix pass requested for seven open bugs (M1–M7). No suggestions, nits, fixes or exceptions. The goal restatement matches the task. This pass corrects the grant inputs, the snapshot revision, reconciliation, the refund effect, plan quotas, the SmokeBilling pin rewrite, and records template smoke. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
 Round 2, general, effort 2, at `5d504c492725eebfc38dddf14552563d5a0554ca`. Seven bugs fixed (M1–M7), one bug open (M8), no suggestions, nits or exceptions. Fix pass requested for the paid subscription invoice fixture. The restatement matches the task. Reviewed the recorded build, smoke, audit and prior targeted tests without rerunning gates. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
+Implement-fix-3 addresses M8. `invoice-paid.json` now has `amount_due` 100 with `amount_paid` 100, `amount_remaining` 0, and `amount_overpaid` 0. `billing_reason` `subscription_cycle` has `parent.type` `subscription_details`, and the only line is `subscription_item_details` with the same subscription id (`sub_1MowQVLkdIwHu7ixeRlqHVzs`). The line period is that subscription item's documented current period. 727-001, 727-002, and 727-003 require the offline fixture test to check the amounts and that shared id. The invoice grant rule is unchanged.
 
 ## Checklist additions
 
@@ -77,6 +86,7 @@ Round 2, general, effort 2, at `5d504c492725eebfc38dddf14552563d5a0554ca`. Seven
 - Original (Decision 3 clawback): the ledger operation id protects the debit, and a zero amount only writes a shortfall. Change: a unique refund effect stores that attempt's debit and shortfall and is checked before any recomputation. A later balance does not rewrite it.
 - Original (Decision 3 resolution): the reader returns status, feature access, and pack grant amounts. Change: the same read also returns quotas for flat, tiered, and quantity prices, with the boundaries in the resolution. Prepaid credit stays on the ledger.
 - Original (Decision 6 resolution): do not add `TimeWarp.Billing` to `PlatformPinIncludeFragments`. Change: that exclusion stays, and 727-003 adds a separate rewrite used only for `--billing true`, so both billing package versions become `2.0.0-smoke` while the platform pin count stays 11.
+- Original (invariant 5): the invoice fixture is a paid invoice with `status` `paid`, `amount_paid` 100, and no `payment_status`. Change: that document is a `subscription_cycle` invoice whose `amount_due` is 100, whose `amount_remaining` and `amount_overpaid` are 0, and whose `parent.subscription_details.subscription` matches the recurring line. The offline fixture test checks those amounts and that shared id. The grant rule is unchanged: an invoice still grants from `status` `paid` and a positive `amount_paid`.
 
 ## Refactor proposal
 

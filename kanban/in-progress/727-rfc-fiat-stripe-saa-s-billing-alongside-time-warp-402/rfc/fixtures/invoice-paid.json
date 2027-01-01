@@ -4,7 +4,7 @@
   "account_country": "US",
   "account_name": "Stripe Docs",
   "account_tax_ids": null,
-  "amount_due": 0,
+  "amount_due": 100,
   "amount_paid": 100,
   "amount_overpaid": 0,
   "amount_remaining": 0,
@@ -52,7 +52,7 @@
     "object": "list",
     "data": [
       {
-        "id": "il_tmp_1Nzo1ZGgdF1VjufLzD1UUn9R",
+        "id": "il_1Nzo1ZGgdF1VjufLzD1UUn9R",
         "object": "line_item",
         "amount": 100,
         "currency": "usd",
@@ -63,19 +63,21 @@
         "livemode": false,
         "metadata": {},
         "parent": {
-          "type": "invoice_item_details",
-          "invoice_item_details": {
-            "invoice_item": "ii_1NpHiK2eZvKYlo2C9NdV8VrI",
+          "type": "subscription_item_details",
+          "invoice_item_details": null,
+          "subscription_item_details": {
+            "invoice_item": null,
             "proration": false,
             "proration_details": {
               "credited_items": null
             },
-            "subscription": null
+            "subscription": "sub_1MowQVLkdIwHu7ixeRlqHVzs",
+            "subscription_item": "si_Na6dzxczY5fwHx"
           }
         },
         "period": {
-          "end": 1696975413,
-          "start": 1696975413
+          "end": 1682288167,
+          "start": 1679609767
         },
         "pricing": {
           "price_details": {
@@ -99,14 +101,22 @@
   "next_payment_attempt": null,
   "number": "INV-100",
   "on_behalf_of": null,
-  "parent": null,
+  "parent": {
+    "type": "subscription_details",
+    "quote_details": null,
+    "subscription_details": {
+      "metadata": null,
+      "subscription": "sub_1MowQVLkdIwHu7ixeRlqHVzs",
+      "subscription_proration_date": null
+    }
+  },
   "payment_settings": {
     "default_mandate": null,
     "payment_method_options": null,
     "payment_method_types": null
   },
-  "period_end": 1680644467,
-  "period_start": 1680644467,
+  "period_end": 1682288167,
+  "period_start": 1679609767,
   "post_payment_credit_notes_amount": 0,
   "pre_payment_credit_notes_amount": 0,
   "receipt_number": null,
