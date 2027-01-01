@@ -1,0 +1,2 @@
+- evidence/admin-mail.png route /Admin/Mail principal first local passkey administrator look at durable suppression storage, the inspection warning and the accepted Development test send covers MailPage, MailPage.razor.cs
+- evidence/mail-unsubscribe.png route /Mail/Unsubscribe principal anonymous look at the explicit confirmation button and transactional exception covers UnsubscribePage, UnsubscribePage.razor.cs
