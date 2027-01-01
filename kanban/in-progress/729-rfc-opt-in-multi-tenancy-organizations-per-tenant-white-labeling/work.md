@@ -25,6 +25,8 @@ Author an opt-in multi-tenancy RFC on this task and fold the accepted decisions 
 
 ## Session
 
+- Round 3 review, general, effort 1, budget 80, harness uncapped. Codex session 01a2d16b-d91c-7571-a5b4-0021b1dc7595 with read-only delta lookup by gpt-6-luna (/root/check).
+
 - Round 2 review, general, effort 2, bound 120. Codex session 01a2d162-9f38-7290-b332-5eba2192238d with read-only child checklist and validation lookup by gpt-6-luna (/root/check).
 
 - RFC oracle: Grok, ganda task-work routine rfc (2027-01-01)
@@ -69,6 +71,8 @@ The tenancy design stays opt-in. Review round 2 M3 is closed: the unique members
 
 ### Review disposition
 
+Round 3, general, effort 1. Clean after three rounds. All five bugs and two suggestions are fixed, with no nits, open findings, or exceptions. The RFC, skill, and task 729-002 agree on a separate EF configuration for membership uniqueness. PostgresDbContext scans the infrastructure assembly for configurations. Task 729-002 retains the model assertion and duplicate rejection. Reviewed the recorded build, skill lint, and audit without rerunning them. See `review/review-framework.md`, `review/round-3/merged.md`, and `review/round-3/verdict.json`.
+
 Round 2, general, effort 2. Fix pass requested for M3. Four bugs and two suggestions were already fixed, one bug was open, and there were no nits or exceptions. This pass puts the unique pair in a second entity configuration and keeps the duplicate-membership rejection on `729-002`. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
 
 Round 1, general, effort 2, requested a fix on M1–M7. This pass folds those seven findings into the skill, the resolution, and the five child tasks. The host records the review in `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json`.
@@ -91,3 +95,5 @@ This pass edits the skill, the RFC resolution, and `729-002`. It edits no produc
 - Implement-fix-2: folded M1–M7 into the skill and the child tasks
 - Round 2: Blocked — open M3
 - Implement-fix-3: the membership unique pair is a second entity configuration
+- Round 3 — clean. M3 verified and M1–M7 fixed.
+- Round 3: Done
