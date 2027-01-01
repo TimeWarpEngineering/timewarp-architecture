@@ -8,7 +8,8 @@ Compose an allow-listed tenant mark over the deployment `BrandOptions` section a
 
 ## Checklist
 
-- [ ] Empty override fields inherit from the deployment section before validation. Save uses `IsProductName`, `IsAssetReference`, and `IsHexColor` on the composed value, then the contrast pairs in `tw-tenancy`, expanding `#RGB` first
+- [ ] Empty override fields inherit from the deployment section before validation. An empty role color that fails its pair is replaced by the tenancy default in `tw-tenancy` before the tenant override applies. Save uses `IsProductName`, `IsAssetReference`, and `IsHexColor` on the composed value, then the contrast pairs in `tw-tenancy`, expanding `#RGB` first. Those ratios stay as written
+- [ ] A name-only override saved against the shipped `BrandOptions` (`Tokens.Secondary` `#0085b2` in `web-server/appsettings.json`) succeeds. The composed `Secondary` is `#006f96` and its contrast on `#ffffff` is at least 4.5:1. A generation without `tenancy` still serves `#0085b2`
 - [ ] `/brand.css`, `/brand.json`, and `/manifest.json` render that composition for the document tenant from task 729-001. Their URLs and the document base href include that tenant. The ETag is the composed bytes
 - [ ] Assets stay `IsAssetReference` URLs. Bytes wait for task 731. Do not call `IFeedbackAttachmentBlobStore`
 - [ ] There is no tenant stylesheet and no tenant `<style>`. Component CSS still reads `--twe-*` role tokens only

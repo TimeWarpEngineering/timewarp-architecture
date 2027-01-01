@@ -8,8 +8,9 @@ Add a revocable, audited grant from one organization to another, isolated with t
 
 ## Checklist
 
-- [ ] The sharing organization owns `CrossTenantGrant` by aggregation. The grantee column is `GranteeOrganizationId`. Scopes are an owned value list
-- [ ] `Revoke` is checked on every request that uses the grant. A revoked grant fails closed
+- [ ] The sharing organization owns `CrossTenantGrant` by aggregation. The grantee column is `GranteeOrganizationId`. An optional principal restriction names one principal. Scopes are an owned value list. `ExpiresAt` empty does not expire
+- [ ] `timewarp.grants_for_caller()` lists the caller's grants before the sharing organization is selected, with the same owner, `search_path`, and `EXECUTE` grant as `memberships_for_caller()`. The in-memory store applies the same filter. The sequence in `tw-tenancy` sets `timewarp.organization_id` to the sharing organization only after the current-state checks pass, and it inserts the use record in that same transaction
+- [ ] A request is denied, and the sharing organization is not set, when the grant is expired, the caller is not in `GranteeOrganizationId`, the principal restriction names someone else, the operation is outside the grant's scopes, or the grant is revoked. A successful use inserts the use record
 - [ ] The use record is aggregated with `Restrict`, or is insert-only with no delete path. It is not a composition of the grant
 - [ ] The grant rows carry the sharing organization's id and take the filter, the write stamp, and the row-level-security policy from task 729-003
 - [ ] The `AgentTokenGrant` organization column lives in the web feature excluded by `(!tenancy)`. The handler sets context from the grant issued in task 729-001. A request header cannot widen it
