@@ -17,7 +17,7 @@ Add recurring schedules on the worker from 728-001. The binding rules are `skill
 - [ ] Default missed-run is `once`: one coalesced catch-up, then advance. `skip` is opt-in. Do not enqueue one job per missed tick
 - [ ] The job's idempotency key is the schedule id plus the occurrence instant
 - [ ] Take the schedule row `FOR UPDATE` in the same transaction as the occurrence insert. Do not advance `next_run_at` when the insert conflicted and the occurrence was not written
-- [ ] The worker's delay-until-due uses the earliest schedule instant it already knows. Do not query Postgres while waiting
+- [ ] The worker's delay-until-due keeps the earliest pending job deadline and lease expiry from 728-001, and adds the earliest schedule instant this process already knows. Recompute after a schedule advance. Do not query Postgres while waiting
 - [ ] Register no schedule for Microsoft 365 directory sync
 
 ## Notes

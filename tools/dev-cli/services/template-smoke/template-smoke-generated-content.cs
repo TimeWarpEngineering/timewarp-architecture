@@ -48,6 +48,7 @@ internal sealed class TemplateSmokeGeneratedContent
       "tw-agent-context-regions/SKILL.md",
       "tw-aggregate-pattern/SKILL.md",
       "tw-architecture-start/SKILL.md",
+      "tw-background-jobs/SKILL.md",
       "tw-blazor-css-strategy/SKILL.md",
       "tw-blazor-layout/SKILL.md",
       "tw-blazor/SKILL.md",

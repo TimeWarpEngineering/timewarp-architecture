@@ -288,8 +288,11 @@ after that idle period because the Data Protection key ring is the Postgres tabl
 A background worker in web-server follows the same rule. It does not query Postgres on a timer
 while the queue is empty. A poll every few minutes resets the 5-minute suspend window. At 0.25 CU
 that spends the 100 CU-hour grant (about 180 CU-hours in a 30-day month). Wake is an in-process
-signal after a commit in this process, a wait until a deadline the process already knows, and one
-drain when the process starts. Unattended cron needs min replicas 1, which the operator sets. The
+signal after a commit in this process, a wait until the earliest pending job `next_run_at`, lease
+expiry, or schedule instant this process has written or loaded, recomputed after those state
+changes and once at startup, and one drain when the process starts. A replacement process loads
+deadlines another replica committed. An already-running replica does not see the other replica's
+later commits until a process starts and reads them. Unattended cron needs min replicas 1, which the operator sets. The
 published default stays 0. Azure Container Apps scale-to-zero follows HTTP, not the background
 loop. `cooldownPeriod` defaults to 300 seconds and replica limits are per revision
 (https://learn.microsoft.com/en-us/azure/container-apps/scale-app), so a job in progress does not

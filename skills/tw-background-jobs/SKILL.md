@@ -22,43 +22,89 @@ This skill is the rule. Do not add Redis, RabbitMQ, Kafka, Azure Service Bus, Ha
 
 ## Queue
 
-Schema `jobs`, table `jobs`, on the one `PostgresDbContext`. The row is not `IAggregateRoot`. The claim is one `UPDATE`, and `AggregateDbContext` would bump `Version` on an aggregate.
+Schema `jobs`, table `jobs`, on the one `PostgresDbContext`. The row is not `IAggregateRoot`. The claim write is one `UPDATE`, and `AggregateDbContext` would bump `Version` on an aggregate.
 
 The stored type is a `TimeWarp.Mediator` worker request: closed type name, payload version, and the JSON of that request. It is not an HTTP command. A handler that reads `ICurrentPrincipalAccessor` has no session here. `IIdempotentCommand` is the HTTP version-conflict marker. It is not this table's key.
 
 Enqueue is `INSERT … ON CONFLICT DO NOTHING` on the open transaction. A tracked `Add` does not emit that clause, and a unique violation aborts the domain write. Without an open transaction, or without a connection string, enqueue throws `InvalidOperationException`. Tests register a fake.
 
-Statuses: `pending`, `leased`, `succeeded`, `dead`, `cancelled`. Partial unique index on `idempotency_key` where it is not null. Partial unique index on `singleton_key` where it is not null and status is `pending` or `leased`. A `dead` row does not block the next enqueue of that singleton. A duplicate insert does not roll back the caller's domain write. Prove both with tests.
+Statuses: `pending`, `leased`, `succeeded`, `dead`, `cancelled`. `cancel_requested` is a boolean column, not a status. It stays false unless an operator has asked the worker that holds a lease to stop. Partial unique index on `idempotency_key` where it is not null. Partial unique index on `singleton_key` where it is not null and status is `pending` or `leased`. A `dead` row does not block the next enqueue of that singleton. A duplicate insert does not roll back the caller's domain write. Prove both with tests.
 
-Claim one short transaction, then run the handler outside that transaction and outside the execution-strategy retry. `CreateExecutionStrategy` replays a delegate after a commit whose reply was lost. Generate the claim token (a uuid) before the statement. Before a retried claim, select that token. If the row exists, the previous attempt committed: do not lease a second row.
+Claim one short transaction, then run the handler outside that transaction and outside the execution-strategy retry. The claim write goes through `PostgresSave.ExecuteAsync`, or the same checks that method uses: capture `pg_current_xact_id()` after the statement returns, and on retry read `pg_xact_status` of that id before running the statement again. Replay only when the status is `aborted`. `committed` means do not run the claim again. `in progress` waits inside the execution strategy's bounded retries and does not replay. Any other status, including null, fails closed and does not replay. Generate the claim token (a uuid) before the statement and keep it for this attempt.
+
+A missing row for that token is not an abort. The commit may still be running, or another worker may have reclaimed the row and stored a new token. Do not lease a different row on that evidence. After `committed`, load the row by the token this attempt stored. Dispatch only when that row is still this worker's: `claim_token` matches, `worker_id` matches, `status` is `leased`, and `lease_until` is still ahead of Postgres `now()`. If any check fails, do not dispatch and do not claim another row in this retry. Prove it with a lost-commit-reply test in the shape of `tests/container-apps/web/web-infrastructure-tests/postgres-save-retry-tests.cs`: the first commit reply is lost, exactly one row ends leased for that token, and a token another worker has replaced does not dispatch or lease a second job.
+
+Support is the list of `(type_name, payload_version)` pairs this build can run. The same type name with a payload version that is not in the list is unsupported, including a newer version an older revision still recognizes by name. There is no implicit "any version of a known type" rule. A worker may list several versions of one type when it has a reader for each. The claim filter is that pair list. A pair this worker does not list stays `pending`. The worker does not lease it, does not increment `attempt`, and does not mark it `dead`, so a revision that lists the pair can claim it. Two Azure Container Apps revisions can overlap: replica limits are per revision. Prove it with a mixed-version test: one type name, two payload versions; the older worker leases only its pair and leaves the newer row `pending`; a worker that lists the newer pair then leases that row.
 
 ```sql
 WITH next_job AS (
-  SELECT id FROM jobs.jobs
-  WHERE type_name = ANY($known)
+  SELECT id, attempt, cancel_requested,
+         (lease_until IS NOT NULL AND lease_until < now()) AS reclaim
+  FROM jobs.jobs
+  WHERE (type_name, payload_version) = ANY($supported)
     AND status IN ('pending', 'leased')
     AND next_run_at <= now()
     AND (lease_until IS NULL OR lease_until < now())
   ORDER BY next_run_at
   FOR UPDATE SKIP LOCKED
   LIMIT 1
+),
+updated AS (
+  UPDATE jobs.jobs AS job
+  SET status = CASE
+        WHEN next_job.cancel_requested THEN 'cancelled'
+        WHEN next_job.attempt >= 8 OR (next_job.reclaim AND next_job.attempt + 1 >= 8) THEN 'dead'
+        ELSE 'leased'
+      END,
+      attempt = CASE
+        WHEN next_job.cancel_requested THEN next_job.attempt
+        WHEN next_job.reclaim THEN next_job.attempt + 1
+        ELSE next_job.attempt
+      END,
+      lease_until = CASE
+        WHEN next_job.cancel_requested
+          OR next_job.attempt >= 8
+          OR (next_job.reclaim AND next_job.attempt + 1 >= 8) THEN NULL
+        ELSE now() + interval '60 seconds'
+      END,
+      worker_id = CASE
+        WHEN next_job.cancel_requested
+          OR next_job.attempt >= 8
+          OR (next_job.reclaim AND next_job.attempt + 1 >= 8) THEN NULL
+        ELSE $worker
+      END,
+      claim_token = CASE
+        WHEN next_job.cancel_requested
+          OR next_job.attempt >= 8
+          OR (next_job.reclaim AND next_job.attempt + 1 >= 8) THEN NULL
+        ELSE $token
+      END,
+      cancel_requested = CASE
+        WHEN next_job.cancel_requested
+          OR next_job.attempt >= 8
+          OR (next_job.reclaim AND next_job.attempt + 1 >= 8) THEN false
+        ELSE job.cancel_requested
+      END
+  FROM next_job
+  WHERE job.id = next_job.id
+  RETURNING job.*
 )
-UPDATE jobs.jobs
-SET status = 'leased',
-    attempt = CASE WHEN lease_until IS NOT NULL AND lease_until < now() THEN attempt + 1 ELSE attempt END,
-    lease_until = now() + interval '60 seconds',
-    worker_id = $worker,
-    claim_token = $token
-FROM next_job
-WHERE jobs.jobs.id = next_job.id
-RETURNING jobs.jobs.*;
+SELECT * FROM updated WHERE status = 'leased';
 ```
 
-`type_name = ANY($known)` so an old revision leaves a new type `pending`. It does not mark it `dead`. Two Azure Container Apps revisions can overlap: replica limits are per revision.
+`$supported` is the pair list above. The outer `SELECT` is the dispatch result. A row the update sets to `dead` or `cancelled` is not returned, so it is not dispatched. That transition still commits: ownership (`lease_until`, `worker_id`, `claim_token`) is cleared in the same update.
 
-Heartbeat, success, failure, and cancel all require `id`, `worker_id`, `claim_token`, and `status = 'leased'`. `worker_id` alone lets a stale handler complete a row someone else reacquired. Returning a row to `pending` clears `lease_until`, `worker_id`, and `claim_token`. Delays are SQL `now() + …`. Due and lease checks use Postgres `now()`.
+A reclaim of an expired lease increments `attempt` in that update. When the increment would reach 8, or the row is already at 8, the same update sets `dead`, clears ownership, and excludes the row from dispatch. Repeated crashes stop at the ceiling. A throw increments `attempt` in the failure update and sets `dead` when the new value is 8 or more. Otherwise the failure update sets `pending`, sets `next_run_at` to `now()` plus full jitter `min(15 minutes, 2 seconds * 2^attempt)`, and clears ownership. A throw while `cancel_requested` is set, including cancellation of the handler token, completes `cancelled`, does not increment `attempt`, and does not follow that retry path. A shutdown that is not an operator cancel sets `pending`, sets `next_run_at` to `now()`, does not increment `attempt`, and clears ownership. There is no second dead-letter table. Prove the ceiling with a crash-only test: expired leases and no failure update, the reclaim that reaches 8 leaves the row `dead`, and the handler is not invoked for that reclaim.
 
-A reclaim of an expired lease increments `attempt` in the claim update (the `CASE` above). A throw increments `attempt` in the failure update. A shutdown cancel does not. After 8 attempts the status is `dead`. There is no second dead-letter table. Full jitter is `min(15 minutes, 2 seconds * 2^attempt)`.
+Worker-owned heartbeat, success, failure, and shutdown all require `id`, `worker_id`, `claim_token`, and `status = 'leased'`. `worker_id` alone lets a stale handler complete a row someone else reacquired. Returning a row to `pending` clears `lease_until`, `worker_id`, `claim_token`, and `cancel_requested`. Delays are SQL `now() + …`. Due and lease checks use Postgres `now()`.
+
+Operator cancellation is not that predicate. A pending row has no worker credentials. Pending cancel is one conditional update: `WHERE id = $id AND status = 'pending'`, set `cancelled`, set `cancel_requested` false, and clear ownership. It does not require a claim token. Zero rows means the job left `pending`. Do not apply this statement to a leased row.
+
+Leased cancel is a request, not a terminal write. `UPDATE … SET cancel_requested = true WHERE id = $id AND status = 'leased'`. It does not change `status`, `lease_until`, `worker_id`, or `claim_token`, and it does not require the worker's token. Zero rows means the row is no longer leased. Do not overwrite `succeeded`, `dead`, or `cancelled`.
+
+The heartbeat is the cooperative signal. It extends `lease_until` under the worker-owned predicate and returns `cancel_requested`. When that value is true, cancel the handler's `CancellationToken`. The heartbeat does not itself set `cancelled`. When the token fires because of the request, the worker completes `cancelled` under the same leased predicate and clears ownership and `cancel_requested`. A shutdown that finds `cancel_requested` completes `cancelled` the same way, instead of returning the row to `pending`. If the owning worker never completes the request, the next claim sees `cancel_requested`, sets `cancelled`, clears ownership, does not increment `attempt`, and does not dispatch.
+
+Completion races use that same leased predicate for success, failure, shutdown, and cancel completion. The first commit wins. A later update matches zero rows and must not change the row. A success that commits first stays `succeeded`. The operator request does not flip it. A cancel completion that commits first stays `cancelled`, and a late success must not set `succeeded`. Pending cancel and claim are both conditional: if cancel commits first, the claim filter no longer matches; if the claim commits first, the pending update matches zero rows and the operator uses the leased request. Prove pending cancel, and prove cancel racing success, with tests.
 
 Lease 60 seconds. Heartbeat every 20 seconds on its own short command, about 5 seconds, one try. The pooled string's `Timeout=30` and the aca-neon retry count of 6 can outlast the lease. If the heartbeat times out, cancel the handler.
 
@@ -80,9 +126,13 @@ Take the schedule row `FOR UPDATE` in the same transaction as the occurrence ins
 
 A `BackgroundService` in web-server. No new Aspire resource. Do not change `AcaNeonCompute.MinReplicas` (0) or `MaxReplicas` (1).
 
-Wake with an in-process signal after a local commit, one drain at startup, and `Task.Delay` until the earliest deadline this process already knows (schedule instant or lease expiry). Do not query while waiting. No `LISTEN`/`NOTIFY`. No one-second poll. No five-minute empty poll: that query keeps Neon from suspending, and 0.25 CU left running spends the 100 CU-hour Free grant. No safety-sweep query on a timer.
+Wake with an in-process signal after a local commit, one startup read, and `Task.Delay` until the earliest deadline in this process's set. The set holds the earliest pending `next_run_at`, the earliest `lease_until`, and the earliest schedule instant this process has written or loaded. Recompute that instant after every state change this process commits (enqueue, claim, failure, success, dead, cancel) and at startup. The startup read is one query: `min(next_run_at)` of `pending` rows, `min(lease_until)` of `leased` rows, and the earliest schedule instant. Then delay. Do not query while waiting. An early wake that claims nothing leaves the deadline in the set and delays for the remainder. It does not query to refresh it. No `LISTEN`/`NOTIFY`. No one-second poll. No five-minute empty poll: that query keeps Neon from suspending, and 0.25 CU left running spends the 100 CU-hour Free grant. No safety-sweep query on a timer.
 
-Azure Container Apps scale follows HTTP. `cooldownPeriod` defaults to 300 seconds (https://learn.microsoft.com/en-us/azure/container-apps/scale-app). A running job does not keep the replica. The lease, the startup drain, and the known-type filter cover a scale-in and a revision overlap. Unattended cron means the operator sets min replicas to 1. The template default stays 0. The `aca` target already publishes min replicas 1 onto Flexible Server and uses this same loop. There is no external HTTP kicker in v1.
+A failed job returns to `pending` with a future `next_run_at` and a cleared lease. That `next_run_at` enters the set, so this process wakes for the retry with no later enqueue, no schedule, and no restart. Prove it with a test: one failed job, no second enqueue, no job-table query while the delay is outstanding, and the handler runs again at that `next_run_at`.
+
+A process that starts after another replica exits discovers that replica's committed work in the startup read: a retry `next_run_at` and a `lease_until` the exited replica left behind. It then delays until the earliest of those with no further query. With max replicas 1, the replacement is a new process, and that read is the discovery path. During a revision overlap, each process loads deadlines at its own start. An already-running process does not see commits the other process makes later. Those rows stay on the writer's delay until that process exits, and the survivor learns them when a process starts and runs the startup read. There is no cross-replica signal and no timer query. Scaled to zero, nothing runs until a process starts. The template default stays min replicas 0.
+
+Azure Container Apps scale follows HTTP. `cooldownPeriod` defaults to 300 seconds (https://learn.microsoft.com/en-us/azure/container-apps/scale-app). A running job does not keep the replica. The lease, the startup read, and the supported-pair filter cover a new process and a revision overlap as far as the rows that existed at that process's start. Unattended cron means the operator sets min replicas to 1. The template default stays 0. The `aca` target already publishes min replicas 1 onto Flexible Server and uses this same loop. There is no external HTTP kicker in v1.
 
 ## Locks
 
@@ -102,7 +152,7 @@ Work that commits, calls the network, and commits again uses a lease row (the jo
 
 Page `/admin/jobs`, `#if postgres`. Policies `admin.jobs.read` and `admin.jobs.manage`. Both are `admin.*`, so they are protected core and Administrator-seeded, with a `role_permissions` migration. `admin.access` is the nav audience lock. It is not the page policy. Do not add a single `admin.jobs` id.
 
-List by status, show the next run, retry a `dead` row (`pending`, attempt 0, `next_run_at` now), cancel `pending` or `leased`, pause or resume a schedule. No JSON edit, no arbitrary SQL, no history delete.
+List by status, show the next run, retry a `dead` row (`pending`, attempt 0, `next_run_at` now, `cancel_requested` false), pause or resume a schedule. Cancel is the two operator statements in the queue section: pending cancel terminates a `pending` row, and leased cancel only sets `cancel_requested`. No JSON edit, no arbitrary SQL, no history delete.
 
 ## Related
 
