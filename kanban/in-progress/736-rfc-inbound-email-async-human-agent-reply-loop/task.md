@@ -59,14 +59,14 @@ Resolve the following numbered architectural decisions in `rfc/rfc.md` using `tw
 
 ## Checklist
 
-- [ ] Verify evidence matrix in `rfc/rfc.md` against `platform/mail/`, RFC `726`, `source/libraries/`, `features/agent-links/`, and `platform/authorization/`
-- [ ] Separate objective sender-authentication, prompt-injection quarantine, zero-M365-coupling, and no-new-`template.json`-flag invariants from numbered Decisions 1–6 in `rfc/rfc.md`
-- [ ] Walk through an interrupted scan and replay using synthetic messages tagged `[PRE CLOSE]`, `[P&L READY]`, `[Sales Tax Complete]` and `[FINAL MONTH END REPORTS]`. Keep tag parsing, client and month matching, and stage changes in CrunchIt. A subject tag alone must never authorize a change.
-- [ ] Evaluate inbound email webhook providers openly on technical merit and specify modular a-la-carte package boundaries in `rfc/rfc.md`
-- [ ] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo
-- [ ] Complete tally table and resolve any dissent in `rfc/rfc.md`
-- [ ] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 736 --title "..."`) where implementation spans multiple slices
-- [ ] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
+- [x] Verify evidence matrix in `rfc/rfc.md` against `platform/mail/`, RFC `726`, `source/libraries/`, `features/agent-links/`, and `platform/authorization/`
+- [x] Separate objective sender-authentication, prompt-injection quarantine, zero-M365-coupling, and no-new-`template.json`-flag invariants from numbered Decisions 1–6 in `rfc/rfc.md`
+- [x] Walk through an interrupted scan and replay using synthetic messages tagged `[PRE CLOSE]`, `[P&L READY]`, `[Sales Tax Complete]` and `[FINAL MONTH END REPORTS]`. Keep tag parsing, client and month matching, and stage changes in CrunchIt. A subject tag alone must never authorize a change.
+- [x] Evaluate inbound email webhook providers openly on technical merit and specify modular a-la-carte package boundaries in `rfc/rfc.md`
+- [x] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo
+- [x] Complete tally table and resolve any dissent in `rfc/rfc.md`
+- [x] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 736 --title "..."`) where implementation spans multiple slices
+- [x] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
 
 ## Notes
 

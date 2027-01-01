@@ -51,3 +51,10 @@ Smoke with the commands below. Expect a clean build, saved feedback with false d
 - `./bin/dev check-version` passed with all 13 package IDs at the new source version.
 - `./bin/dev template-smoke` passed SmokeDefault including generated CLI, standalone tests and Jaribu suites, and built SmokeNoPostgres.
 - `ganda repo audit --fix` passed 48 checks with zero failures and six warnings, including package-pin-currency for the unpublished TimeWarp.Mail package.
+
+#### Verify fix pass
+
+- Integrated origin/master at cc9301d99 into the task branch. Compared all eight task 736 checklist entries after normalizing checkmarks and confirmed identical text. Kept the completed entries in the in-progress kitchen.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- No test files changed, were named in the finding, or cover this kanban checklist. Smoke with `git diff --exit-code cc9301d99 -- kanban/in-progress/736-*/task.md` and expect no differences.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings.
