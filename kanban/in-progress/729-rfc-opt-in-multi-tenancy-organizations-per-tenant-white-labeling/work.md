@@ -27,6 +27,9 @@ Author an opt-in multi-tenancy RFC on this task and fold the accepted decisions 
 
 - RFC oracle: Grok, ganda task-work routine rfc (2027-01-01)
 
+- Round 1 review, general, effort 2, turn cap 120. Codex session 01a2d153-c55f-77e2-9a10-27e5960149e6 with read-only source lookup by gpt-6-luna (/root/lookup).
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T12:59:25Z
+
 ## Spec corrections
 
 The description asks for strong tenant isolation of data the new model owns. It does not name Principal, Credential, Role, `principal_roles`, Profile, Feedback, SiteSettings, or the credit ledger as rows that become tenant-owned in this RFC.
@@ -45,6 +48,10 @@ Change: those stay deployment-global. They are not tenant-safe, and this ballot 
 
 Three reviewers balloted the six decisions. Persistence and product accepted defense in depth and the workspace association. The adversarial review showed today's Postgres login owns the tables and that `SET LOCAL` outside a transaction does nothing, so row-level security waits on a separate app role. Product showed the HTML brand URLs do not see `/o/{slug}` with the current base href, and that a membership must not store `RoleIds.AdministratorRoleId` because that role includes `admin.access`. The maintainer resolution is `skills/tw-tenancy/SKILL.md`: filters and a write stamp on every host, path or verified host for the document and an explicit organization id for `/api` and gRPC, membership kind with no `RoleId`, brand composition plus the light-mode text and focus pairs, and a `tenancy` flag that defaults to false. Design notes on `BrandOptions`, `RolesModel`, and `PrincipalRoleAssignmentsModel` point at the skill. `729-001` through `729-005` implement it and each carries `Lands-with: 729`. Principal, Credential, Role, `principal_roles`, Profile, Feedback, SiteSettings, and the credit ledger stay deployment-global. `ganda repo audit --fix` bumped `<Version>` in `source/Directory.Build.props` from `2.0.0-beta.55` to `2.0.0-beta.56`.
 
+### Review disposition
+
+Round 1, general, effort 2. Fix pass requested on this task. Five bugs and two suggestions remain open (M1–M7). The restatement matches the original task. The RFC and child tasks need consistent rules for membership discovery, workspace ownership checks, membership keys, document resolution, and grant authorization. The default brand contrast and availability of the proposed flag also need clarification. The host records the review in `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json`.
+
 ### How to validate
 
 - `./bin/dev build` — PASS, 0 Error(s), 0 Warning(s) (log `/tmp/729-build.log`).
@@ -54,3 +61,7 @@ Three reviewers balloted the six decisions. Persistence and product accepted def
 - The three files ran in one `./bin/dev test --no-build` call: PASS, 3 passed, 0 failed.
 - `./bin/dev lint-skills` — 18 skill specs passed, including `tw-tenancy`.
 - `ganda repo audit --fix` — pass, 49 passed, 0 failed, 5 warnings. The warnings are existing (`written-paths` on old kitchens, `build-settings`, `gitignore-scope`, `workflow-settings`) plus `kanban-landed` info for live walks 728 and 736. `--fix` wrote the version bump above.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
