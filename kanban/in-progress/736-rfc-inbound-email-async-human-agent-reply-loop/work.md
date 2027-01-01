@@ -18,6 +18,8 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 
 ## Session
 
+- Round 2 general reviewer, Codex session `01a2d15f-89f9-71c3-92cb-963657eac27a`, effort 2, budget 120 turns, harness uncapped. Read-only reference check by `lookup` (GPT-6-luna).
+
 - Implementer: Grok session on task 736 (2027-01-01)
 - Reviewer: grok-architecture, session `01a2d120-0731-78d2-93b6-7d1f057291c6` (2027-01-01)
 - Reviewer: grok-security, session `01a2d120-0731-78d2-93b6-7d2c612d87f1` (2027-01-01)
@@ -31,6 +33,16 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 ## Results
 
 Attribution of an inbound message now requires a transport check, aligned DKIM pass, and a DMARC pass, and the verified address must name the same principal as the token. A fourth ballot, Claude Sonnet session `21f95be1-df62-464b-801e-651814904ae6`, is recorded beside the three Grok ballots. `VerifiedPrincipalEmail` is issued only by internal `VerificationBoundary.Issue`, which carries the principal id; `Profile.SetEmail` must not call it, and a separate assembly cannot. `InboundReplyTrust.Reconcile` returns one disposition independent of arrival order, so a tokenless webhook cannot hide a verified mailbox proposal and a mailbox copy cannot hide a webhook named action. The webhook commits a retrieval job before acknowledging, and replay covers a crash after acknowledgment and after consumption. The evidence matrix names `Principal` and the feedback blob store. Children 736-001 through 736-004 follow that resolution. The production verification store stays in 736-003.
+
+### Round 2 review disposition
+
+Changes requested after two general rounds. Six bugs fixed (M1–M3, M5–M7), three open (M4, M8, M9), no exceptions, suggestions or nits. The prior goal misread is recorded in Learnings. Round 2 checked the fix delta and recorded gates without rerunning them.
+
+- M4 remains open. Exercise consumption between arrivals, including a mailbox confirmation before the actionable webhook.
+- M8 requires a consistent assembly for the internal issuer and its production caller after the move in 736-001.
+- M9 requires checking the original recipient address on an ordinary token reply even when the same principal verifies a different address.
+
+Host records are `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
 
 ### How to validate
 
@@ -84,3 +96,4 @@ The first restatement treated "do not trust raw From" as the whole sender rule a
 ## Review
 
 - Round 1: ChangesRequested — M1 through M7. This fix pass addresses them. The host runs review round 2.
+- Round 2: Blocked — open M4, M8, M9
