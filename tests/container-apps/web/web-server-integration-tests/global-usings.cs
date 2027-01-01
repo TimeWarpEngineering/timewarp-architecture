@@ -84,6 +84,7 @@ global using TimeWarp.Architecture.Features.Profiles.Domain;
 global using TimeWarp.Architecture.Features.Settings;
 global using TimeWarp.Architecture.Features.Tip.Application;
 global using TimeWarp.Architecture.Mail;
+global using TimeWarp.Mail;
 global using TimeWarp.Architecture.Payment;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Services;

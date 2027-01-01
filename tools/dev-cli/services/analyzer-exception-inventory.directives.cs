@@ -303,6 +303,7 @@ internal static partial class AnalyzerExceptionInventory
     path.StartsWith("source/foundation/", StringComparison.Ordinal)
     || path.StartsWith("source/analyzers/", StringComparison.Ordinal)
     || path.StartsWith("source/libraries/timewarp-identity/", StringComparison.Ordinal)
+    || path.StartsWith("source/libraries/timewarp-mail/", StringComparison.Ordinal)
     || path.StartsWith("source/libraries/timewarp-402/", StringComparison.Ordinal)
     || path.StartsWith("source/libraries/timewarp-modules/", StringComparison.Ordinal)
     || path.StartsWith("tests/foundation/", StringComparison.Ordinal)
@@ -312,7 +313,7 @@ internal static partial class AnalyzerExceptionInventory
     || path.StartsWith("tests/architecture/", StringComparison.Ordinal)
     || path.StartsWith("tools/agent-identity-cli/", StringComparison.Ordinal)
     || path is "source/foundation" or "source/analyzers" or "source/libraries/timewarp-identity"
-      or "source/libraries/timewarp-402" or "source/libraries/timewarp-modules"
+      or "source/libraries/timewarp-mail" or "source/libraries/timewarp-402" or "source/libraries/timewarp-modules"
       or "tests/foundation" or "tests/libraries" or "tests/analyzers" or "tests/tools"
       or "tests/architecture" or "tools/agent-identity-cli";
 

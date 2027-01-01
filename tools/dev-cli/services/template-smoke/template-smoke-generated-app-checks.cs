@@ -38,6 +38,7 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
     "source/foundation",
     "source/libraries/timewarp-modules",
     "source/libraries/timewarp-identity",
+    "source/libraries/timewarp-mail",
     "source/libraries/timewarp-402",
     "source/analyzers",
     "tests/foundation",

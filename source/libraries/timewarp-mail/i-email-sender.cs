@@ -7,13 +7,12 @@
 // when Mail:PickupDirectory is set, writes a file; otherwise UnconfiguredEmailSender throws.
 // A provider package replaces this registration after MailModule. This assembly does not reference
 // a vendor. A send may throw; callers that have already committed work treat that throw as
-// best-effort. Feedback awaits SendAsync and then returns true, so a refusal that does not throw
-// is reported as sent.
+// best-effort. Only Accepted means the sender accepted the message.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 public interface IEmailSender
 {
-  Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default);
+  Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default);
 }

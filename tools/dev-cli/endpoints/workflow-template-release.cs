@@ -13,7 +13,7 @@
 //                        mix two commits under one version). HEAD must be an ancestor of origin/master
 //                        (fetch-depth: 0). Attestation: the ganda-audit note on HEAD's tree, mode from
 //                        --attestation, then dev.jsonc attestation.mode, else require.
-//   2 check-version      DevCli checks the 12-package set against the configured feeds. Only new
+//   2 check-version      DevCli checks the packable set against the configured feeds. Only new
 //                        and partially published versions proceed. A version behind the latest
 //                        or already published in full fails. Then PlatformPinRules (tasks 619, 621):
 //                        every platform pin in root Directory.Packages.props reads

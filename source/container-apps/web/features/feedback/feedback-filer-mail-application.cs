@@ -81,9 +81,9 @@ internal static class FeedbackFilerMail
         return false;
       }
 
-      await emailSender.SendAsync(new EmailMessage(email, subject, body), CancellationToken.None)
+      EmailSendResult emailSendResult = await emailSender.SendAsync(new EmailMessage(email, subject, body, MailCategory.Transactional), CancellationToken.None)
         .ConfigureAwait(false);
-      return true;
+      return emailSendResult.EmailSendStatus == EmailSendStatus.Accepted;
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {

@@ -30,7 +30,7 @@ namespace DevCli.Services;
 internal static partial class PlatformPinRules
 {
   public const string PackagesPropsFileName = "Directory.Packages.props";
-  public const int PlatformPinCount = 11;
+  public const int PlatformPinCount = 12;
   public const string AppVersionProbe = "9.9.9-app.621";
   public const string PinPropertyReference = "$(TimeWarpPlatformVersion)";
   public const string PinPropertyDefinition = "<TimeWarpPlatformVersion>$(TimeWarpSourceVersion)</TimeWarpPlatformVersion>";
@@ -50,6 +50,7 @@ internal static partial class PlatformPinRules
     "TimeWarp.Foundation.",
     "TimeWarp.Modules",
     "TimeWarp.Identity",
+    "TimeWarp.Mail",
     "TimeWarp.402",
   ];
 

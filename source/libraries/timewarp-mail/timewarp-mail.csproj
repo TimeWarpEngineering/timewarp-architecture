@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>TimeWarp.Mail</PackageId>
+    <Description>Outbound mail contracts, in-memory preferences and development pickup for TimeWarp applications.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-modules/timewarp-modules.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" />
+  </ItemGroup>
+</Project>

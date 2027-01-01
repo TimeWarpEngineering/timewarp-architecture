@@ -25,7 +25,7 @@
 // would need a unit-of-work port spanning both stores; compensation keeps the store ports
 // independent. A 400 lists the unavailable ids (pre-check and lost race) so the client can
 // drop them from its draft. EmailCopySent is true only
-// when the profile already has an email, the filer opted in, and the send completed. No profile
+// when the profile already has an email, the filer opted in, and the sender accepted the message. No profile
 // row is created. Task 521: AppVersion comes from IAppVersionAccessor (the web-server
 // assembly's informational version), never from the client; PagePath passes through from the
 // validated command, empty meaning absent. A version longer than the column is cut, not refused. The permalink in the response is the relative path; the message body uses an
@@ -241,10 +241,10 @@ public sealed class SubmitFeedback
           return false;
         }
 
-        await EmailSender.SendAsync(
-          new EmailMessage(email, $"Feedback {feedbackItem.Id.Value:D}", BuildBody(feedbackItem, feedbackKind, permalink)),
+        EmailSendResult emailSendResult = await EmailSender.SendAsync(
+          new EmailMessage(email, $"Feedback {feedbackItem.Id.Value:D}", BuildBody(feedbackItem, feedbackKind, permalink), MailCategory.Transactional),
           CancellationToken.None).ConfigureAwait(false);
-        return true;
+        return emailSendResult.EmailSendStatus == EmailSendStatus.Accepted;
       }
       catch (Exception exception) when (exception is not OperationCanceledException)
       {

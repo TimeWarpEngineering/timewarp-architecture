@@ -1,5 +1,5 @@
 #region Purpose
-// Registers the configured mail sender and the public base-URL accessor.
+// Registers the configured mail sender and in-memory stores.
 #endregion
 
 #region Design
@@ -11,15 +11,17 @@
 // themselves and do not boot this module.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
-internal sealed class MailModule : IModule
+public sealed class MailModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
+    ArgumentNullException.ThrowIfNull(configuration);
     IConfigurationSection configurationSection = configuration.GetSection(MailOptions.SectionName);
     serviceCollection.Configure<MailOptions>(configurationSection);
-    serviceCollection.AddHttpContextAccessor();
+    serviceCollection.AddSingleton<IEmailSuppressionStore, InMemoryEmailSuppressionStore>();
+    serviceCollection.AddSingleton<IEmailOptOutStore, InMemoryEmailOptOutStore>();
     if (string.Equals(configurationSection[nameof(MailOptions.Sender)], MailOptions.DevelopmentSender, StringComparison.Ordinal))
     {
       serviceCollection.AddSingleton<IEmailSender, DevelopmentEmailSender>();
@@ -28,7 +30,5 @@ internal sealed class MailModule : IModule
     {
       serviceCollection.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
     }
-
-    serviceCollection.AddSingleton<IAppBaseUrlAccessor, HttpAppBaseUrlAccessor>();
   }
 }

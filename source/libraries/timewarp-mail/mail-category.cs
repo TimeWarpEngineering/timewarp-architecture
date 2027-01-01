@@ -8,7 +8,7 @@
 // The upgraded message uses this enum. A second category type would let a send skip the guard.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 public enum MailCategory
 {

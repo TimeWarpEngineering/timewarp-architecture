@@ -41,7 +41,7 @@
 // msbuild/timewarp-source-version.props (task 621: the template package version), the package rule files
 // (PackageRuleDevCliPaths: ReleasePackages, ArchitecturePackableProjectService,
 // WorkflowTemplatePackages), and the CI roots. ChecksPackageSet over a pull request's diff (an
-// unknown diff counts) makes ci (publish) pack and verify the 12 packages without uploading, and
+// unknown diff counts) makes ci (publish) pack and verify the packable set without uploading, and
 // ClassifyCiLegs keeps the publish leg on for those paths, so a split version or a missing package
 // fails the pull request, not the master push after it.
 // A push event carries before/after SHAs; an all-zero before (a new branch) has no base, and the

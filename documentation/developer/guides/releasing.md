@@ -10,10 +10,10 @@ and artifact retention.
 
 `<Version>` in `source/Directory.Build.props`. It is the only version line, and
 nothing else is bumped by hand: the `ganda repo audit` released-version fix or a
-hand edit of that one line moves all 12 packages.
+hand edit of that one line moves all packages.
 `msbuild/timewarp-source-version.props` reads its value (task 618, shared in
 task 621). `timewarp-templates/Directory.Build.props` takes the template package
-version from it, and the 11 platform `PackageVersion` pins in root
+version from it, and the platform `PackageVersion` pins in root
 `Directory.Packages.props` read it as `$(TimeWarpPlatformVersion)` (task 621).
 
 A generated app gets literal pins. Its own `source/Directory.Build.props` is
@@ -62,10 +62,10 @@ Only `Factory import smoke passed` marks success.
 
 ## Packable set
 
-Twelve packages, one version. `dev check-version`, `dev release`, the master
+All packages share one version. `dev check-version`, `dev release`, the master
 pack, and the release job's verify and push all read the same set from
 `ArchitecturePackableProjectService` (`tools/dev-cli/services/`): MSBuild
-`IsPackable` and `PackageId` of every project under `source/` (11 packages)
+`IsPackable` and `PackageId` of every project under `source/`
 plus `timewarp-templates/source/timewarp-architecture-template` (the
 `TimeWarp.Architecture` template). No file lists the projects by hand. A new
 packable project under `source/` joins the set by itself.
@@ -77,7 +77,7 @@ promotes those bytes; it never rebuilds.
 
 1. Merge the version-bump PR. The master `push` runs
    `.github/workflows/workflow.yml`. The run ends with a
-   `Packages-${{ github.run_number }}` artifact holding the 12 `.nupkg` files
+   `Packages-${{ github.run_number }}` artifact holding the `.nupkg` files
    (and their `.snupkg` symbols):
    - When `ci-group` runs, `ci (publish)` packs and verifies the set after
      `publish all` (`dev workflow --phase publish --pack`).
@@ -95,7 +95,7 @@ promotes those bytes; it never rebuilds.
    A pull request never uploads `Packages-*`. A pull request that changes the
    package set (a version file, a `source/` project file, `timewarp-templates/`,
    `.template.config/`, the package rules, or CI) still packs and verifies the
-   12 packages in `ci (publish)`, so a split or missing package fails before
+   packable set in `ci (publish)`, so a split or missing package fails before
    merge (task 618).
 2. From a **clean, synced master** worktree: `dev release --dry-run`, then
    `dev release`. It walks back past kanban-only commits to the newest commit

@@ -30,6 +30,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\libraries\timewarp-mail\timewarp-mail.csproj" Condition="'$(UseMailPackages)' != 'true'" />
+    <PackageReference Include="TimeWarp.Mail" Condition="'$(UseMailPackages)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
     <CompilerVisibleProperty Include="EnableApiEndpointGeneration" />
     <CompilerVisibleProperty Include="ApiEndpointContractAssemblies" />
   </ItemGroup>

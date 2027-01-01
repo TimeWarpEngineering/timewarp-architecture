@@ -5,7 +5,7 @@
        fix read and edit that line. This file reads its value into TimeWarpSourceVersion for the two
        readers that cannot import source/Directory.Build.props (it imports the root props, analyzers,
        and assets): timewarp-templates/Directory.Build.props (the template package version) and root
-       Directory.Packages.props (TimeWarpPlatformVersion, the 11 platform pins).
+       Directory.Packages.props (TimeWarpPlatformVersion, the 12 platform pins).
        Template repository only: the template pack does not ship this file, and the generated app's
        Directory.Packages.props has literal pins instead (timewarp-architecture-template.csproj,
        TimeWarpStampPlatformPins), because an app's source/Directory.Build.props is the app's own

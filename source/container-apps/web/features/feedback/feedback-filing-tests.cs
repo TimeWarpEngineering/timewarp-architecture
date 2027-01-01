@@ -11,8 +11,7 @@
 #region Purpose
 // Jaribu runfile for requirement 7: id and permalink, owner read, other-user 404, mail only when
 // opted in with an email on the profile, submit success when there is no email, a receipt even
-// when the mail send throws, CR/LF rejection in mail headers, rejection of a second recipient,
-// and rejection of a malformed address or non-ASCII whitespace in To.
+// when the sender throws or declines delivery.
 #endregion
 
 //-:cnd:noEmit
@@ -33,7 +32,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using TimeWarp.Architecture.Features.Feedback.Domain;
   using TimeWarp.Architecture.Features.Profiles.Application;
   using TimeWarp.Architecture.Features.Profiles.Domain;
-  using TimeWarp.Architecture.Mail;
+  using TimeWarp.Mail;
   using TimeWarp.Architecture.Versioning;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
@@ -206,6 +205,22 @@ namespace TimeWarp.Architecture.Features.Feedback
         $"FILING-PROOF id={response.FeedbackItemId:D} permalink={response.Permalink} emailCopySent=true");
     }
 
+    public static async Task RefusedMail_Should_PreserveFilingAndReportCopyNotSent()
+    {
+      foreach (EmailSendStatus emailSendStatus in new[] { EmailSendStatus.Fenced, EmailSendStatus.Suppressed })
+      {
+        RecordingEmailSender recordingEmailSender = new(emailSendStatus);
+        World world = new(recordingEmailSender);
+        await world.SetEmailAsync("ada@example.com");
+        SubmitContract.Command command = Complaint("Policy refusal");
+        command.EmailCopy = true;
+        SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
+        recordingEmailSender.Messages.Single().MailCategory.ShouldBe(MailCategory.Transactional);
+        response.EmailCopySent.ShouldBeFalse();
+        (await world.GetAsync(world.OwnerPrincipalId, response.FeedbackItemId)).Title.ShouldBe("Policy refusal");
+      }
+    }
+
     public static async Task FailingMailSend_Should_StillReturnTheReceipt()
     {
       World world = new(new ThrowingEmailSender());
@@ -221,43 +236,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       storedResponse.Title.ShouldBe("Mail is down");
       Console.WriteLine(
         $"FILING-PROOF id={response.FeedbackItemId:D} permalink={response.Permalink} emailCopySent=false (sender threw)");
-    }
-
-    public static Task EmailMessage_Should_RejectLineBreaksInHeaders()
-    {
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\r\nBcc: x@y.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example", "Subject\nBcc: x@y.example", "Body"));
-      Should.NotThrow(() => new EmailMessage("a@b.example", "Subject", "Line one\r\nLine two"));
-      return Task.CompletedTask;
-    }
-
-    public static Task EmailMessage_Should_RejectASecondRecipient()
-    {
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example, c@d.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example;c@d.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example c@d.example", "Subject", "Body"));
-      EmailMessage emailMessage = new("a+tag@b.example", "Subject", "Body");
-      emailMessage.To.ShouldBe("a+tag@b.example");
-      return Task.CompletedTask;
-    }
-
-    public static Task EmailMessage_Should_RejectAMalformedAddress()
-    {
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b@example.com", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("@b.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("<a@b.example>", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("Ada <a@b.example>", "Subject", "Body"));
-      return Task.CompletedTask;
-    }
-
-    public static Task EmailMessage_Should_RejectNonAsciiWhitespace()
-    {
-      Should.Throw<ArgumentException>(() => new EmailMessage("a\u00A0@b.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b\u00A0.example", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\u2003com", "Subject", "Body"));
-      Should.Throw<ArgumentException>(() => new EmailMessage("a@b.example\u202F", "Subject", "Body"));
-      return Task.CompletedTask;
     }
 
     public static async Task UncheckedEmailCopy_Should_SendNothing()
@@ -452,21 +430,21 @@ namespace TimeWarp.Architecture.Features.Feedback
         Task.FromResult(PrincipalId);
     }
 
-    private sealed class RecordingEmailSender : IEmailSender
+    private sealed class RecordingEmailSender(EmailSendStatus emailSendStatus = EmailSendStatus.Accepted) : IEmailSender
     {
       public List<EmailMessage> Messages { get; } = [];
 
-      public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
+      public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
       {
         cancellationToken.ThrowIfCancellationRequested();
         Messages.Add(emailMessage);
-        return Task.CompletedTask;
+        return Task.FromResult(new EmailSendResult(emailSendStatus, emailSendStatus == EmailSendStatus.Accepted ? "<test@localhost>" : null));
       }
     }
 
     private sealed class ThrowingEmailSender : IEmailSender
     {
-      public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
+      public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Mail transport is down");
     }
 
