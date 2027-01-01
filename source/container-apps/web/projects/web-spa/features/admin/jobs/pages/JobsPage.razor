@@ -1,0 +1,111 @@
+@namespace TimeWarp.Architecture.Features.Admin.Jobs
+@inherits BaseComponent
+@using static TimeWarp.Architecture.Features.Admin.Jobs.ManageJob
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.Clock();
+  public static string Title => "Jobs";
+  private string Status = "pending";
+  private int Offset;
+  private bool Busy => IsAnyActive(typeof(JobsState.ListJobsActionSet.Action), typeof(JobsState.ManageJobActionSet.Action));
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    if (RendererInfo.IsInteractive) await LoadAsync(Status, 0);
+  }
+
+  private async Task LoadAsync(string status, int offset)
+  {
+    Status = status;
+    Offset = offset;
+    await JobsState.ListJobs(status, offset);
+  }
+
+  private async Task ApplyAsync(Guid key, JobOperation jobOperation)
+  {
+    await JobsState.ManageJob(key, jobOperation);
+    await LoadAsync(Status, Offset);
+  }
+
+  private static string Utc(DateTimeOffset instant) =>
+    instant.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<TimeWarpPage Title="Jobs">
+  <Description>Inspect the queue and recurring schedules. All times are UTC.</Description>
+  <ChildContent>
+    <div class="twe-stack">
+      <Section Title="Queue">
+        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" VerticalAlignment="VerticalAlignment.Center">
+          <FilterSelect Label="Status" Items="@ListJobs.Statuses" OptionText="@(static value => value)"
+                        Value="@Status" ValueChanged="@(value => LoadAsync(value, 0))" Disabled="@Busy" />
+          <FluentButton Disabled="@Busy" OnClick="@(() => LoadAsync(Status, Offset))">Refresh</FluentButton>
+        </FluentStack>
+        @if (JobsState.Error is not null)
+        {
+          <p role="alert">@JobsState.Error</p>
+        }
+        else if (JobsState.SnapshotResponse is { } snapshot)
+        {
+          @foreach (ListJobs.JobRow row in snapshot.Jobs)
+          {
+            <div class="job-row" @key="row.Key">
+              <div><strong>@row.TypeName</strong><br /><small>@row.Key</small></div>
+              <span>@row.Status · Attempt @row.Attempt</span>
+              @if (row.Status == "pending")
+              {
+                <span>Next run @Utc(row.NextRunAt)</span>
+              }
+              else if (row.CancelRequested)
+              {
+                <span>Cancellation requested</span>
+              }
+              <AuthorizeView Policy="@PermissionIds.AdminJobsManage">
+                @if (row.Status == "dead")
+                {
+                  <FluentButton Disabled="@Busy" OnClick="@(() => ApplyAsync(row.Key, JobOperation.Retry))">Retry</FluentButton>
+                }
+                else if (row.Status is "pending" or "leased" && !row.CancelRequested)
+                {
+                  <FluentButton Disabled="@Busy" OnClick="@(() => ApplyAsync(row.Key, row.Status == "pending" ? JobOperation.CancelPending : JobOperation.CancelLeased))">Cancel</FluentButton>
+                }
+              </AuthorizeView>
+            </div>
+          }
+          @if (snapshot.Jobs.Length == 0)
+          {
+            <p>No @Status jobs on this page.</p>
+          }
+          @if (Offset > 0 || snapshot.HasMore)
+          {
+            <FluentStack Orientation="Orientation.Horizontal">
+              <FluentButton Disabled="@(Busy || Offset == 0)" OnClick="@(() => LoadAsync(Status, Offset - ListJobs.PageSize))">Previous</FluentButton>
+              <FluentButton Disabled="@(Busy || !snapshot.HasMore)" OnClick="@(() => LoadAsync(Status, Offset + ListJobs.PageSize))">Next</FluentButton>
+            </FluentStack>
+          }
+        }
+      </Section>
+      <Section Title="Recurring schedules">
+        @if (JobsState.SnapshotResponse is { } result)
+        {
+          @foreach (ListJobs.ScheduleRow schedule in result.Schedules)
+          {
+            <div class="job-row" @key="schedule.Key">
+              <div><strong>@schedule.TypeName</strong><br /><small>@schedule.Key</small></div>
+              <span>@schedule.Cron · @schedule.TimeZone</span>
+              <span>Next run @Utc(schedule.NextRunAt) @(schedule.Paused ? "(paused)" : "")</span>
+              <AuthorizeView Policy="@PermissionIds.AdminJobsManage">
+                <FluentButton Disabled="@Busy" OnClick="@(() => ApplyAsync(schedule.Key, schedule.Paused ? JobOperation.Resume : JobOperation.Pause))">@(schedule.Paused ? "Resume" : "Pause")</FluentButton>
+              </AuthorizeView>
+            </div>
+          }
+          @if (result.Schedules.Length == 0)
+          {
+            <p>No recurring schedules.</p>
+          }
+        }
+      </Section>
+    </div>
+  </ChildContent>
+</TimeWarpPage>

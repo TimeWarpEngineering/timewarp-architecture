@@ -57,6 +57,8 @@ public static class PermissionIds
   public const string AdminProfilesRead = "admin.profiles.read";
   public const string AdminFeedbackRead = "admin.feedback.read";
   public const string AdminFeedbackManage = "admin.feedback.manage";
+  public const string AdminJobsRead = "admin.jobs.read";
+  public const string AdminJobsManage = "admin.jobs.manage";
   public const string DeveloperAccess = "developer.access";
   public const string DeveloperClaimsRead = "developer.claims.read";
   public const string ProfileRead = "profile.read";
@@ -84,6 +86,8 @@ public static class PermissionIds
     AdminProfilesRead,
     AdminFeedbackRead,
     AdminFeedbackManage,
+    AdminJobsRead,
+    AdminJobsManage,
     DeveloperAccess,
     DeveloperClaimsRead,
     ProfileRead,

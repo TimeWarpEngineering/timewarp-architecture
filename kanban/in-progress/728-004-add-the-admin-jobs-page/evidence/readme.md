@@ -1,0 +1,1 @@
+- evidence/admin-jobs.png route /admin/jobs principal Administrator (first passkey account) look at the pending queue, Cancel controls, and the recurring schedule with its UTC next run and Pause control. covers JobsPage

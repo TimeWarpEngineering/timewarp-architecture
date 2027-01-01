@@ -62,6 +62,8 @@ namespace TimeWarp.Architecture.Features
         PermissionIds.AdminProfilesRead,
         PermissionIds.AdminFeedbackRead,
         PermissionIds.AdminFeedbackManage,
+        PermissionIds.AdminJobsRead,
+        PermissionIds.AdminJobsManage,
       ]);
       return Task.CompletedTask;
     }

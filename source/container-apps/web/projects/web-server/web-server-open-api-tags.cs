@@ -32,6 +32,7 @@ internal static class WebServerOpenApiTags
     ["Analytics"] = "Client analytics events the SPA posts. Anonymous.",
     ["BrowserLogs"] = "Browser log records the SPA forwards to the server. Anonymous.",
 #if postgres
+    ["Jobs"] = "Administrators with admin.jobs.read can inspect jobs and schedules. Retry, cancel, pause and resume require admin.jobs.manage.",
     ["Feedback"] =
       "Feedback with attachments. A signed-in user submits, lists, and replies to their own items under "
       + "/api/feedback; /api/admin/feedback is the admin triage surface (status, severity, notes, replies).",

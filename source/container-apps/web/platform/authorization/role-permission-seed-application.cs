@@ -47,6 +47,8 @@ public static class RolePermissionSeed
     PermissionIds.AdminProfilesRead,
     PermissionIds.AdminFeedbackRead,
     PermissionIds.AdminFeedbackManage,
+    PermissionIds.AdminJobsRead,
+    PermissionIds.AdminJobsManage,
   ];
 
   public static IReadOnlyList<string> DeveloperPermissions { get; } =
