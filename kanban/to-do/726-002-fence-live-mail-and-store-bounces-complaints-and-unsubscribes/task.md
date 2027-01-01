@@ -28,4 +28,4 @@ When a provider manages `List-Unsubscribe` itself, our store learns from that pr
 
 ## Depends on
 
-726-001. The stores, `EmailSendResult`, and the category live on `TimeWarp.Mail`.
+- 726-001
