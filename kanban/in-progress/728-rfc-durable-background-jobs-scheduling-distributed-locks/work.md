@@ -20,8 +20,13 @@
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T12:27:38Z
 - Fix pass implement-fix-2: Grok 4.7 (2027-01-01). Addresses review round 1 M1–M6.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d138-5bb3-7140-b201-e448aff1f56f, max-turns 500, Done — 2027-01-01T13:25:54Z
+- Round 2 general review, effort 2, Codex session 01a2d16e-d7e8-71e2-b146-44edb82a9bba, bound 120 (harness uncapped). Read-only cross-check by gpt-6-luna.
 
 ## Results
+
+### Review round 2
+
+General review at effort 2 requested another fix pass. Of eight bugs, five are fixed (M2–M6), three are open (M1, M7, M8), and none were waived. No suggestions or nits. A surviving replica still needs a way to discover work after rollout, the delay calculation needs to handle unsupported or stale deadlines, and 728-001 must run before the schedule migration in 728-002. Both generated skill copies match the source. Reviewed the recorded gates without rerunning them. See `review/review-framework.md`, `review/round-2/merged.md`, and `review/round-2/verdict.json`.
 
 ### Review round 1
 
@@ -55,4 +60,5 @@ None. The six findings stay inside Decisions 3, 4, and 5. They do not change wha
 
 ## Review
 
-- Round 1: Changes requested — M1, M2, M3, M4, M5, M6. This fix pass addresses them. Round 2 has not run.
+- Round 1: Changes requested — M1, M2, M3, M4, M5, M6. This fix pass addresses them. Round 2 requested fixes for M1, M7, and M8.
+- Round 2: Blocked — open M1, M7, M8
