@@ -1,8 +1,11 @@
 #region Purpose
-// Configuration for mail: which sender to use, the development pickup directory, and the public origin.
+// Configures the sender, From address and display name, development pickup directory and public origin.
 #endregion
 
 #region Design
+// FromAddress and FromDisplayName belong to the configured sender so individual messages cannot
+// override the sender identity. Both setters reject CR and LF. Development pickup ignores these
+// settings and always writes From: no-reply@localhost.
 // Section "Mail". Sender "Development" opts into the development sender; anything else means no
 // provider is configured. PickupDirectory empty or absent means log only. PublicBaseUrl, when set,
 // is the absolute origin used for emailed permalinks (see HttpAppBaseUrlAccessor); it is a Uri

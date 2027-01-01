@@ -65,3 +65,17 @@ Smoke with the commands below. Expect a clean build, saved feedback with false d
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - No test files changed, were named in the finding, or cover this kanban checklist. Smoke with `git diff --exit-code cc9301d99 -- kanban/in-progress/736-*/task.md` and expect no differences.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings.
+
+#### Round 1 review fixes
+
+Added Mail and its three dependency edges to the architecture model (M1). Excluded the mail library from the shipped analyzer inventory and checked library exclusions against template.json (M2). Removed stale release and pin counts (M3), documented the From options and fixed development identity (M4), and registered separate message, memory store and guard test classes (M5). M6 remains marked wontfix for this round.
+
+Smoke with the following commands. Expect no refused project edges, no excluded library in the shipped inventory, and passing message, store and unsubscribe tests.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` installed the changed CLI.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed both selections.
+- `source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs` passed as a standalone runfile.
+- `tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed through project class selection. It has no standalone JARIBU_MULTI guard.
+- `./bin/dev test --project architecture-conformance-tests` passed. The project exercises `architecture-package-model.cs`, which has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings, including the unpublished TimeWarp.Mail pin.

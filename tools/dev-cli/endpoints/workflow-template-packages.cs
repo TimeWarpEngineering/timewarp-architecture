@@ -8,7 +8,7 @@
 // git, dotnet, and gh around them.
 //
 // Pack: artifacts/packages is emptied, then each project of IPackableProjectService
-// (ArchitecturePackableProjectService, 12 packages) is packed in Release into it, and
+// (ArchitecturePackableProjectService) is packed in Release into it, and
 // CiRunPromotion.VerifyPackageSet must find exactly {PackageId}.{Version}.nupkg for each (Version from
 // source/Directory.Build.props, which the template tree also reads: task 618). On a master run
 // workflow.yml then uploads artifacts/packages as staged-packages, and the ci job republishes it as

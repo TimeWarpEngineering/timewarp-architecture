@@ -55,7 +55,7 @@
 //     (PlatformPinRules.ReportRepository, tasks 619 and 621), before clean, so a hand-written literal
 //     pin fails the pull request in seconds and names each pin.
 //   - Master packages (WorkflowTemplatePackages, task 533): --pack on the publish phase packs and
-//     verifies the 12-package set after publish all (a master run, or a pull request that changed a
+//     verifies the packable set after publish all (a master run, or a pull request that changed a
 //     package-set path: classify's pack_check, task 618); --phase pack is workflow.yml's pack-only job
 //     (--carry-run <id> republishes that run's Packages-*, else clean -> build -> pack).
 // --api-key, --attestation, --pack, and --carry-run are templateRepository regions too.

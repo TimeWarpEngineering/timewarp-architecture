@@ -9,9 +9,12 @@
 #endregion
 
 #region Design
+// Register separate classes for message validation, memory stores and the unsubscribe guard.
+// Message tests exercise recipient and header validation. Store tests check independent opt-out
+// and suppression state and the lack of durability.
 // The two missing prerequisites are the durable data-protection ring and an HTTPS public origin.
-// Each test leaves provider-managed unsubscribe unverified, which is the state the refusal covers.
-// Transactional mail and a verified provider path stay allowed. The class is internal so the
+// The refusal cases leave provider-managed unsubscribe unverified.
+// Transactional mail and a verified provider path stay allowed. The classes are internal so the
 // Jaribu underscores are not public identifiers.
 #endregion
 
@@ -28,10 +31,10 @@ namespace TimeWarp.Architecture.Mail
   using TimeWarp.Mail;
   using static TimeWarp.Jaribu.TestRunner;
 
-  internal class NonTransactionalSendGuard_Given_
+  internal class EmailMessage_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<NonTransactionalSendGuard_Given_>();
+    internal static void Register() => RegisterTests<EmailMessage_Given_>();
 
     public static Task EmailMessage_Should_RejectLineBreaksInHeaders()
     {
@@ -99,6 +102,12 @@ namespace TimeWarp.Architecture.Mail
 
       return Task.CompletedTask;
     }
+  }
+
+  internal class EmailMemoryStores_Given_
+  {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => RegisterTests<EmailMemoryStores_Given_>();
 
     public static async Task MemoryStores_Should_BeIndependentAndNonDurable()
     {
@@ -112,6 +121,12 @@ namespace TimeWarp.Architecture.Mail
       await inMemoryEmailSuppressionStore.SuppressAsync("A@example.com");
       (await inMemoryEmailSuppressionStore.IsSuppressedAsync("a@example.com")).ShouldBeTrue();
     }
+  }
+
+  internal class NonTransactionalSendGuard_Given_
+  {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => RegisterTests<NonTransactionalSendGuard_Given_>();
 
     public static Task MissingDurableKeyRing_Should_RefuseAnnouncementAndLifecycle()
     {

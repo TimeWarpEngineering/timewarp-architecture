@@ -77,6 +77,7 @@ internal static class ArchitecturePackageModel
     new("Libraries", null, null),
     new("Modules", "Libraries", "timewarp-modules"),
     new("Identity", "Libraries", "timewarp-identity"),
+    new("Mail", "Libraries", "timewarp-mail"),
     new("X402", "Libraries", "timewarp-402"),
 
     new("Analyzers", null, null),
@@ -151,6 +152,7 @@ internal static class ArchitecturePackageModel
     new("Identity", "FoundationDomain", LayerQuestion),
     new("Identity", "Generators", LayerQuestion),
     new("Identity", "Attributes", LayerQuestion),
+    new("Mail", "Modules", LayerQuestion),
     new("X402", "Identity", LayerQuestion),
     new("Generators", "Attributes", LayerQuestion),
 
@@ -197,6 +199,7 @@ internal static class ArchitecturePackageModel
     new("WebContracts", "WebIds", IdsBasis),
     new("WebApplication", "FoundationApplication", PlatformBasis),
     new("WebApplication", "Identity", PlatformBasis),
+    new("WebApplication", "Mail", PlatformBasis),
     new("WebApplication", "X402", PlatformBasis),
     new("WebApplication", "WebContracts", LayerQuestion),
     new("WebApplication", "WebDomain", LayerQuestion),
@@ -205,6 +208,7 @@ internal static class ArchitecturePackageModel
     new("WebInfrastructure", "Generators", PlatformBasis),
     new("WebInfrastructure", "WebApplication", LayerQuestion),
     new("WebServer", "FoundationServer", PlatformBasis),
+    new("WebServer", "Mail", PlatformBasis),
     new("WebServer", "Generators", PlatformBasis),
     new("WebServer", "Attributes", PlatformBasis),
     new("WebServer", "AspireServiceDefaults", HostQuestion),
