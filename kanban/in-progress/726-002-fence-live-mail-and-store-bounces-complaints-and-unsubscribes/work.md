@@ -2,6 +2,7 @@
 
 Implement oracle for 726-002 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T13:50:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 04ef85f6-3516-4fa6-b8f8-06e9e45e01a9, max-turns 200, artifacts verdict.json — 2027-01-01T13:57:25Z
 
 ## Goal (implementer restatement)
 
@@ -43,3 +44,7 @@ Live mail now checks the recipient allowlist and local suppression records befor
 - `./bin/dev check-version` passed for 2.0.0-beta.56.
 - `./bin/dev template-smoke` passed SmokeDefault and exposed a PostgreSQL-only data protection import in SmokeNoPostgres. Moved the import outside the conditional. `./bin/dev template-smoke --variant SmokeNoPostgres` then passed the generated build and standalone tests.
 - `ganda repo audit --fix` exited 0 with 48 passed, 0 failed and 6 warnings. The package currency check could not resolve the latest TimeWarp.Mail release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
