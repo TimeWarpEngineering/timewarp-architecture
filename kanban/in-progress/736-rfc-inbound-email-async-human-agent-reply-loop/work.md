@@ -22,38 +22,65 @@ Design a provider-agnostic inbound email ingestion and asynchronous human-agent 
 - Reviewer: grok-architecture, session `01a2d120-0731-78d2-93b6-7d1f057291c6` (2027-01-01)
 - Reviewer: grok-security, session `01a2d120-0731-78d2-93b6-7d2c612d87f1` (2027-01-01)
 - Reviewer: grok-adversarial, session `01a2d120-0738-7ec3-a30f-a4a7f4e78db2` (2027-01-01)
+- Reviewer: claude-sonnet-5-6 (Anthropic first-party). Session `21f95be1-df62-464b-801e-651814904ae6`. Invoked `claude -p --model sonnet --output-format json` on 2027-01-01. The JSON `modelUsage` key is `claude-sonnet-5-6`. Ballot: `rfc/claude-ballot.md`. This session is not one of the three Grok sessions.
+- Round 1 general reviewer, Codex session `01a2d135-b8c6-7970-889b-d195799b3a93`, effort 3, turn cap 200. Read-only lifecycle check by `check` (GPT-6.2-sol).
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2027-01-01T12:26:11Z
+- Fix pass implement-fix-2 (2027-01-01): folded the Claude ballot, required both verdicts and a principal-bound credential, and split delivery evidence from the effect.
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d137-35ca-7c30-ad86-6695f286155c, max-turns 500, Done — 2027-01-01T13:09:08Z
 
 ## Results
 
-Inbound mail is a separate trust decision from outbound send. Three Grok reviewers balloted `rfc/rfc.md`. The resolution is folded into `InboundReplyTrust` and `VerifiedPrincipalEmail`, short Design notes on the outbound mail types and on `Profile.SetEmail`, and four child kitchens that land with this branch.
-
-The reply token cannot be an HMAC payload. RFC 5321 limits the local-part to 64 octets, and the payload the first draft put there does not fit. The address will carry `reply+` plus a 128-bit id. The row holds purpose, recipient binding, and expiry. Aligned DKIM is required before any text or named action. A subject tag never writes a stage, including after the sender is verified. `Profile.Email` is not a verified address. `VerifiedPrincipalEmail.Issue` requires a ceremony, and production has no caller until child 736-003.
-
-Children, all `Lands-with: 736`: `736-001` inbox, cursor, and development `.eml` intake; `736-002` the opaque reply id; `736-003` the verification store; `736-004` the Resend inbound adapter. CrunchIt keeps tag parsing and does not gain an unattended stage write. Postmark, SES, Mailgun, Cloudflare, and Azure Communication Services stay unbuilt. Tasks 728 and 731 still own the job runner and the shared blob port.
-
-`ganda repo audit --fix` bumped `<Version>` in `source/Directory.Build.props` from `2.0.0-beta.55` to `2.0.0-beta.56`.
+Attribution of an inbound message now requires a transport check, aligned DKIM pass, and a DMARC pass, and the verified address must name the same principal as the token. A fourth ballot, Claude Sonnet session `21f95be1-df62-464b-801e-651814904ae6`, is recorded beside the three Grok ballots. `VerifiedPrincipalEmail` is issued only by internal `VerificationBoundary.Issue`, which carries the principal id; `Profile.SetEmail` must not call it, and a separate assembly cannot. `InboundReplyTrust.Reconcile` returns one disposition independent of arrival order, so a tokenless webhook cannot hide a verified mailbox proposal and a mailbox copy cannot hide a webhook named action. The webhook commits a retrieval job before acknowledging, and replay covers a crash after acknowledgment and after consumption. The evidence matrix names `Principal` and the feedback blob store. Children 736-001 through 736-004 follow that resolution. The production verification store stays in 736-003.
 
 ### How to validate
 
-**Automated**
+**Smoke**
 
 ```bash
 ./bin/dev build
-./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs --no-build
+./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs
+./bin/dev template-smoke
 ganda repo audit --fix
 ```
 
 **Expect**
 
-- `dev build`: 0 errors, 0 warnings.
-- The trust runfile passes. Unauthenticated transport, a missing DKIM verdict, a webhook with no token, a mailbox DKIM failure, and an invalid token do not return `NamedAction`. A verified mailbox scan with no token returns `UntrustedText`. A named action runs only for a webhook with an authentic, bound, verified token. The same facts on a mailbox scan return `BrowserConfirmation`. Rights and agent-link purposes never return `NamedAction`.
-- `ganda repo audit --fix`: 0 failed. This run reported 50 passed, 0 failed, and 4 existing warnings (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings, 72.5s. Full log `artifacts/dev-logs/build.log`.
+- `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs`: passed in 24.8s. The file is a standalone runfile (`#if !JARIBU_MULTI`). It is also compiled into `web-jaribu-tests`; CI runs that aggregator. The runfile covers missing, unavailable, gray, and failed DMARC apart from DKIM, a mismatched principal with the same address, both arrival orders with and without a token, and issuance only through `VerificationBoundary.Issue`.
+- `./bin/dev template-smoke`: SUCCEEDED. Variants were SmokeDefault and SmokeNoPostgres (no `--matrix`). SmokeDefault OK: build 0 warnings, 0 errors; generated `dev build` passed; standalone runfiles create-role 6/6, weather forecasts 5/5, hello 4/4. SmokeNoPostgres OK: build 0 warnings, 0 errors.
+- `ganda repo audit --fix`: exit 0. 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `task-live-dead-end`, `workflow-settings`, `written-paths`). `kanban-landed` was Info. `--fix` changed no file on this pass.
 
-**Not in scope:** a live Resend or SES webhook, a CrunchIt stage write, and a production verification ceremony. Those are the child kitchens and the CrunchIt deferral.
+No page, `.razor`, `.css`, or script changed, so there is no screenshot.
 
 ### Evidence boundaries
 
-- **Proved:** none.
-- **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md` for Svix, Resend `authentication`, SES verdicts, Mailgun's HMAC coverage, Postmark's lack of HMAC, and Cloudflare's `Authentication-Results` rule.
-- **Empirical checks:** `./bin/dev build` passed (0 errors, 0 warnings). `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs --no-build` passed in 11.7s. `ganda repo audit --fix` exited 0 (50 passed, 0 failed, 4 warnings). The post-commit attest then failed `runfile-executable` because the new runfile was not executable. It now matches the other mail runfiles.
-- **Out of scope:** live provider delivery, CrunchIt stage changes, and the verification store.
+- **Proved:** the trust runfile and the generated-app smoke above.
+- **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md`.
+- **Out of scope:** a live Resend or SES webhook, a CrunchIt stage write, and the production verification store.
+
+## Checklist additions
+
+- `736-001`: an unauthenticated delivery is not evidence and cannot claim the effect key; differing bodies under one `Message-Id` do not create a second effect; the development intake does not parse `Authentication-Results` or invent a `Pass`.
+- `736-002`: the purpose field is the action binding. Arguments are not stored on the row.
+- `736-003`: the only production caller is internal `VerificationBoundary.Issue`. Do not make `Issue` public.
+- `736-004`: commit a `RetrievePending` job before `200`, and attribute only when both aligned DKIM and DMARC are `pass`.
+
+## Refactor proposal
+
+None. Same-assembly feature code can still call internal `Issue`. `Profile.SetEmail` is forbidden from doing that by its Design region and by child 736-003. This task does not add an analyzer.
+
+## Spec corrections
+
+The goal is unchanged. The resolution text that contradicted invariant 1 is corrected.
+
+- Original Decision 3 resolution: aligned DKIM with no DMARC record is acceptable, and grok-adversarial's "aligned DKIM or a real DMARC pass" was the recorded dissent. Change: that sentence is withdrawn. Attribution requires transport authentication, aligned DKIM pass, and DMARC pass. SPF-only DMARC is not enough. Gray, missing, and unavailable are not pass.
+- Original Decision 5: one disposition per message, so the first delivery wins. Change: evidence rows stay separate from one effect. `Reconcile` is order-independent. A bad signature is not evidence and cannot claim the `Message-Id`. Retrieval is committed before acknowledgment, and a crash after `200` retries without another webhook.
+- Original Design claim: a generated app cannot mint `VerifiedPrincipalEmail` because `Issue` is internal. Change: a separate assembly cannot call `Issue`. Feature code compiled into the web application assembly can. `Profile.SetEmail` must not call it.
+
+## Learnings
+
+The first restatement treated "do not trust raw From" as the whole sender rule and recorded three Grok ballots as the reviewer set. Invariant 1 requires a DMARC pass as well as aligned DKIM, and the task requires ballots from different models. This pass records claude-sonnet-5-6 session `21f95be1-df62-464b-801e-651814904ae6` and makes `Decide` take both verdicts. The earlier resolution that allowed a missing DMARC record is withdrawn.
+
+## Review
+
+- Round 1: ChangesRequested — M1 through M7. This fix pass addresses them. The host runs review round 2.

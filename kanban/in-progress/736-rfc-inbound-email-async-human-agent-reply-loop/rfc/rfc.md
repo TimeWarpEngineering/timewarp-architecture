@@ -27,6 +27,8 @@ This RFC does not implement providers, the inbox, or the CrunchIt scanner.
 
 Verified in this worktree on 2027-01-01, except the CrunchIt rows, which were read from `Crunchitfs/crunchit` master at the paths below. Reviewers re-check any row they rely on.
 
+The task names these sources, and each one has a row below: `source/container-apps/web/platform/mail/` (the outbound message, the send port, and the module), `source/libraries/timewarp-identity/` (`principals/principal.cs`), `source/libraries/timewarp-modules/` (`i-module.cs`), `features/agent-links/`, `platform/authorization/delegated-rights-guard-application.cs`, `features/feedback/` (`i-feedback-attachment-blob-store-application.cs`), and RFC 726. The profile row and the host-registration rows do not stand in for the principal type or the feedback blob port.
+
 | Claim | Path | What is there |
 | --- | --- | --- |
 | Outbound message has no threading fields | `source/container-apps/web/platform/mail/email-message-application.cs` | Constructor `(to, subject, body)`. `To` is one bare addr-spec. No `ReplyTo`, `MessageId`, `InReplyTo`, or `References`. |
@@ -35,7 +37,9 @@ Verified in this worktree on 2027-01-01, except the CrunchIt rows, which were re
 | Mail is outside the postgres gate | `source/container-apps/web/projects/web-server/program.cs` | `FeedbackModule` is inside `#if postgres` (line 213). `MailModule` is outside it (line 215). `PostgresDbModule` is inside `#if postgres` (line 219). |
 | The host has an Entra sign-in policy | `source/container-apps/web/projects/web-server/program.cs` line 209 | `IEntraSignInPolicy` is registered. That is interactive sign-in, not mail ingestion. |
 | No mail vendor package | `Directory.Packages.props` and the csproj files | No MailKit, MimeKit, Resend, Postmark, SES, Mailgun, or Graph package reference. |
-| Profile email is an unverified string | `source/container-apps/web/features/profile/profile-domain.cs` | `SetEmail` trims, rejects a missing `@`, and rejects an `@` at either end. It does not require exactly one `@` (`a@b@c` is stored). Design: email is optional progressive profile and does not live on `TimeWarp.Identity.Principal`. No verified-at field. Corrected after the ballots re-read `SetEmail`. |
+| Profile email is an unverified string | `source/container-apps/web/features/profile/profile-domain.cs` | `SetEmail` trims, rejects a missing `@`, and rejects an `@` at either end. It does not require exactly one `@` (`a@b@c` is stored). Design: email is optional progressive profile and does not live on `TimeWarp.Identity.Principal`. No verified-at field. `SetEmail` does not call `VerificationBoundary.Issue`. This row is not the principal credential model. |
+| A principal has no email | `source/libraries/timewarp-identity/principals/principal.cs` | `Principal` is kind, trust tier, quarantine, and an optional display name. `Create` takes `PrincipalKind` and `PrincipalId`. There is no email property and no verified-address method. Design says product email lives on the profile feature, and credentials attach separately. `PrincipalId` (`principals/principal-id.cs`) is the stable id those credentials bind to. |
+| Feedback bytes are not the inbound blob | `source/container-apps/web/features/feedback/i-feedback-attachment-blob-store-application.cs` | `IFeedbackAttachmentBlobStore` is `Put`, `OpenRead`, `Exists`, and `Delete` for feedback attachment keys. Design: Azure Blob when the feedback connection string is set, otherwise a Postgres `bytea` table, otherwise `UnavailableFeedbackStorage`. There is no in-memory store. This is not the shared inbound attachment port. |
 | Agent-link approval is a human session | `source/container-apps/web/features/agent-links/approve-agent-human-link/approve-agent-human-link-handler-application.cs` | The caller must be `PrincipalKind.Human` and must equal `HumanPrincipalId`. The principal comes from `ICurrentPrincipalAccessor`. |
 | Rights writes have a delegation guard | `source/container-apps/web/platform/authorization/delegated-rights-guard-application.cs` | A delegated caller cannot change the rights of the actor or the subject. A human session is not delegated, so the guard returns null and the route policy stands. |
 | Module hook | `source/libraries/timewarp-modules/i-module.cs` | `IModule` is a static `ConfigureServices` method. |
@@ -50,7 +54,7 @@ Verified in this worktree on 2027-01-01, except the CrunchIt rows, which were re
 
 These are not balloted. A resolution that breaks one is out of order.
 
-1. **Raw `From:` is not a principal.** Display name and addr-spec are untrusted strings. Attribution requires the transport check, a DMARC pass, and the binding rule in Decision 3. A matching `Profile.Email` is not that binding: the field is unverified.
+1. **Raw `From:` is not a principal.** Display name and addr-spec are untrusted strings. Attribution requires the transport check, aligned DKIM pass, a DMARC pass, and the binding rule in Decision 3. Aligned DKIM without a DMARC pass is not enough. A DMARC pass that came from SPF alone is not enough. A matching `Profile.Email` is not that binding: the field is unverified.
 2. **Inbound content is untrusted.** Subject, text, HTML, headers other than the authentication results the receiving system computed, and every attachment byte are data. They are not instructions to this process. They do not select a tool, a role, or a stage.
 3. **A subject tag never authorizes.** `[PRE CLOSE]` and the other CrunchIt tags are untrusted subject text. This repository does not parse them into `MonthEndCloseStage`. CrunchIt may read them only after this repository has already decided the disposition, and a tag without that disposition does not write a stage.
 4. **No Microsoft 365 or Entra in the inbound core.** Core types do not reference Graph, Entra, or `Azure.Identity`. The host's `IEntraSignInPolicy` stays a sign-in policy. An optional Graph mailbox adapter, if a later task adds one, is a separate package the template host does not reference.
@@ -264,20 +268,38 @@ Model: Grok. Session `01a2d120-0738-7ec3-a30f-a4a7f4e78db2`.
 **Anything the author missed:** The trust function is not a total function, and the walk contradicts the bullets. Mailbox plus DMARC not-pass plus token `Absent`, mailbox plus DMARC pass plus no verified credential, webhook catch-all with token `Absent`, and an authentic token whose recipient hash does not match are all live inputs. Only the walk or a side paragraph mentions some of them. Implement the bullets alone and a verified forwarder is a full pass, while a bookkeeper with aligned DKIM and no DMARC record never is. `Profile.Email` is the hole that makes the full pass reachable by accident: the input is a bool, `SetEmail` is an unverified self-serve write, and nothing in the type stops `string.Equals(profile.Email, from)`. That is a child task with a credential factory `Profile` cannot call, and it blocks every full-pass sentence in this RFC, including the CrunchIt walk. Do not leave it as "a later task." CrunchIt's Design region already says the scanner will advance stages from the bracket text (`scan-me-close-emails-contracts.cs` lines 6–8). Combined with `UntrustedText`, this RFC would make that sentence legal as soon as the sender is verified. The tag would still be the command. `clients.manage` does not fix that. The cursor's `uid validity` is stored and then unused: after a UIDVALIDITY change, comparing `last seen uid` skips or replays the mailbox. Reset and dedup by `Message-Id`. Resend's default `html` inlines images as `data:` URIs unless `html_format=cid` (same retrieve-received-email page). A reducer that "does not decode a data URI" still has to refuse that default field, or the data URI is the HTML it reduces. The matrix row for `SetEmail` should say "an `@` not at either end," not "one `@`."
 
 
+### claude — 2027-01-01
+**Model:** claude-sonnet-5-6 (Anthropic first-party). Session `21f95be1-df62-464b-801e-651814904ae6`. CLI: `claude -p --model sonnet`.
+**Overall:** The shape of the leans holds (1, 3, 4, 5, 6 are B), but the reply token in Decision 2 cannot be sent as written, and the duplicate rule in Decision 5 lets one delivery suppress another.
+**Decision 1 (envelope and provider):** B — A cannot serve a mailbox scan, and C lets the scan drift away from the shared trust function. Build the development intake and cursor port before the Resend receiver, and set a `Pass` only from a source the receiver can prove, never from whichever `Authentication-Results` field happens to name it.
+**Decision 2 (reply token):** Third — `reply+` plus a random 128-bit id (base32, no dots, case-insensitive lookup) that points to a stored row holding principal id, purpose, action id and arguments, recipient hash, expiry and consumption. By my count B's version, purpose, 16-byte correlation id, SHA-256 hash, 8-byte expiry, 16-byte nonce and HMAC come to about 106 bytes, far over the 64-octet local-part limit (RFC 5321 §4.5.3.1.1). A has no unguessable proof, and C is longer still.
+**Decision 3 (attribution):** B — Two bars, with rights and agent-link decisions left on a human session. Require DMARC pass (invariant 1) and also aligned DKIM, since SPF-only DMARC is too weak. Give every input combination one disposition, never let a mailbox scan reach `NamedAction`, and require the verified address's principal id to equal the principal on the token row.
+**Decision 4 (quarantine):** B — A prompt is not a security boundary, and C removes the loop. Strike the lean's permission for CrunchIt to map a tag straight to a stage: the tag may fill a proposal that a human confirms in the app. Enforce "no mutating tools" through the registered tool set.
+**Decision 5 (durability and cursor):** B — Commit before acknowledging, and move the cursor only after the row and any kept bytes are durable. Change three things: `(source id, Message-Id)` does not collide across webhook and scan, so walk step 3 is false as written; a duplicate row must still be re-driven until its consumer has finished; and an app-wide `Message-Id` key must not let an unauthenticated delivery claim it, because the sender chooses that header.
+**Decision 6 (packaging):** B — Optional libraries that `web-server` does not reference, with no template symbol. Drop `UseMailInboundPackages`: the `Use*` switches in `Directory.Build.props` cover libraries the host always references.
+**Anything the author missed:**
+- **Spot-checks that hold:** `EmailMessage` takes only `(to, subject, body)`; `Principal` has no email; `IFeedbackAttachmentBlobStore` is a Feedback-slice port, not a shared blob port; `SetEmail` checks only that an `@` exists and is not first or last, so `a@b@c` is stored.
+- **Invariant 1 conflict:** the prior Resolution accepts aligned DKIM with no DMARC record, but invariant 1 requires a DMARC pass. Uncommitted edits in the worktree, made while I was reviewing, now require both in `InboundReplyTrust`; the RFC snapshot still says otherwise. Either keep the code's rule and fix the text, or change the invariant openly.
+- **Token payload gap in the lean:** Decision 3 says the action id is "inside the token", but Decision 2's payload has no action id and no principal id.
+- **Duplicate suppression:** anyone who knows a `Message-Id` (for example, a CC recipient) can deliver a failing copy first. Under "first commits, second is a duplicate", the genuine message then gets no disposition of its own. The working tree's `Reconcile` takes the highest-ranked delivery, which helps, but the RFC needs the storage rule too, including what happens when the content differs under one `Message-Id`.
+- **The motivating scan may never pass:** the mailbox port is only a cursor. Nothing says how a scan adapter obtains trustworthy DKIM and DMARC verdicts. If it cannot prove them, they stay `Missing` and no CrunchIt message reaches `UntrustedText`. Name that as a requirement on the adapter.
+- **`VerifiedPrincipalEmail` is less closed than its Design note says:** `internal` does not stop a generated app from calling `Issue`. `web-application` compiles both `features/**/*-application.cs` and `platform/**/*-application.cs` (`feature-filename-grammar.g.props` lines 40–45), so feature code is in the same assembly. Correct the claim, or enforce it with an analyzer.
+- **Not checked:** I did not re-fetch any provider documentation or inspect the CrunchIt repository, and I did not build or run tests. The other ballots and the Resolution were in the snapshot, so I had seen them when voting.
+
 ## Tally
 
-| # | Topic | grok-architecture | grok-security | grok-adversarial | Status |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Envelope and provider | B | B, verdict source tightened | one envelope, do not crown Resend | resolved 2027-01-01: B, refined |
-| 2 | Reply token | short id plus stored row | short id plus stored row | opaque 128-bit id, no MAC in the address | resolved 2027-01-01: opaque id |
-| 3 | Attribution | B, total function | aligned DKIM, mailbox never runs an action | aligned DKIM, credential type | resolved 2027-01-01: aligned DKIM, total function |
-| 4 | Quarantine | B | exact subject tag may propose a stage | tag must not write a stage | resolved 2027-01-01: tag does not write a stage |
-| 5 | Durability and cursor | B, fix the key | one Message-Id, resume the fetch | one Message-Id, re-drive the consumer | resolved 2027-01-01: B, refined |
-| 6 | Packaging | B, fix the switch sentence | B, dev intake stays Development | no switch, do not edit platform/mail | resolved 2027-01-01: B, no switch |
+| # | Topic | grok-architecture | grok-security | grok-adversarial | claude-sonnet-5-6 | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Envelope and provider | B | B, verdict source tightened | one envelope, do not crown Resend | B, prove the verdict | resolved 2027-01-01: B, refined |
+| 2 | Reply token | short id plus stored row | short id plus stored row | opaque 128-bit id, no MAC in the address | opaque 128-bit id, stored row | resolved 2027-01-01: opaque id |
+| 3 | Attribution | B, total function | aligned DKIM, mailbox never runs an action | aligned DKIM, credential type | both verdicts, principal-bound | corrected 2027-01-01: aligned DKIM and DMARC pass, principal-bound |
+| 4 | Quarantine | B | exact subject tag may propose a stage | tag must not write a stage | tag fills a proposal | resolved 2027-01-01: tag does not write a stage |
+| 5 | Durability and cursor | B, fix the key | one Message-Id, resume the fetch | one Message-Id, re-drive the consumer | commit before ack; one delivery must not suppress another | corrected 2027-01-01: evidence and effect are separate; retrieve before relying on ack |
+| 6 | Packaging | B, fix the switch sentence | B, dev intake stays Development | no switch, do not edit platform/mail | B, no switch | resolved 2027-01-01: B, no switch |
 
 ## Resolution
 
-Maintainer resolution for the dissent and the corrections the ballots verified. Claims re-checked against this worktree or the cited page on 2027-01-01 are marked checked.
+Maintainer resolution for the dissent and the corrections the ballots verified. Claims re-checked against this worktree or the cited page on 2027-01-01 are marked checked. The fourth ballot is claude-sonnet-5-6, session `21f95be1-df62-464b-801e-651814904ae6`, a different model from the three Grok sessions. It voted the RFC snapshot taken before these resolution edits. Its note that the snapshot still accepted aligned DKIM with no DMARC record is met by Decision 3, which requires both a DMARC pass and aligned DKIM. The grok-adversarial dissent on that point loses for the same reason.
 
 ### Decision 1 — B, refined
 
@@ -285,34 +307,40 @@ One `InboundEmailEnvelope`. Two provenance grades, webhook and mailbox scan. Cor
 
 The first code is the development `.eml` intake and the cursor port, because the worked example is a mailbox scan and that scan has no vendor. Resend is the first HTTP webhook package when a webhook is built. The reason is technical, not "726 used Resend": Svix signs the raw webhook body, and `authentication` on the retrieve call is computed by the receiving server (checked: `https://resend.com/docs/api-reference/emails/retrieve-received-email`). SES stays a peer specification. Its verdicts count only inside an SNS notification that verifies with `SignatureVersion` 2, a pinned `TopicArn`, and a certificate from `https://sns.<region>.amazonaws.com`. Postmark (no HMAC), Mailgun (HMAC does not cover the body), Cloudflare (the Worker-to-app hop is ours), and ACS (no inbound mailbox) stay unbuilt.
 
-A `Pass` verdict is taken only from a field the transport authentication covers (Resend's `authentication` object, or SES receipt verdicts after the checks above). Searching MIME `Authentication-Results` for an authserv-id is forbidden. Checked: Cloudflare's worker docs say to read only the first field and not to hunt for a matching id. A mailbox adapter that cannot prove the MX wrote that first field stores `Missing`.
+A `Pass` verdict is taken only from a field the transport authentication covers (Resend's `authentication` object, or SES receipt verdicts after the checks above). Searching MIME `Authentication-Results` for an authserv-id is forbidden. Checked: Cloudflare's worker docs say to read only the first field and not to hunt for a matching id. A mailbox adapter that cannot prove the MX wrote that first field stores `Missing`. A scan adapter stores a verdict only when it can prove that verdict. It does not parse `Authentication-Results` and it does not invent a `Pass`. Otherwise both verdicts stay `Missing`, and `Decide` returns `VerdictPending`, so the scan does not reach `UntrustedText`. Claude's ballot named that gap. Child 736-001 keeps the development intake on that rule.
 
 ### Decision 2 — opaque id
 
-The author lean B does not fit on the wire. RFC 5321 §4.5.3.1.1 limits the local-part to 64 octets (checked: `https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1`). Version, purpose, correlation id, a SHA-256 recipient hash, expiry, nonce, and HMAC-SHA256 are over 100 octets before `reply+` and before encoding. All three ballots rejected that shape.
+The author lean B does not fit on the wire. RFC 5321 §4.5.3.1.1 limits the local-part to 64 octets (checked: `https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1`). Version, purpose, correlation id, a SHA-256 recipient hash, expiry, nonce, and HMAC-SHA256 are over 100 octets before `reply+` and before encoding. All four ballots rejected that shape.
 
-The address carries `reply+` plus a 128-bit id encoded in base32, with no dots. Lookup is case-insensitive. The row stores purpose, correlation id, recipient addr-spec hash, expiry, consumption, and the outbound `Message-Id`. There is no MAC in the local-part: the id is the unguessable key, and the payload is not on the address to tamper with. An unknown id is `Invalid`. Absence of an id on scanned mail is `Absent`, not a failure. `NamedAction` consumption is a unique constraint in the same commit as the effect. `In-Reply-To` and `References` may find the row only together with that id, or, when the local-part was rewritten, only when the stored recipient hash equals the aligned `From`. They never authorize by themselves.
+The address carries `reply+` plus a 128-bit id encoded in base32, with no dots. Lookup is case-insensitive. The row stores purpose, correlation id, the outbound recipient's `PrincipalId`, the recipient addr-spec hash, expiry, consumption, and the outbound `Message-Id`. There is no MAC in the local-part: the id is the unguessable key, and the payload is not on the address to tamper with. An unknown id is `Invalid`. Absence of an id on scanned mail is `Absent`, not a failure. `NamedAction` consumption is a unique constraint in the same commit as the effect. `In-Reply-To` and `References` may find the row only together with that id, or, when the local-part was rewritten, only when the stored recipient hash equals the aligned `From` and the stored `PrincipalId` equals the verified principal. They never authorize by themselves.
+
+Claude's ballot voted this stored-row shape. The purpose field is the action binding. Arguments stay out of the address and are not added to the row. Decision 4's action id is that purpose. The HMAC payload is not put back in the local-part.
 
 `EmailMessage` still has no `ReplyTo`. Checked: the constructor is `(to, subject, body)`. The child that mints the id writes it when that property exists. The local-part must stay within 64 octets or the send fails closed.
 
-### Decision 3 — aligned DKIM, and a total function
+### Decision 3 — aligned DKIM, DMARC pass, and a total function
 
-Attribution requires transport authentication, aligned DKIM pass, and the binding below. DMARC pass by SPF alone is not enough. DKIM gray, missing, unknown, null, and processing_failed are not pass. ARC is not a substitute. Checked: Resend's retrieve page defines `dkim=gray` as unsigned or not matching `From`, and `dmarc=gray` as no usable DMARC record. A domain with aligned DKIM and no DMARC record is acceptable. A domain with DMARC pass and DKIM gray is not.
+Invariant 1 is not balloted. It requires a DMARC pass. The earlier resolution accepted aligned DKIM with no DMARC record. That sentence is withdrawn. grok-adversarial's "aligned DKIM or a real DMARC pass" dissent loses on the same point: a domain that never published `_dmarc` is not attributed, even when DKIM aligns.
 
-`InboundReplyTrust.Decide` is the total function. Folded in this task. `VerifiedPrincipalEmail` is the only verified-address input. `Profile.SetEmail` does not issue it. Checked: `SetEmail` has no verified-at field, and `a@b@c` is stored. A bool is not an argument. Until the verification-store child is the production caller of `Issue`, production full-pass dispositions stay unreachable. Tests construct a ceremony directly.
+Attribution requires transport authentication, aligned DKIM pass, and DMARC pass, and then the binding below. Either verdict failing the pass is enough to refuse attribution. DMARC pass by SPF alone is not enough, because DKIM is still required. DKIM or DMARC gray, missing, unknown, null, and processing_failed are not pass. ARC is not a substitute. Checked: Resend's retrieve page defines `dkim=gray` as unsigned or not matching `From`, and `dmarc=gray` as no usable DMARC record. A domain with aligned DKIM and no DMARC record is not acceptable. A domain with DMARC pass and DKIM gray is not acceptable either.
+
+`InboundReplyTrust.Decide` takes both verdicts. Folded in this task. `VerifiedPrincipalEmail` is the only verified-address input, and it carries the `PrincipalId` the ceremony bound. `Profile.SetEmail` does not issue it. Checked: `Principal` has no email (`principals/principal.cs`), `SetEmail` has no verified-at field, and `a@b@c` is stored. A bool is not an argument. The token row's principal id is an input. `Decide` compares it to the credential's principal id. The same address on a different principal is not bound.
+
+`VerifiedPrincipalEmail.VerificationBoundary.Issue` is internal to the web application assembly. The constructor is private. A separate assembly cannot call `Issue`. Feature code compiled into this assembly can, and `internal` does not stop that. `Profile.SetEmail` must not call `Issue`. There is no analyzer on that call. The production store is child 736-003, compiled into that assembly, and it is the production caller. Until that store calls `Issue`, production full-pass dispositions stay unreachable. The trust tests are a friend assembly so they can call `Issue`. They are not a second production path. Claude's ballot asked for this correction: the earlier claim that a generated app cannot mint a credential was too strong, because generated feature code compiles into this assembly.
 
 Order, which the tests cover:
 
 - Transport not authenticated: `Rejected`.
-- DKIM `Missing` or `Unavailable`: `VerdictPending`. Not a rejection and not a pass.
+- DKIM or DMARC `Missing` or `Unavailable`: `VerdictPending`. Not a rejection and not a pass. `null`, `unknown`, and `processing_failed` map to `Unavailable`.
 - Token `Invalid`: `Rejected`.
 - Purpose `RightsChange` or `AgentLinkDecision`: `BrowserConfirmation` when the token is authentic, otherwise `Rejected`. Never `NamedAction`.
-- DKIM not pass: `BrowserConfirmation` when the token is authentic, otherwise `Rejected`.
+- DKIM not pass, or DMARC not pass: `BrowserConfirmation` when the token is authentic, otherwise `Rejected`. DMARC `Gray` and `Fail` are this row, including when DKIM is `Pass`. DMARC `Pass` with DKIM `Fail` is this row too.
 - Webhook and token `Absent`: `Rejected`.
-- Mailbox, token `Absent`, DKIM pass, verified address: `UntrustedText`. Otherwise `Rejected`.
-- Authentic token that is not recipient-bound, or not verified: `BrowserConfirmation`.
-- Authentic, bound, verified, `ThreadText`: `UntrustedText`.
-- Authentic, bound, verified, `NamedAction`, webhook: `NamedAction`.
+- Mailbox, token `Absent`, both verdicts pass, verified address: `UntrustedText`. Otherwise `Rejected`.
+- Authentic token whose principal id does not equal the credential, or whose address does not match, or that has no credential: `BrowserConfirmation`.
+- Authentic, same principal, same address, `ThreadText`: `UntrustedText`.
+- Authentic, same principal, same address, `NamedAction`, webhook: `NamedAction`.
 - The same facts on a mailbox scan: `BrowserConfirmation`.
 - Any other purpose: `Rejected`.
 
@@ -328,21 +356,38 @@ The text lane is a local reduction: the text part, no remote fetch, no data-URI 
 
 ### Decision 5 — B, refined
 
-Verify the signature, commit the idempotency row, then acknowledge. A bad signature is `401` or `400` and is not a row. The handler does not call a model and does not write a stage.
+Verify the signature. For a new provider event id, commit a retrieval job before acknowledging. That job is the durable work. A bad signature is `401` or `400` and writes neither a job nor a message. That delivery is not evidence and cannot claim the `Message-Id` effect. The sender chooses that header. The handler does not call a model and does not write a stage. It returns `200` only after the job commit. The retrieve runs after that commit. A crash after `200` and before the fetch leaves the job `RetrievePending`. Restart retries the GET on its own. It does not wait for another webhook delivery. A later POST of the same event id finds the job, returns `200`, and does not insert a second job.
 
-The message key is the normalized RFC 5322 `Message-Id` for the whole app, so a scan and a BCC of the same message are one row. Checked: the voted text used `(source id, Message-Id)`, which does not collide across sources. A missing or unparsable `Message-Id` uses the provider event id, or `(mailbox id, uid validity, uid)`, and must not share a key with other mail. Webhook dedupe is `(provider id, event id)`. The event id is never `""`. A null column is not the dedupe key.
+Delivery evidence and the effect are not the same row. One disposition for the whole message was wrong: `Decide` returns different dispositions for webhook and mailbox provenance, so first-arrival-wins drops either a verified mailbox proposal or a webhook named action.
 
-A second delivery of an event id whose retrieve has not finished resumes the retrieve and returns `200`. It does not drop the message. The row moves `Stored` → `Decided` → `Consumed`. A crash after `Stored` and before `Consumed` re-drives the consumer. The cursor advances when the row is `Decided` and any kept attachment is durable or explicitly dropped. `VerdictPending` does not advance the cursor. A bounded retry then stores `Rejected` and advances, so one poison message cannot hold the mailbox. A `UIDVALIDITY` change resets `last seen uid`. The `Message-Id` key collapses the replay.
+- Evidence is one row per delivery. A webhook is keyed by `(provider id, event id)`. A mailbox delivery is keyed by `(mailbox id, uid validity, uid)`. The event id is never `""`. A null column is not a key.
+- The effect is one row per normalized RFC 5322 `Message-Id`. `InboundReplyTrust.Reconcile` reads the evidence set and returns one disposition. It is order-independent. `NamedAction` outranks `UntrustedText`, then `BrowserConfirmation`, then `VerdictPending`, then `Rejected`. A stored `Rejected` decision cannot outrank `UntrustedText` or `NamedAction`. Differing bodies under one `Message-Id` do not create a second effect. The consumer runs once. Checked: the voted text used `(source id, Message-Id)`, which does not collide across sources, and a single row then kept whichever disposition arrived first. Claude's ballot required this storage rule, including the case where the content differs.
+- A missing or unparsable `Message-Id` does not join another message. That delivery's effect key is the provider event id, or `(mailbox id, uid validity, uid)`.
 
-A memory blob is not durable. `IFeedbackAttachmentBlobStore` is the feedback store, not this port. Checked: that interface lives under `features/feedback/`. Task 731 remains the shared blob port. Task 728 remains the drainer. Neither kitchen has an `rfc/` yet. No Hangfire, TickerQ, or Wolverine. The development intake may decide on the same call after the commit. It is registered only for the Development host, because it can mint verdicts.
+The effect moves `Stored` → `Decided` → `Consumed`. Evidence that arrives before `Consumed` is stored and `Reconcile` runs again, so the disposition can rise. It does not create a second effect. After `Consumed`, further evidence is stored, the effect does not run again, and the consumed disposition does not change.
+
+Replay is by the state the restart finds, including a uid the cursor has not passed:
+
+- `RetrievePending`: retry the fetch. The cursor does not move.
+- `Stored`: decide. The cursor does not move.
+- `VerdictPending`: the cursor does not move. A bounded retry then stores `Rejected`, and the rejected rule applies, so one poison message cannot hold the mailbox.
+- `Decided`: run the consumer when the effect is not consumed. The cursor advances only when every kept attachment is durable or explicitly dropped.
+- `Consumed`: do not run the consumer again. If the cursor has not passed this uid, advance it under the same attachment rule. Bytes that are already durable stay durable. Consumption does not waive the rule, and the rule does not require a second write.
+
+A `UIDVALIDITY` change resets `last seen uid`. The `Message-Id` effect key collapses the replay.
+
+A memory blob is not durable. `IFeedbackAttachmentBlobStore` is the feedback store, not this port. Checked: `features/feedback/i-feedback-attachment-blob-store-application.cs` is Put, OpenRead, Exists, and Delete for feedback keys, with no in-memory store. Task 731 remains the shared blob port. Task 728 remains the drainer. Neither kitchen has an `rfc/` yet. No Hangfire, TickerQ, or Wolverine. The development intake may decide on the same call after the commit. It is registered only for the Development host, because it can mint verdicts.
 
 The CrunchIt walk, under this resolution:
 
-1. `[PRE CLOSE] Acme — March 2026`, mailbox grade, aligned DKIM, verified principal. One row. Disposition `UntrustedText`. CrunchIt may show a proposal. It may not write `PreClose`. The cursor advances only if there is no kept attachment, or the bytes are durable, or the product records a drop.
-2. Crash after the row is `Decided` and before the cursor write. Restart sees the same `Message-Id`, does not insert a second row, and re-drives only if `Consumed` is still empty. The proposal is not created twice.
-3. `[P&L READY]` also arrives by webhook. Same `Message-Id`. One row. One disposition.
-4. `[Sales Tax Complete]`, DKIM fail, no token. `Rejected`. Cursor advances because the decision is final. No stage write.
-5. `[FINAL MONTH END REPORTS]`, full mailbox pass, with attachments. `UntrustedText` and a proposal only. The cursor waits until those bytes are durable or explicitly dropped. The tag does not write `Final`.
+1. `[PRE CLOSE] Acme — March 2026`, mailbox only, aligned DKIM, DMARC pass, verified principal. One evidence row. Effect `UntrustedText`. CrunchIt may show a proposal. It may not write `PreClose`. The cursor advances only if there is no kept attachment, or the bytes are durable, or the product records a drop.
+2. Crash after the effect is `Decided` and before the cursor write. Restart sees the same `Message-Id`, does not insert a second effect, and runs the consumer only when the effect is not `Consumed`. The proposal is not created twice.
+3. `[P&L READY]` also arrives by a tokenless webhook. Same `Message-Id`. Two evidence rows. `Reconcile` returns `UntrustedText` whether the webhook or the mailbox is stored first. One effect. The webhook does not suppress the proposal.
+4. A reply that carries an authentic named-action token arrives once by mailbox and once by webhook. The mailbox evidence alone is `BrowserConfirmation`. The webhook evidence alone is `NamedAction`. `Reconcile` returns `NamedAction` for either arrival order. One effect. The mailbox copy does not suppress the action. After `Consumed`, the later copy does not run it again.
+5. `[Sales Tax Complete]`, DKIM fail or DMARC fail, no token. `Rejected`. Cursor advances because the decision is final. No stage write.
+6. `[FINAL MONTH END REPORTS]`, both verdicts pass, verified principal, with attachments. `UntrustedText` and a proposal only. The cursor waits until those bytes are durable or explicitly dropped, including when restart finds the effect already `Consumed`. The tag does not write `Final`.
+7. Crash after the webhook returned `200` and before the GET. The job is `RetrievePending`. Restart fetches the message without another webhook. The states above then apply.
+8. Crash after `Consumed` and before the cursor write. Restart does not create a second proposal or a second action. The cursor advances when the kept attachments are already durable or were explicitly dropped.
 
 `ScanMeCloseEmails` still only sets the label to `"just now"`. Checked.
 
@@ -356,4 +401,4 @@ The token code takes random bytes from a CSPRNG. It does not take `IProtectedSec
 
 ## Fold-in
 
-On this task: `InboundReplyTrust`, `VerifiedPrincipalEmail`, Design notes on the outbound mail types and on `Profile.SetEmail`, and four child kitchens (`Lands-with: 736`). The children build the inbox and cursor, the opaque reply id, the verification store, and the Resend adapter. CrunchIt tag parsing stays in CrunchIt and does not gain an unattended stage write. See `work.md`.
+On this task: `InboundReplyTrust` (`Decide` and `Reconcile`), `VerifiedPrincipalEmail` with internal `VerificationBoundary.Issue`, Design notes on the outbound mail types and on `Profile.SetEmail`, and four child kitchens (`Lands-with: 736`). The children build the inbox and cursor, the opaque reply id, the verification store, and the Resend adapter. CrunchIt tag parsing stays in CrunchIt and does not gain an unattended stage write. See `work.md`.
