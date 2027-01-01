@@ -59,9 +59,11 @@ A background payload carries the organization id. No queue exists yet (task 728)
 
 Membership is its own aggregate, aggregated by `Organization` (`Restrict`), with `MembershipKind` `Owner` or `Member`. It does not store a `RoleId`. `RoleIds.AdministratorRoleId` includes `admin.access`. Platform roles, `EffectiveRolesResolver`, `PrincipalRoleClaimsTransformation`, and `PermissionEvaluator` stay the deployment catalog. A tenant endpoint reads the membership for the ambient organization from its own session field. `admin.access` does not satisfy it. Custom per-tenant permission bundles are deferred.
 
-The aggregate has one typed `MembershipId`. The model reader requires exactly one «Id» on an aggregate root (`domain-class-reader.cs`), and the emitter maps that `Id` as the primary key (`entity-type-configuration-emitter.cs`). A composite-key «Row» cannot be the aggregated part (`ownership-graph.cs` requires an «AggregateRoot»). This design does not widen the generator. A unique `Index` on `(OrganizationId, PrincipalId)` rejects a second membership for the same principal in the same organization. The generated mapping test asserts `HasKey` on `Id` and `HasIndex(...).IsUnique()` on that pair.
+The aggregate has one typed `MembershipId`. The model reader requires exactly one «Id» on an aggregate root (`domain-class-reader.cs`), and the emitter maps that `Id` as the primary key (`entity-type-configuration-emitter.cs`). A composite-key «Row» cannot be the aggregated part (`ownership-graph.cs` requires an «AggregateRoot»). This design does not widen the generator.
 
-why: task 729 review M3
+`OrganizationId` is that aggregation's foreign key. The graph names it from the whole (`ownership-graph.cs`). An «Index» may name only a declared stored attribute or `Id` (`domain-class-reader-storage.cs`). An attribute with the generated foreign key's name is rejected (`ownership-graph-checks.cs`). The unique pair is not an «Index». A second `IEntityTypeConfiguration<Membership>`, discovered with the generated configuration, calls `HasIndex` on `(OrganizationId, PrincipalId)` with `IsUnique()`. The generated configuration stays `HasKey` on `MembershipId` and does not emit that index. The model test builds the EF model and asserts the unique index. The in-memory store rejects a second membership for the same pair. Extending the index reader is not required.
+
+why: task 729 review round 2 M3
 
 View As remains task 730. A view-as context is not a write context. If it sets the tenant setting, that transaction is read only.
 
