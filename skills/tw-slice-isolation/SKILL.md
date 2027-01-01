@@ -86,6 +86,7 @@ does not change legal dependencies** — only the namespace does.
 | Shared UI used by multiple slices | `components/` → namespace outside SliceRoot |
 | Shared API shapes | **Contracts** project (other assembly; free under TWA0009) |
 | Host-wide modal / menu / branding state | Platform `Applications` |
+| Shared host port every product slice calls (blob store, document pipeline) | `web/platform/<cluster>/`, namespace outside `Features` (for example `TimeWarp.Architecture.Blobs`). Not a product slice and not `Features.Applications` |
 
 Living anchors (timewarp-architecture template):
 
@@ -161,6 +162,7 @@ Living examples:
 | Bad | Why | Fix |
 |-----|-----|-----|
 | `…Features.Counters` type uses `WeatherForecastsState` | product → product | Share via Components/contracts, or reasoned `[CrossSliceReference]` |
+| A product slice calls `IFeedbackAttachmentBlobStore` | product → product | Call the blob port outside `Features` |
 | Product page in grab-bag `…Pages` outside any slice | not removable with the capability | Namespace under `…Features.<Id>` |
 | Platform type reaches into `Counters` | platform ↛ product | Invert dependency (product → platform) or rare opt-out on platform type |
 | Mute TWA0009 globally / without reason | hides real coupling | Relocate or scoped opt-out |
@@ -220,3 +222,5 @@ that it drops the unused tables. AppHost `AddEFMigrations` applies committed mig
   (TWA0009 row). This skill is the placement rule.
 - **Analyzer (source of truth):** `source/analyzers/timewarp-architecture-convention-analyzers/slice-isolation-analyzer.cs`
 - **Opt-out attribute:** `source/foundation/foundation-contracts/base/cross-slice-reference-attribute.cs`
+
+why: task 731, a blob port inside `Features.Feedback` is a product slice other slices cannot call (2027-01-01)

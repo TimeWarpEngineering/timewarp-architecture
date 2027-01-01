@@ -143,6 +143,12 @@ Other examples: `FormField.razor.css` (`.twe-form-field__control ::deep > fluent
 | Layout shift while Fluent web components are undefined | Anchored `:not(:defined)` rule reserving the box |
 | Anything | **Never** a `<style>` element in a component; **never** inline `style=`; **never** a `global.css` dumping ground |
 
+## Print
+
+A report page uses the empty layout, so the shell is not on that page. Print rules live in the report component's `*.razor.css` inside `@media print`. `@page` is not isolated with the component; set paper size with a named page. `--twe-print-paper` and `--twe-print-ink` are the paper and the ink. The dark-theme block repeats the same two values, so a dark screen does not print a dark sheet. No `<style>` element. No global `print.css`.
+
+why: task 731, print sheets were about to grow a style element and a global sheet (2027-01-01)
+
 ## History
 
 - Wall A: styling a Fluent root needs a native wrapper; blanket `::deep` is painful; inline
