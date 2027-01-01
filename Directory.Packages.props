@@ -25,6 +25,10 @@
        msbuild/timewarp-source-version.props (also the template package's version read, task 618).
        A generated app has no such read: the template pack writes the literal into each pin. -->
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-source-version.props" />
+  <ItemGroup>
+    <PackageVersion Include="MailKit" Version="5.2.1" />
+    <PackageVersion Include="Polly.Core" Version="8.7.0" />
+  </ItemGroup>
   <PropertyGroup>
     <TimeWarpPlatformVersion>$(TimeWarpSourceVersion)</TimeWarpPlatformVersion>
   </PropertyGroup>

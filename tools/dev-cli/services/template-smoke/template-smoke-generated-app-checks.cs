@@ -33,25 +33,11 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
   [GeneratedRegex(@"DefineConstants[^>]*MOCK_AUTHENTICATION", RegexOptions.IgnoreCase)]
   private static partial Regex MockAuthenticationInDefineConstants();
 
-  private static readonly string[] VendoredPlatformRelativeTrees =
-  [
-    "source/foundation",
-    "source/libraries/timewarp-modules",
-    "source/libraries/timewarp-identity",
-    "source/libraries/timewarp-mail",
-    "source/libraries/timewarp-402",
-    "source/analyzers",
-    "tests/foundation",
-    "tests/libraries/timewarp-identity-tests",
-    "tests/libraries/timewarp-402-tests",
-    "tests/analyzers",
-  ];
-
   public bool AssertGeneratedAppPackageMode(string appName, string outputDir)
   {
     List<string> failures = [];
 
-    foreach (string relativeTree in VendoredPlatformRelativeTrees)
+    foreach (string relativeTree in AnalyzerExceptionInventory.VendoredPlatformRelativeTrees)
     {
       string path = Path.Combine(outputDir, relativeTree.Replace('/', Path.DirectorySeparatorChar));
       if (Directory.Exists(path))

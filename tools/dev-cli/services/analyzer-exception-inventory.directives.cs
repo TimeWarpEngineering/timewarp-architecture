@@ -299,23 +299,31 @@ internal static partial class AnalyzerExceptionInventory
     return false;
   }
 
+  internal static readonly string[] VendoredPlatformRelativeTrees =
+  [
+    "source/foundation",
+    "source/libraries/timewarp-modules",
+    "source/libraries/timewarp-identity",
+    "source/libraries/timewarp-mail",
+    "source/libraries/timewarp-mail-resend",
+    "source/libraries/timewarp-mail-smtp",
+    "source/libraries/timewarp-402",
+    "source/analyzers",
+    "tests/foundation",
+    "tests/libraries/mail-adapters",
+    "tests/libraries/timewarp-identity-tests",
+    "tests/libraries/timewarp-402-tests",
+    "tests/analyzers",
+  ];
+
   private static bool IsExcludedTree(string path) =>
-    path.StartsWith("source/foundation/", StringComparison.Ordinal)
-    || path.StartsWith("source/analyzers/", StringComparison.Ordinal)
-    || path.StartsWith("source/libraries/timewarp-identity/", StringComparison.Ordinal)
-    || path.StartsWith("source/libraries/timewarp-mail/", StringComparison.Ordinal)
-    || path.StartsWith("source/libraries/timewarp-402/", StringComparison.Ordinal)
-    || path.StartsWith("source/libraries/timewarp-modules/", StringComparison.Ordinal)
-    || path.StartsWith("tests/foundation/", StringComparison.Ordinal)
+    path is "tests/libraries" or "tests/tools" or "tests/architecture" or "tools/agent-identity-cli"
     || path.StartsWith("tests/libraries/", StringComparison.Ordinal)
-    || path.StartsWith("tests/analyzers/", StringComparison.Ordinal)
     || path.StartsWith("tests/tools/", StringComparison.Ordinal)
     || path.StartsWith("tests/architecture/", StringComparison.Ordinal)
     || path.StartsWith("tools/agent-identity-cli/", StringComparison.Ordinal)
-    || path is "source/foundation" or "source/analyzers" or "source/libraries/timewarp-identity"
-      or "source/libraries/timewarp-mail" or "source/libraries/timewarp-402" or "source/libraries/timewarp-modules"
-      or "tests/foundation" or "tests/libraries" or "tests/analyzers" or "tests/tools"
-      or "tests/architecture" or "tools/agent-identity-cli";
+    || VendoredPlatformRelativeTrees.Any(tree => path == tree
+      || (path.Length > tree.Length && path[tree.Length] == '/' && path.StartsWith(tree, StringComparison.Ordinal)));
 
   private static bool HasScannedExtension(string path) =>
     path.EndsWith(".cs", StringComparison.Ordinal)

@@ -290,6 +290,11 @@ internal class Evaluate_Given_
     root.ShouldNotBeNull();
     DesignSystemNameGuardGeneration_.ShippingSourceScan.TryReadUnconditionalExcludes(root, out string[] excludes, out string? error)
       .ShouldBeTrue(error);
+    foreach (string tree in AnalyzerExceptionInventory.VendoredPlatformRelativeTrees)
+    {
+      excludes.ShouldContain(tree + "/**");
+    }
+
     foreach (string glob in excludes.Where(path => path.StartsWith("source/libraries/", StringComparison.Ordinal)
       && path.EndsWith("/**", StringComparison.Ordinal)))
     {

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>TimeWarp.Mail.Resend</PackageId>
+    <Description>Optional Resend transport for TimeWarp.Mail.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-mail/timewarp-mail.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Polly.Core" />
+  </ItemGroup>
+</Project>

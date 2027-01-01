@@ -10,7 +10,7 @@
   <PropertyGroup Label="Package Metadata">
     <!--#if (templateRepository)-->
     <!-- Template repository only; generation strips this region (task 621). The one package version
-         line for all 13 packages. Lives here (not root) so it matches the TimeWarp convention,
+         line for all 15 packages. Lives here (not root) so it matches the TimeWarp convention,
          `dev check-version`, and the `ganda repo audit` released-version fix, which read and edit
          source/Directory.Build.props. timewarp-templates/Directory.Build.props and the 12 platform
          pins in root Directory.Packages.props read this element's value at evaluation
