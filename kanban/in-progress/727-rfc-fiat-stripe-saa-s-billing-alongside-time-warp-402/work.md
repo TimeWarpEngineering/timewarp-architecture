@@ -15,9 +15,14 @@
 - RFC oracle: Grok 4.7 (2027-01-01)
 - Ballots, read-only, same day: grok-architecture `01a2d142-85b1-77c3-946f-7676b59b1d6d`, grok-payments `01a2d142-85b1-77c3-946f-76876c93228c`, grok-adversarial `01a2d142-85b1-77c3-946f-769dc7c9fd87`. The author did not rewrite them.
 
+- Round 1 review, general, effort 2, Codex session `01a2d162-81b9-76f3-8966-dc43fa1902c5`, uncapped. Read-only ledger trace by `trace`.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T13:15:21Z
+- Fix pass implement-fix-2: Grok 4.7 (2027-01-01). Addressed review round 1 M1–M7 in the resolution, the two Stripe fixtures, and the three child checklists.
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d164-12b0-79e2-854d-d6bc9816aec1, max-turns 500, Done — 2027-01-01T13:40:32Z
+
 ## Results
 
-Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A paid pack credits the catalog's major units through the existing ledger, with receipt ids `stripe:cs:` and `stripe:in:`, and `past_due` denies access because Stripe can leave a subscription in that status after retries end. Webhooks verify the raw body, fetch the snapshot outside any database lock, and return 200 only after the short commit. The `billing` template symbol defaults off so a postgres app does not compile the webhook. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
+Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A one-time pack grants from a Checkout Session's `payment_status` and `amount_total`, and a subscription credit grants from an Invoice's `status` and `amount_paid`, using the documented fixtures beside the RFC. Snapshot writes capture the projection revision before the fetch, compare it under the row lock, and retry a conflict outside the transaction, including a first insert. The operator command also retrieves unresolved Checkout Session ids this server stored. A refund effect records the original debit and shortfall and is not recomputed when the balance later changes. Flat, tiered, and quantity plans share one entitlement read. SmokeBilling uses a separate pin rewrite so both billing packages resolve to `2.0.0-smoke` while the platform pin count stays 11. `past_due` denies access. The `billing` template symbol defaults off. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
 
 Ballots: grok-architecture, grok-payments, and grok-adversarial (2027-01-01). Decisions 1, 2, and 4 are 3–0 for B, with the grant amount, the fetch-outside-the-lock pipeline, and the signature parser tightened against the ledger and the Stripe signature header. Decision 3 keeps B and drops the organization column: task 729 has not named an organization id. Decision 5 keeps B and denies `past_due`; architecture and payments wanted allow, and the maintainer did not adopt that because Stripe's status table says `past_due` does not guarantee another attempt. Decision 6 keeps A, a default-off `billing` symbol; the adversarial ballot wanted no symbol, which is recorded and not adopted, because both the billing core and the adapter are optional. Resolution text is in `rfc/rfc.md`.
 
@@ -33,26 +38,27 @@ Deferrals, not filed: Stripe Connect, parent-pays-for-children (after task 729 n
 
 ### How to validate
 
+Smoke:
+
 ```bash
 ./bin/dev build
-./bin/dev test --no-build tests/libraries/timewarp-402-tests/credit-ledger-tests.cs tests/libraries/timewarp-402-tests/settlement-funding-service-tests.cs tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs
+./bin/dev template-smoke
 ganda repo audit --fix
 ```
 
-`./bin/dev build` on the commit tree (after the version bump) passed with 0 warnings and 0 errors in 177.5s. Log: `artifacts/dev-logs/build.log`.
+Expect: the build passes with 0 warnings and 0 errors. Default template smoke, with no `--matrix`, passes SmokeDefault and SmokeNoPostgres. The audit passes with 0 failures. This fix pass edits the RFC, two JSON fixtures, and the three child checklists. It does not edit a test file or production code, so the Jaribu files from the first pass are not rerun.
 
-One `./bin/dev test --no-build` call, 7 passed, 0 failed, in 165.3s. Log: `artifacts/dev-logs/test.log`. That run was the comment tree, before the version bump. The bump does not change these tests. The rebuild above is the commit tree.
+`./bin/dev build` passed: 0 Error(s), 0 Warning(s), in 165.7s. Summary log: `/tmp/task-727-build.log`. Full log: `artifacts/dev-logs/build.log` (`Build succeeded`, 0 Warning(s), 0 Error(s)).
 
-- `tests/libraries/timewarp-402-tests/credit-ledger-tests.cs`: `CreditLedger_.InMemoryCreditLedgerTests` passed in 6.8s. Not a standalone runfile (no `#if !JARIBU_MULTI`). `./bin/dev test` ran the project filtered to that class. CI runs the project.
-- `tests/libraries/timewarp-402-tests/settlement-funding-service-tests.cs`: `SettlementFundingService_.ApplyAsync` passed in 6.1s. Not a standalone runfile. CI runs the project.
-- `tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs`: `PaymentState_.Ef.CreditLedger_Given_` passed in 36.3s, and the same file's `PaymentState_.Ef.PaymentReferenceStore_Given_` passed in 33.5s. Not a standalone runfile. CI runs the project.
-- `tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs`: `PrincipalStoreContract_.Ef.AccountMergeTests` passed in 34.6s. Not a standalone runfile. CI runs the project.
-- `tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs`: `PaymentStateRegistration_.Selection_Given_` passed in 13.1s. Not a standalone runfile. CI runs the project.
-- `source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`: passed in 34.8s. Standalone runfile (`#if !JARIBU_MULTI`).
+`./bin/dev template-smoke` exited 0 in 675s. Log: `/tmp/task-727-template-smoke.log`. Variants were SmokeDefault and SmokeNoPostgres. SmokeDefault OK, including the generated test run. SmokeNoPostgres OK, build only, 0 Warning(s), 0 Error(s), elapsed 36.16s. The log ends `Template smoke SUCCEEDED`. No billing matrix row.
 
-`ganda repo audit --fix`: 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `kanban-landed` info for other live walks, `workflow-settings`, `written-paths`). The version bump is the only fix it wrote. A second run, after this Results section, passed the same way and wrote nothing further.
+`ganda repo audit --fix` on the RFC edits: 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `kanban-landed` info for other live walks, `workflow-settings`, `written-paths`). It wrote nothing. A second run, after this Results section, passed the same way and wrote nothing.
 
-`./bin/dev template-smoke` was not run. Template output did not change. SmokeBilling is 727-003.
+The first pass's `./bin/dev test --no-build` of the six ledger and payment files (7 passed, 0 failed, 165.3s, log `artifacts/dev-logs/test.log`) still stands. This fix pass did not change those files. Each of those files except `credit-pack-checkout-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs them.
+
+### Review disposition
+
+Round 1, general, effort 2, at `f42e7f58f0b18cde6978b4a86caffcf9532b3dda`. Fix pass requested for seven open bugs (M1–M7). No suggestions, nits, fixes or exceptions. The goal restatement matches the task. This pass corrects the grant inputs, the snapshot revision, reconciliation, the refund effect, plan quotas, the SmokeBilling pin rewrite, and records template smoke. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
 ## Checklist additions
 
@@ -61,7 +67,17 @@ One `./bin/dev test --no-build` call, 7 passed, 0 failed, in 165.3s. Log: `artif
 ## Spec corrections
 
 - Original (Notes): "Coordinate customer/subscription ownership abstractions with the Opt-In Multi-Tenancy RFC so billing subjects work cleanly for both single-principal and organization-scoped apps." Change: this wave keys every billing row by `PrincipalId`. There is no `OrganizationId` column and no `BillingSubject` pair. Parent-pays and an organization plan wait until task 729 names an organization id. The goal is unchanged: the seam is defined, and the column is not shipped ahead of that id.
+- Original (invariant 5): a grant requires the fetched snapshot to be paid and `amount_paid` to be positive, for both resources. Change: a Checkout Session grants from `payment_status` `paid` and a positive `amount_total`. An Invoice grants from `status` `paid` and a positive `amount_paid`. The documented fixtures beside `rfc/rfc.md` are the shapes the children load. The goal is unchanged: one grant per economic payment.
+- Original (Decision 4 resolution): if the stored snapshot was fetched later, do not overwrite it. Change: capture the projection revision before the fetch, compare it under the write lock, and retry a conflicting fetch outside the transaction. A first insert that loses the unique resource id rolls back and does not overwrite the winner. Arrival time is not a revision.
+- Original (Decision 4 reconcile): the operator command re-fetches stored subscription ids and catalog invoices. Change: it also retrieves unresolved Checkout Session ids this server stored at create time, so a paid pack whose webhook and redirect never arrive can still grant once.
+- Original (Decision 3 clawback): the ledger operation id protects the debit, and a zero amount only writes a shortfall. Change: a unique refund effect stores that attempt's debit and shortfall and is checked before any recomputation. A later balance does not rewrite it.
+- Original (Decision 3 resolution): the reader returns status, feature access, and pack grant amounts. Change: the same read also returns quotas for flat, tiered, and quantity prices, with the boundaries in the resolution. Prepaid credit stays on the ledger.
+- Original (Decision 6 resolution): do not add `TimeWarp.Billing` to `PlatformPinIncludeFragments`. Change: that exclusion stays, and 727-003 adds a separate rewrite used only for `--billing true`, so both billing package versions become `2.0.0-smoke` while the platform pin count stays 11.
 
 ## Refactor proposal
 
 None. The children add the libraries. This task does not move the credit ledger.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
