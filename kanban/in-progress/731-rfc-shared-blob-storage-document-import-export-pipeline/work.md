@@ -1,0 +1,37 @@
+# Work — 731 RFC: Shared blob storage and document import/export
+
+## Goal (implementer restatement)
+
+- Author `rfc/rfc.md` under this task folder following `tw-rfc-ballot` (`ganda task work 731 --routine rfc`).
+- Ground an evidence matrix in `source/container-apps/web/features/feedback/*blob*`, `Directory.Packages.props`, `skills/tw-slice-isolation/`, `skills/tw-blazor-css-strategy/`, and task `665`.
+- Separate objective security and licensing invariants (never trust client `Content-Type` or extension without magic-byte sniffing; `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff` on untrusted downloads; CSV formula-injection neutralization; permissive NuGet license verification) from Decisions 1–5.
+- Present first-principles options, trade-offs, and an author lean for each decision.
+- Collect independent ballots from different models, including one adversarial review. Record each model and session under `## Reviewer opinions`, re-verify falsifiable package license/AOT/API claims, and complete the tally table.
+- Fold accepted decisions into authoritative artifacts on this host task (Design regions, skill/ADR guidance, or foundational contracts as appropriate, plus child implementation tasks created via `ganda kanban reserve --parent 731 --title "..."` with `Lands-with: 731` for multi-slice implementation — never a separate "Apply RFC resolutions" task).
+- Record ballot outcomes, child task breakdown / deferrals, and validation steps in `work.md` (`## Results`).
+
+## Session
+
+- RFC oracle: Grok 4.7 (2027-01-01)
+- Codex ballot: session `01a2d123-4823-7953-b8f0-bb5ac159078e`, model `gpt-6.3-astra` (the ballot names itself GPT-6)
+- Claude adversarial ballot: model `claude-opus-5-6`, effort high. No session id was printed
+- grok-4.7 first consult hit max turns (log task `30bf2a91-64e5-4d14-8f66-c5d449fded10`) and cast no ballot. The retry ballot is the one in the tally. No session id was printed
+
+## Results
+
+Three reviewers voted A on all five decisions. The shared blob port lives outside `Features`, puts are proxied and create-only, and the receipt exists only after a signature check and a hash. CSV and Excel are Sep, SpreadCheetah, and Sylvan.Data.Excel. No PDF library is pinned. Browser print does not close task 665's unattended-PDF sentence, and that work stays deferred with S3. This task lands the port, the memory store, `CsvFormula`, `ImportPreviewToken`, the print tokens, and the skill rows. Children `731-001`, `731-002`, and `731-003` carry the adapters, the parsers, and the report page. `ganda repo audit --fix` passed 49 checks, and its released-version check set `<Version>` to `2.0.0-beta.56`.
+
+### How to validate
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 57.5s
+- `./bin/dev test source/container-apps/web/platform/blobs/memory-blob-store-tests.cs source/container-apps/web/platform/documents/document-import-tests.cs` — `document-import-tests.cs` passed. `memory-blob-store-tests.cs` failed IDE0007 and IDE0008 before the `var` fix
+- `./bin/dev test source/container-apps/web/platform/blobs/memory-blob-store-tests.cs` — passed in 6.4s after that fix
+- `./bin/dev lint-skills` — 17 skills passed, skill specs valid
+- `ganda repo audit --fix` — 49 passed, 0 failed
+
+## Checklist additions
+
+- Deferred, not filed: the S3 package, presigned uploads, an antivirus implementation, a native or unattended or emailed PDF, a headless browser, a job runner (task 728), and a second `RecipientPreferences` type
+- `731-001` moves Feedback onto the shared store
+- `731-002` adds CSV and Excel import and export
+- `731-003` adds the print-sheet report layout
