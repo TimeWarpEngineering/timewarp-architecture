@@ -10,7 +10,10 @@
 //      (a consumer wiring Postgres by hand via appsettings, environment, or user secrets).
 //   2. The Aspire-injected ConnectionStrings key, whose name IS the database resource name
 //      (constants.cs PostgresDatabaseResourceName); Aspire sets it on every run via WithReference.
-// If neither yields a value the module registers NOTHING and returns. Rationale: the Web.Server
+// Register JobSignal and scoped IJobStore before checking the connection so callers can resolve
+// the store and get InvalidOperationException on enqueue when Postgres is unconfigured.
+// With a connection, the hosted JobWorker runs the singleton JobPump against scoped JobStore.
+// Without one, the module returns after the first two registrations. The Web.Server
 // integration tests direct-host the app WITHOUT Aspire (no injected string), and a template consumer
 // who has the postgres flag but no configured database must still get a running app rather than a
 // startup failure. Under Aspire the string is always present, so the real registrations always run.
@@ -81,6 +84,9 @@ public sealed partial class PostgresDbModule : IModule
       configuration["PostgresDbOptions:ConnectionString"]
       ?? configuration.GetConnectionString(PostgresDatabaseResourceName);
 
+    serviceCollection.AddSingleton<JobSignal>();
+    serviceCollection.AddScoped<IJobStore>(serviceProvider => new JobStore(serviceProvider.GetService<PostgresDbContext>(),
+      serviceProvider.GetRequiredService<JobSignal>(), serviceProvider.GetServices<IJobReader>()));
     if (string.IsNullOrWhiteSpace(connectionString))
     {
       return;
@@ -90,7 +96,8 @@ public sealed partial class PostgresDbModule : IModule
 
     _ = serviceCollection.AddDbContext<PostgresDbContext>
     (
-      dbContextOptionsBuilder => dbContextOptionsBuilder.UseNpgsql(connectionString, NpgsqlOptions(configuration))
+      (serviceProvider, dbContextOptionsBuilder) => dbContextOptionsBuilder.UseNpgsql(connectionString, NpgsqlOptions(configuration))
+        .AddInterceptors(serviceProvider.GetRequiredService<JobSignal>())
     );
 
     serviceCollection
@@ -149,6 +156,11 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IProtectedSecretStore>();
     serviceCollection.AddScoped<IProtectedSecretStore, EfProtectedSecretStore>();
     serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
+#if postgres
+    serviceCollection.AddScoped<JobStore>();
+    serviceCollection.AddSingleton<JobPump>();
+    serviceCollection.AddHostedService<JobWorker>();
+#endif
 
     serviceCollection.RemoveAll<IPaymentReferenceStore>();
     serviceCollection.AddScoped<IPaymentReferenceStore, EfPaymentReferenceStore>();

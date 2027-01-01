@@ -39,6 +39,7 @@ internal static class PostgresSave
       return write();
     }
 
+    Guid efTransactionId = default;
     string? transactionId = null;
     return postgresDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async retryCancellationToken =>
     {
@@ -50,6 +51,7 @@ internal static class PostgresSave
         switch (status)
         {
           case "committed":
+            postgresDbContext.ConfirmJobWake(efTransactionId);
             return;
           case "aborted":
             transactionId = null;
@@ -67,6 +69,7 @@ internal static class PostgresSave
       transactionId = await postgresDbContext.Database.SqlQuery<string>(
         $"SELECT pg_current_xact_id()::text AS \"Value\"")
         .SingleAsync(retryCancellationToken).ConfigureAwait(false);
+      efTransactionId = dbContextTransaction.TransactionId;
       await dbContextTransaction.CommitAsync(retryCancellationToken).ConfigureAwait(false);
     }, cancellationToken);
   }

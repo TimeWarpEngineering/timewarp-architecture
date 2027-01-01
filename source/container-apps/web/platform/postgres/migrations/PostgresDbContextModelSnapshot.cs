@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101132529_MailPreferences";
+    public override string LastMigrationId => "20270101164941_BackgroundJobs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +25,77 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("BackgroundJob", b =>
+            {
+                b.Property<Guid>("id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("attempt")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("cancel_requested")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid?>("claim_token")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("finished_at")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("idempotency_key")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("lease_until")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("next_run_at")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("payload")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("payload_version")
+                    .HasColumnType("integer");
+
+                b.Property<string>("singleton_key")
+                    .HasColumnType("text");
+
+                b.Property<string>("status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("type_name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("worker_id")
+                    .HasColumnType("uuid");
+
+                b.HasKey("id");
+
+                b.HasIndex("claim_token")
+                    .IsUnique()
+                    .HasFilter("claim_token IS NOT NULL");
+
+                b.HasIndex("idempotency_key")
+                    .IsUnique()
+                    .HasFilter("idempotency_key IS NOT NULL");
+
+                b.HasIndex("lease_until")
+                    .HasFilter("status = 'leased'");
+
+                b.HasIndex("next_run_at")
+                    .HasFilter("status = 'pending'");
+
+                b.HasIndex("singleton_key")
+                    .IsUnique()
+                    .HasFilter("singleton_key IS NOT NULL AND status IN ('pending', 'leased')");
+
+                b.ToTable("jobs", "jobs");
+            });
 
         modelBuilder.Entity("DirectoryCheckpoint", b =>
             {

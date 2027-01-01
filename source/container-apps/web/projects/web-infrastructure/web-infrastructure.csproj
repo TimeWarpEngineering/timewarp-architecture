@@ -69,6 +69,7 @@
          dotnet-new while the generator's baked-in namespace is not, breaking every generated app.
          Unconditional: the namespace is identical in source and package mode. -->
     <Using Include="$(TwArchitectureTypedIdsEfNamespace)" />
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
 
   <!-- EF design-time (migrations add / has-pending-model-changes) loads this assembly and reads
