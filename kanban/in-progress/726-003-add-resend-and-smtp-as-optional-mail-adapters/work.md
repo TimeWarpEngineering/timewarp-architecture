@@ -2,6 +2,7 @@
 
 Task 726-003, implementer-codex, claimed task branch.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T15:44:57Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 72725753-31d3-47da-974f-8965a4753759, max-turns 120, artifacts verdict.json — 2027-01-01T15:48:37Z
 
 ## Goal (implementer restatement)
 
@@ -38,3 +39,7 @@ Added optional Resend and SMTP packages behind the existing live mail policy. Re
 - `./bin/dev template-smoke` passed. Expect SmokeDefault and SmokeNoPostgres to build with neither adapter installed.
 - `dotnet pack <adapter.csproj> -c Release --no-build -o artifacts/mail-pack` passed for both projects. Inspected both manifests and confirmed only SMTP depends on MailKit.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings (build settings, gitignore scope, unresolved latest TimeWarp.Mail release, workflow settings and written paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
