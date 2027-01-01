@@ -2,6 +2,8 @@
 
 - Implementation: Codex, task 728-003, uncapped, 2027-01-01 UTC
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T17:00:24Z
+- Review oracle, round 1: general (effort 1), Claude Opus 5.6, reviewed e4c8e368a, 2027-01-02
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0362e860-923a-4dbe-b9ef-c36b0c0c98bd, max-turns 80, artifacts verdict.json — 2027-01-01T17:04:15Z
 
 ## Goal (implementer restatement)
 
@@ -26,3 +28,11 @@ Manual directory sync now takes its named lock on the same PostgreSQL transactio
 - Smoke by holding the legacy integer in one PostgreSQL transaction and attempting manual sync in another. Expect false from TryEnter and DirectoryBusyException from sync. Commit the first transaction and expect acquisition to succeed. Roll back the second and expect a fresh sync to persist its snapshot.
 - Check the template name list against the declared constants and expect distinct keys. Verify the signed UTF-8 test vector and independent local names, then dispose the owning scope and expect the same name to become available.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings (build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths).
+
+### Review
+
+- Round 1 (effort 1, general): 0 bugs, 3 suggestions open (M1, M2, M3). Fix pass requested, no disposition yet. Findings are under `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
