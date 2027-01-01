@@ -288,9 +288,10 @@ after that idle period because the Data Protection key ring is the Postgres tabl
 A background worker in web-server follows the same rule. It does not poll Postgres every 5 minutes
 or less. That poll resets the suspend window. At 0.25 CU it spends the 100 CU-hour grant (about
 180 CU-hours in a 30-day month). Wake is an in-process signal after a commit in this process, a
-wait until the earliest eligible pending job `next_run_at` or lease expiry this process has loaded,
-and one discovery read every 15 minutes. The 15-minute gap still lets Neon suspend. The queue
-worker does not read `jobs.schedules`. The schedules task adds that instant. A discovery read loads
+wait for the earliest loaded deadline, and a discovery read every 15 minutes. The 15-minute gap
+still lets Neon suspend. Once the migration probe reports no pending migrations, startup and
+discovery read the earliest eligible pending job `next_run_at`, eligible lease expiry and unpaused
+`jobs.schedules.next_run_at` in one query. A discovery read loads
 a retry or a lease another replica committed after this process's startup read, including after
 that replica exits. A loaded deadline that is sooner issues no query during its delay. Unattended
 cron needs min replicas 1, which the operator sets. The published default stays 0. Azure Container
@@ -298,7 +299,7 @@ Apps scale-to-zero follows HTTP, not the background loop. `cooldownPeriod` defau
 and replica limits are per revision (https://learn.microsoft.com/en-us/azure/container-apps/scale-app),
 so a job in progress does not keep the replica. The binding rules are `skills/tw-background-jobs`.
 
-why: task 728 (2027-01-01).
+why: task 728 (2027-01-01), task 728-002 review M3 (2027-01-02).
 
 ## Extensions
 

@@ -4,7 +4,7 @@
 
 namespace JobStore_;
 
-internal class Durable_jobs
+internal partial class Durable_jobs
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Durable_jobs>();
@@ -175,12 +175,13 @@ internal class Durable_jobs
 
   private sealed class Commands : DbCommandInterceptor
   {
+    public Func<Task>? BeforeClaim { get; set; }
     private int CommandCount;
     public int Count => Volatile.Read(ref CommandCount);
 
     private void Record(DbCommand dbCommand)
     {
-      if (dbCommand.CommandText.Contains("jobs.jobs", StringComparison.Ordinal)) Interlocked.Increment(ref CommandCount);
+      if (dbCommand.CommandText.Contains("jobs.", StringComparison.Ordinal)) Interlocked.Increment(ref CommandCount);
     }
 
     public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand dbCommand,
@@ -190,11 +191,17 @@ internal class Durable_jobs
       return base.NonQueryExecutingAsync(dbCommand, commandEventData, result, cancellationToken);
     }
 
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand dbCommand,
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand dbCommand,
       CommandEventData commandEventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
       Record(dbCommand);
-      return base.ReaderExecutingAsync(dbCommand, commandEventData, result, cancellationToken);
+      if (BeforeClaim is { } cancel && dbCommand.CommandText.Contains("WITH candidate AS", StringComparison.Ordinal))
+      {
+        BeforeClaim = null;
+        await cancel();
+      }
+
+      return await base.ReaderExecutingAsync(dbCommand, commandEventData, result, cancellationToken);
     }
   }
 

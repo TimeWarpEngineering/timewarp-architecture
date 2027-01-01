@@ -11,6 +11,8 @@
 // jobs.jobs is a shared-type table. A claim is a single conditional UPDATE, so job rows
 // bypass IAggregateRoot version tracking. The EF transaction id ties a local wake to the
 // marked write even when PostgresSave verifies a lost commit reply after transaction disposal.
+// jobs.schedules uses a shared-type table because FOR UPDATE serializes occurrence writes
+// and deadline changes without IAggregateRoot version tracking.
 // ProfileAvatar (schema "profiles", table "profile_avatars") is the custom avatar bytes for one
 // profile. It is not an aggregate. ProfileId is the primary key and a cascade foreign key, so
 // deleting the profile deletes the picture. GetHashAsync reads the hash column only.
@@ -120,6 +122,22 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
     base.OnModelCreating(modelBuilder);
     modelBuilder.Entity<AccountMerge>().ToTable("account_merges", "identity").HasKey(accountMerge => accountMerge.Id);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.SharedTypeEntity<Dictionary<string, object>>("JobSchedule", scheduleEntityTypeBuilder =>
+    {
+      scheduleEntityTypeBuilder.ToTable("schedules", "jobs", tableBuilder =>
+        tableBuilder.HasCheckConstraint("ck_schedule_policy", "missed_run IN ('once', 'skip')"));
+      scheduleEntityTypeBuilder.IndexerProperty<Guid>("id");
+      scheduleEntityTypeBuilder.HasKey("id");
+      scheduleEntityTypeBuilder.IndexerProperty<string>("type_name").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<int>("payload_version");
+      scheduleEntityTypeBuilder.IndexerProperty<string>("payload").HasColumnType("jsonb").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("cron").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("time_zone").IsRequired();
+      scheduleEntityTypeBuilder.IndexerProperty<string>("missed_run").IsRequired().HasDefaultValue("once");
+      scheduleEntityTypeBuilder.IndexerProperty<bool>("paused").HasDefaultValue(false);
+      scheduleEntityTypeBuilder.IndexerProperty<DateTimeOffset>("next_run_at");
+      scheduleEntityTypeBuilder.HasIndex("next_run_at").HasFilter("NOT paused");
+    });
     modelBuilder.SharedTypeEntity<Dictionary<string, object>>("BackgroundJob", jobEntityTypeBuilder =>
     {
       jobEntityTypeBuilder.ToTable("jobs", "jobs");

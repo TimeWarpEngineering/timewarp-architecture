@@ -3,9 +3,10 @@
 #endregion
 
 #region Design
-// Postgres computes relative durations so host clock skew cannot move eligibility. Only a
-// missed claim discards overdue minima. Recovery from an unavailable database uses discovery
-// cadence. A failed heartbeat cancels the handler and leaves unfinished work for reclamation.
+// Postgres computes relative durations so host clock skew cannot move eligibility. Advance due
+// schedules before claiming jobs and recompute deadlines after each advance. An empty claim
+// filters only overdue job minima and always reads the unpaused schedule minimum again.
+// Recovery from an unavailable database uses discovery cadence. A failed heartbeat cancels the handler and leaves unfinished work for reclamation.
 // A normal return still attempts completion even during shutdown or heartbeat failure. The
 // claim token fences that update if another worker has already reclaimed the lease.
 #endregion
@@ -44,9 +45,16 @@ public sealed partial class JobPump(IServiceScopeFactory serviceScopeFactory, Jo
         {
           JobStore jobStore = asyncServiceScope.ServiceProvider.GetRequiredService<JobStore>();
           await jobStore.PruneAsync(cancellationToken).ConfigureAwait(false);
-          TimeSpan? next = await jobStore.NextAsync(futureOnly, cancellationToken).ConfigureAwait(false);
+          JobStore.Deadlines deadlines = await jobStore.ReadDeadlinesAsync(futureOnly, cancellationToken).ConfigureAwait(false);
           futureOnly = false;
-          if (next is { } due && due < Discovery)
+          if (deadlines.Schedule <= TimeSpan.Zero)
+          {
+            JobStore.SchedulePause? schedulePause = await jobStore.AdvanceScheduleAsync(cancellationToken).ConfigureAwait(false);
+            if (schedulePause is not null) SchedulePaused(logger, schedulePause.Key, schedulePause.Reason);
+            continue;
+          }
+
+          if (deadlines.Earliest is { } due && due < Discovery)
           {
             if (due <= TimeSpan.Zero)
             {
@@ -130,6 +138,9 @@ public sealed partial class JobPump(IServiceScopeFactory serviceScopeFactory, Jo
       return false;
     }
   }
+
+  [LoggerMessage(Level = LogLevel.Error, Message = "Paused schedule {ScheduleId}. {Reason}")]
+  private static partial void SchedulePaused(ILogger logger, Guid scheduleId, string reason);
 
   [LoggerMessage(Level = LogLevel.Error, Message = "Postgres job worker operation failed.")]
   private static partial void WorkerError(ILogger logger, Exception exception);
