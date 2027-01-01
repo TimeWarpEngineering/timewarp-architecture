@@ -26,8 +26,11 @@
 - Round 3 general review, effort 2, Codex session 01a2d196-2a41-7121-a90c-c4ef6461977e, bound 120 (harness uncapped). Read-only task and validation cross-check by gpt-6.2-sol.
 - Fix pass implement-fix-4: Grok 4.7 (2027-01-01). Addresses review round 3 M9.
 - Implement oracle: implement-fix-4 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d197-5335-7302-8231-0198d67a821c, max-turns 500, Done — 2027-01-01T14:33:47Z
+- Round 4 general review, effort 2, Codex session 01a2d1ac-ed0f-7890-a365-13f53695a73c, bound 120 (harness uncapped). Read-only delta check by gpt-6-luna.
 
 ## Results
+
+**Review disposition — clean.** Four rounds, general roster, effort 2. All nine bugs are fixed. No suggestions, nits, open findings, exceptions or escalations. Round 4 verified that Decision 4, the shipped skill and child 728-002 preserve a nearer schedule after an empty claim. Child 728-001 still works without the schedule table. The cancellation race is a required future test on 728-002. The recorded gates below cover this guidance change. See [framework](review/review-framework.md), [round 4 review](review/round-4/merged.md) and [verdict](review/round-4/verdict.json).
 
 Review round 3 left M9 open. This pass closes it. An empty claim still drops the job instant that returned no row. After the schedule migration it reads the earliest not-paused schedule instant back into the set, and the discovery read is the next wake only when no earlier job deadline and no earlier schedule deadline remain. A known schedule one minute out is not held for the 15-minute discovery read, so a skip schedule does not miss that occurrence. The queue worker still has no schedule minimum and still does not read `jobs.schedules`. Round 1's M2–M6 and round 2's M1, M7, and M8 stay closed.
 
@@ -69,3 +72,4 @@ The goal is unchanged: do not keep Neon awake, and do not poll on an interval of
 - Round 2: Changes requested — M1, M7, M8. This pass addresses them. M2–M6 stay closed.
 - Round 3 — M1, M7 and M8 are fixed. M9 was open: an empty claim dropped a known schedule and waited for discovery.
 - Round 3 fix: M9 is closed in the skill, Decision 4, and child 728-002. The queue worker's empty claim is unchanged.
+- Round 4: Done
