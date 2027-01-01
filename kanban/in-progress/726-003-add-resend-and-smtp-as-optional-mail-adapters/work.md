@@ -33,6 +33,13 @@ A live adapter without the fence can mail the world. This task starts after the 
 
 Added optional Resend and SMTP packages behind the existing live mail policy. Resend sends a frozen, keyed HTTP request and verifies signed webhook bytes before recording complaints, permanent bounces or opt-outs. SMTP sends one MIME message over TLS and refuses unrestricted delivery without bounce intake. The template host and generated applications retain the development sender without either adapter. The release guard checks 15 packages, architecture conformance enforces host isolation, and the fast CI group runs the adapter suite. Resend retrieves the provider’s wire Message-ID for threading.
 
+### Review disposition
+
+- Two rounds, effort 2, roster `general`. Outcome: accepted-exceptions, 0 open.
+- Fixed: 3 bugs (M1, M2, M3) and 2 suggestions (M4, M5). Wontfix: 1 nit (M6, constructed trigger: two HttpClient timeouts in a host without the standard resilience handler).
+- The reviewer could not open the cited Resend page (web access denied). The `message_id` lookup has not been checked against the live API. If the field is missing, the send stays accepted with a null MessageId.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ### How to validate
 
 - Smoke with `./bin/dev build`. Passed with zero warnings and zero errors after correcting naming and namespace diagnostics. The standalone entry point was then adjusted for runfile compilation and the project rebuilt by its test gate.
@@ -51,7 +58,7 @@ Added optional Resend and SMTP packages behind the existing live mail policy. Re
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Done
 ## Fix pass notes
 
 Round 1 covers the release inventory, architecture edges, CI test discovery, Resend wire identity and template exclusions. The goal and checklist above still apply.
