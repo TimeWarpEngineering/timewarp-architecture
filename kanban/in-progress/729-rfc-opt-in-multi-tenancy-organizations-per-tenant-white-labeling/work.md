@@ -30,6 +30,7 @@ Author an opt-in multi-tenancy RFC on this task and fold the accepted decisions 
 
 - Round 1 review, general, effort 2, turn cap 120. Codex session 01a2d153-c55f-77e2-9a10-27e5960149e6 with read-only source lookup by gpt-6-luna (/root/lookup).
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T12:59:25Z
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d155-7ef1-70f2-ba2f-1cdb59c7d02e, max-turns 500, Done — 2027-01-01T13:12:28Z
 
 ## Spec corrections
 
