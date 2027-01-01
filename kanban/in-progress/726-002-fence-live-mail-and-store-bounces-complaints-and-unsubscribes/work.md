@@ -4,6 +4,7 @@ Implement oracle for 726-002 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T13:50:48Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 04ef85f6-3516-4fa6-b8f8-06e9e45e01a9, max-turns 200, artifacts verdict.json — 2027-01-01T13:57:25Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T14:15:35Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T14:46:24Z
 
 ## Goal (implementer restatement)
 
@@ -39,6 +40,10 @@ Fix pass 2 addresses M1–M9 from round 1, including the emitted form, browser r
 - M6–M7. Replace /mail/status with generated AdminAccess operations and state actions, register the Mail tag and snapshot types, and show the last outcome and UTC time separately. TWA0026 now checks Razor declaration files containing user-authored component methods.
 - M8–M9. Share a MIME writer between development pickup and fenced inspection and document keyed senders and the default fence.
 
+### CI fix pass 3
+
+Run 53151034045 exposed a PostgreSQL-only namespace import after the admin handlers were added. Web application now imports TimeWarp.Mail for both variants. The SPA catalog and delegation tests explicitly check the two human-only administrator actions and their browser session requirement. Endpoint authorization is unchanged.
+
 ## Results
 
 Live mail now checks the recipient allowlist and local suppression records before delivery. Announcement and lifecycle messages require a working unsubscribe path. PostgreSQL hosts store suppressions and opt-outs durably, and unrestricted delivery requires both stores. Administrators can inspect the settings and send a test through the same pipeline. See the [mail page](evidence/admin-mail.png), [unsubscribe confirmation](evidence/mail-unsubscribe.png) and [success message](evidence/mail-unsubscribe-success.png).
@@ -57,6 +62,15 @@ Live mail now checks the recipient allowlist and local suppression records befor
 - `tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` passed.
 - Earlier implementation gates passed for `./bin/dev db add-migration MailPreferences`, `./bin/dev check-version`, SmokeDefault under `./bin/dev template-smoke` and `./bin/dev template-smoke --variant SmokeNoPostgres` after the data protection import fix.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including an unresolved latest TimeWarp.Mail release.
+
+#### CI fix pass 3
+
+- `./bin/dev build` passed with zero warnings and errors on the final code.
+- Ran `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/action-catalog-tests.cs` in one invocation.
+- `source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs` passed all 12 runfile tests, including the browser-session and policy assertions.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/action-catalog-tests.cs` passed all 10 tests via the project class filter. This file has no standalone runfile guard.
+- Smoke with `./bin/dev template-smoke --variant SmokeNoPostgres`. Expect both admin handlers to compile without PostgreSQL. Passed, including the generated CLI build and Jaribu tests.
+- `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths.
 
 ### Review disposition
 
