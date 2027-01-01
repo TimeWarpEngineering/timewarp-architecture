@@ -49,11 +49,29 @@ internal partial class Durable_jobs
     }
 
     (await postgresDbContext.RolesDbSet.AnyAsync(role => role.Name == "Queue auditor")).ShouldBeTrue();
-    await postgresDbContext.Database.ExecuteSqlAsync($"UPDATE jobs.jobs SET status = 'dead'");
+    await postgresDbContext.Database.ExecuteSqlAsync($"UPDATE jobs.jobs SET status = 'dead', finished_at = now(), attempt = 8");
     await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction secondDbContextTransaction = await postgresDbContext.Database.BeginTransactionAsync();
     (await jobStore.EnqueueAsync(request, 1, singletonKey: "group")).ShouldBeTrue();
     await secondDbContextTransaction.CommitAsync();
+    ListJobs.JobRow deadJobRow = (await jobStore.ListAsync("dead", 0, default)).Jobs.Single();
+    (await jobStore.ApplyAsync(deadJobRow.Key, ManageJob.JobOperation.Retry, default)).ShouldBeFalse();
+    (await jobStore.ListAsync("dead", 0, default)).Jobs.Single().ShouldBe(deadJobRow);
     (await CountAsync(postgresDbContext, "pending")).ShouldBe(1);
+  }
+
+  public static async Task Dead_jobs_show_the_most_recent_finish_first()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await InsertAsync(connection, 1, 2);
+    await using PostgresDbContext postgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    await postgresDbContext.Database.ExecuteSqlAsync($"""
+      UPDATE jobs.jobs SET status = 'dead', finished_at = now() - payload_version * interval '1 hour',
+        next_run_at = now() - payload_version * interval '1 hour'
+      """);
+
+    ListJobs.Response response = await Queue(postgresDbContext).ListAsync("dead", 0, default);
+    response.Jobs.Length.ShouldBe(2);
+    response.Jobs[0].FinishedAt.ShouldNotBeNull().ShouldBeGreaterThan(response.Jobs[1].FinishedAt.ShouldNotBeNull());
   }
 
   private sealed class LostReply(string connection, bool replace) : DbTransactionInterceptor

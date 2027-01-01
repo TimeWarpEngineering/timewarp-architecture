@@ -28,6 +28,16 @@
     await LoadAsync(Status, Offset);
   }
 
+  private static string StatusLabel(string status) => status switch
+  {
+    "pending" => "Pending",
+    "leased" => "Running",
+    "dead" => "Dead",
+    "cancelled" => "Cancelled",
+    "succeeded" => "Succeeded",
+    _ => status
+  };
+
   private static string Utc(DateTimeOffset instant) =>
     instant.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -38,7 +48,7 @@
     <div class="twe-stack">
       <Section Title="Queue">
         <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" VerticalAlignment="VerticalAlignment.Center">
-          <FilterSelect Label="Status" Items="@ListJobs.Statuses" OptionText="@(static value => value)"
+          <FilterSelect Label="Status" Items="@ListJobs.Statuses" OptionText="@StatusLabel"
                         Value="@Status" ValueChanged="@(value => LoadAsync(value, 0))" Disabled="@Busy" />
           <FluentButton Disabled="@Busy" OnClick="@(() => LoadAsync(Status, Offset))">Refresh</FluentButton>
         </FluentStack>
@@ -52,15 +62,21 @@
           {
             <div class="job-row" @key="row.Key">
               <div><strong>@row.TypeName</strong><br /><small>@row.Key</small></div>
-              <span>@row.Status · Attempt @row.Attempt</span>
-              @if (row.Status == "pending")
-              {
-                <span>Next run @Utc(row.NextRunAt)</span>
-              }
-              else if (row.CancelRequested)
-              {
-                <span>Cancellation requested</span>
-              }
+              <span>@StatusLabel(row.Status) · Attempt @row.Attempt</span>
+              <span>
+                @if (row.Status == "pending")
+                {
+                  <text>Next run @Utc(row.NextRunAt)</text>
+                }
+                else if (row.FinishedAt is { } finished)
+                {
+                  <text>Finished @Utc(finished)</text>
+                }
+                else if (row.CancelRequested)
+                {
+                  <text>Cancellation requested</text>
+                }
+              </span>
               <AuthorizeView Policy="@PermissionIds.AdminJobsManage">
                 @if (row.Status == "dead")
                 {
@@ -75,7 +91,7 @@
           }
           @if (snapshot.Jobs.Length == 0)
           {
-            <p>No @Status jobs on this page.</p>
+            <p>No jobs with status @StatusLabel(Status) on this page.</p>
           }
           @if (Offset > 0 || snapshot.HasMore)
           {

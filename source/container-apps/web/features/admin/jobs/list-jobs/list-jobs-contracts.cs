@@ -11,7 +11,7 @@ public static partial class ListJobs
   public const int PageSize = 50;
   public static IReadOnlyList<string> Statuses { get; } = ["pending", "leased", "dead", "cancelled", "succeeded"];
 
-  public sealed record JobRow(Guid Key, string TypeName, string Status, int Attempt, DateTimeOffset NextRunAt, bool CancelRequested);
+  public sealed record JobRow(Guid Key, string TypeName, string Status, int Attempt, DateTimeOffset NextRunAt, DateTimeOffset? FinishedAt, bool CancelRequested);
   public sealed record ScheduleRow(Guid Key, string TypeName, string Cron, string TimeZone, DateTimeOffset NextRunAt, bool Paused);
 
   [ApiRoute("api/admin/jobs", HttpVerb.Get)]

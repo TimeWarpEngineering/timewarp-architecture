@@ -37,7 +37,9 @@ partial class JobsState
       {
         await Publisher.Publish(new OutcomeNotification(
           response.Changed ? MessageBarIntent.Success : MessageBarIntent.Warning,
-          response.Changed ? "Update applied." : "The row has changed. Review the refreshed list."), cancellationToken);
+          response.Changed ? "Update applied." : response.JobOperation == JobOperation.Retry
+            ? "Retry unavailable. The job is no longer dead or another active job holds the same singleton key."
+            : "The row has changed. Review the refreshed list."), cancellationToken);
       }
     }
   }

@@ -11,6 +11,10 @@ public sealed partial class ManageJob
   public sealed class Handler(IJobAdministration jobAdministration) : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken) =>
-      new Response { Changed = await jobAdministration.ApplyAsync(command.Key, command.JobOperation, cancellationToken).ConfigureAwait(false) };
+      new Response
+      {
+        JobOperation = command.JobOperation,
+        Changed = await jobAdministration.ApplyAsync(command.Key, command.JobOperation, cancellationToken).ConfigureAwait(false)
+      };
   }
 }

@@ -180,9 +180,11 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
   {
     List<ListJobs.JobRow> rows = await RequiredPostgresDbContext.Database.SqlQuery<ListJobs.JobRow>($"""
       SELECT id AS "Key", type_name AS "TypeName", status AS "Status", attempt AS "Attempt",
-             next_run_at AS "NextRunAt", cancel_requested AS "CancelRequested"
+             next_run_at AS "NextRunAt", finished_at AS "FinishedAt", cancel_requested AS "CancelRequested"
       FROM jobs.jobs WHERE status = {status}
-      ORDER BY next_run_at, id LIMIT {ListJobs.PageSize + 1} OFFSET {offset}
+      ORDER BY CASE WHEN status IN ('pending', 'leased') THEN next_run_at END,
+               CASE WHEN status IN ('succeeded', 'cancelled', 'dead') THEN finished_at END DESC NULLS LAST,
+               id LIMIT {ListJobs.PageSize + 1} OFFSET {offset}
       """).ToListAsync(cancellationToken).ConfigureAwait(false);
     ListJobs.ScheduleRow[] schedules = await RequiredPostgresDbContext.Database.SqlQuery<ListJobs.ScheduleRow>($"""
       SELECT id AS "Key", type_name AS "TypeName", cron AS "Cron", time_zone AS "TimeZone",
@@ -202,16 +204,29 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
     {
       ManageJob.JobOperation.CancelPending => CancelAsync(JobId.From(key), false, cancellationToken),
       ManageJob.JobOperation.CancelLeased => CancelAsync(JobId.From(key), true, cancellationToken),
-      ManageJob.JobOperation.Retry => TransitionAsync($"""
-        UPDATE jobs.jobs SET status = 'pending', attempt = 0, next_run_at = now(), finished_at = NULL, cancel_requested = false
-        WHERE id = {key} AND status = 'dead'
-        """, cancellationToken),
+      ManageJob.JobOperation.Retry => RetryAsync(key, cancellationToken),
       ManageJob.JobOperation.Pause or ManageJob.JobOperation.Resume => TransitionAsync($"""
         UPDATE jobs.schedules SET paused = {jobOperation == ManageJob.JobOperation.Pause}
         WHERE id = {key} AND paused = {jobOperation == ManageJob.JobOperation.Resume}
         """, cancellationToken),
       _ => throw new ArgumentOutOfRangeException(nameof(jobOperation))
     };
+
+  private async Task<bool> RetryAsync(Guid key, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await TransitionAsync($"""
+        UPDATE jobs.jobs SET status = 'pending', attempt = 0, next_run_at = now(), finished_at = NULL, cancel_requested = false
+        WHERE id = {key} AND status = 'dead'
+        """, cancellationToken).ConfigureAwait(false);
+    }
+    catch (Npgsql.PostgresException postgresException) when (
+      postgresException.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation && postgresException.ConstraintName == "IX_jobs_singleton_key")
+    {
+      return false;
+    }
+  }
 
   private async Task<bool> TransitionAsync(FormattableString updateFormattableString, CancellationToken cancellationToken)
   {

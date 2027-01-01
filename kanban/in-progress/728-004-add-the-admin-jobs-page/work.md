@@ -21,6 +21,8 @@ Counters and the execute span are 728-001. This page reads the rows those tasks 
 
 ## Notes
 
+- Fix pass for M1 through M4 retains the goal above. Cover a blocked singleton retry and recent finished jobs, align the action column and label queue states for operators.
+
 - Located the single parent RFC in kanban/in-progress and followed the resolved Decision 5 in the RFC and skills/tw-background-jobs.
 - The existing postgres template exclusion removes both jobs feature folders in generated apps without Postgres. The shared permission catalog follows the admin feedback precedent.
 - Reused JobStore.CancelAsync and CompleteAsync for the race cases. The status observed on the page determines the cancellation predicate. The worker keeps ownership of a leased row.
@@ -28,9 +30,19 @@ Counters and the execute span are 728-001. This page reads the rows those tasks 
 
 ## Results
 
-Added `/admin/jobs` for inspecting the queue by status and seeing recurring schedules in UTC. The Administrator migration grants separate read and manage permissions. Operators can retry dead jobs, cancel pending jobs, request cancellation from a worker, and pause or resume schedules. Conditional updates preserve worker completions when a page is stale.
+Added `/admin/jobs` for inspecting the queue by status and seeing recurring schedules in UTC. The Administrator migration grants separate read and manage permissions. Operators can retry dead jobs, cancel pending jobs, request cancellation from a worker, and pause or resume schedules. Conditional updates preserve worker completions when a page is stale. Retry leaves a dead job untouched if a newer active job holds its singleton key. Finished jobs show their UTC completion time with the newest first. The queue labels leased jobs as Running and keeps actions aligned across statuses.
 
 ### How to validate
+
+- Smoke the Dead filter with two finished jobs and a newer Pending job sharing the latest dead job's singleton key. Select Retry for that dead job.
+- Expect the newest finish first, Retry aligned with Pause, and a warning about the singleton key. Both the dead and pending rows should remain unchanged.
+- Fix pass `./bin/dev build` passed with zero warnings and zero errors after correcting TWA0023 on the test variable.
+- Fix pass `./bin/dev test tests/container-apps/web/web-infrastructure-tests/job-queue-tests.cs` passed all 20 Durable_jobs tests via the project runner (no standalone guard), including singleton refusal and newest-first ordering.
+
+- Playwright CLI passed on a fresh Aspire database. Verified [Pending](evidence/admin-jobs.png), [Dead after a refused retry](evidence/admin-jobs-dead.png), and the Running empty state. Both Retry buttons and Pause had the same horizontal position. Postgres retained the dead job at attempt eight and the pending job at zero.
+- Fix pass `ganda repo audit --fix` passed 49 checks with zero failures and five warnings about build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths.
+
+#### Original implementation checks
 
 - Smoke with `Postgres__UseDataVolume=false DcpPublisher__RandomizePorts=true ./bin/dev run`. Register the first passkey on a fresh database, open Jobs under Admin and select each status. Retry a dead row, cancel a pending row and pause then resume a schedule.
 - Expect only matching jobs, with management controls gated by `admin.jobs.manage`. Retry returns a row to pending at attempt zero. Cancel removes the selected pending row from the pending view. Pause and resume preserve the scheduled instant.

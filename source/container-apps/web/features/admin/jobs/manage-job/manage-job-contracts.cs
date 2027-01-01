@@ -34,6 +34,8 @@ public static partial class ManageJob
   {
     [Description("Whether the row still matched and was updated.")]
     public bool Changed { get; init; }
+    [Description("Transition requested by the operator.")]
+    public JobOperation JobOperation { get; init; }
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() => _ => new Response();
