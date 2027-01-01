@@ -35,6 +35,11 @@
 // that call is covered too; a caller that retries a whole request supplies its own key.
 // Scoped: depends on the scoped PostgresDbContext. PostgresDbModule registers it in place of the
 // singleton InMemoryCreditLedger when a connection string is present.
+// DebitAsync does not pass a merge redirect, so a debit of a retired principal throws
+// MergedAccountException. CreditAsync follows the successor. A fiat clawback resolves the
+// survivor first (task 727). Both methods commit on their own unless the caller already
+// opened PostgresDbContext.Database.CurrentTransaction. A clawback that also writes a
+// shortfall has to open that transaction itself.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;

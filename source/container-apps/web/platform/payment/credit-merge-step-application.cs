@@ -2,6 +2,13 @@
 // Apply the account merge policy for credit before the source account retires.
 #endregion
 
+#region Design
+// Moves a positive balance from the source principal to the target. The merge key is both
+// the debit operation id and the credit receipt id, so a replay does not move the balance twice.
+// Subscription rows are not this step (task 727). A billing merge step is a sibling and must
+// not reuse this key as a Stripe receipt.
+#endregion
+
 namespace TimeWarp.Architecture.Features;
 
 public sealed class CreditMergeStep(ICreditLedger creditLedger) : IAccountMergeStep

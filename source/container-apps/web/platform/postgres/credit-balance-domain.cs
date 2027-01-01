@@ -8,6 +8,7 @@
 // credit, a conditional update on debit), so EF never tracks or saves this type; it exists for the
 // mapping and for reads. Balance is decimal major units of the account currency, the same unit
 // ICreditLedger uses, and never below zero.
+// The row stays one principal (task 727). An organization plan is not a column on this balance.
 // CreditBalance: Created by the first credit for the principal.
 #endregion
 

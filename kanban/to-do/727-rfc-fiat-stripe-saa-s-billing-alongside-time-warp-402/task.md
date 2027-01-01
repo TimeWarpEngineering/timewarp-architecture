@@ -58,12 +58,12 @@ Resolve the following numbered architectural decisions in `rfc/rfc.md` using `tw
 
 ## Checklist
 
-- [ ] Verify evidence matrix in `rfc/rfc.md` against `source/libraries/timewarp-402/`, `source/container-apps/web/platform/payment/`, `platform/postgres/`, and `features/agentic-checkout/`
-- [ ] Separate objective security/protocol invariants from numbered Decisions 1–6 with first-principles options, trade-offs, and author leans in `rfc/rfc.md`
-- [ ] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo
-- [ ] Complete tally table and resolve any dissent in `rfc/rfc.md`
-- [ ] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 727 --title "..."`) where implementation spans multiple slices
-- [ ] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
+- [x] Verify evidence matrix in `rfc/rfc.md` against `source/libraries/timewarp-402/`, `source/container-apps/web/platform/payment/`, `platform/postgres/`, and `features/agentic-checkout/`
+- [x] Separate objective security/protocol invariants from numbered Decisions 1–6 with first-principles options, trade-offs, and author leans in `rfc/rfc.md`
+- [x] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo
+- [x] Complete tally table and resolve any dissent in `rfc/rfc.md`
+- [x] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 727 --title "..."`) where implementation spans multiple slices
+- [x] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
 
 ## Notes
 

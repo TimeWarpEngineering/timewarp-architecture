@@ -33,6 +33,8 @@
 // store) and reuses the same INwcClient; the limiter singleton is also its ILightningInvoicePermit,
 // so both rails share one invoice cap. PaymentGate gets the scheme; a surface offers the bip122
 // accept only when its options carry LightningExactOptions (today the tip's LightningSettings).
+// Stripe Checkout, the billing portal, and webhook intake do not register here (task 727).
+// The billing host calls this ledger and SettlementFundingService. It must not replace them.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
