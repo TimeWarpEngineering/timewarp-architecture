@@ -16,8 +16,16 @@
 - Architecture ballot: Grok 4.7, subagent 01a2d120-d51a-7420-8175-3704f1413519. The ballot text says session unknown.
 - Operations ballot: claude-opus-5-6, `ganda advisor consult --harness claude --effort high`. No session id in the advisor output.
 - Adversarial ballot: gpt-6.3-astra, Codex session 01a2d121-b5f4-7613-b719-2bbca531a296, Codex v0.180.0, reasoning effort none.
+- Round 1 general review, effort 2, Codex session 01a2d136-fda8-7eb1-b830-51bf460e631e, turn cap 120 (harness uncapped). Read-only source lookup by gpt-6-luna.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-01T12:27:38Z
 
 ## Results
+
+### Review round 1
+
+General review at effort 2 requests a fix pass on task 728. Six bugs remain open (M1–M6), with no suggestions, nits, fixes, or exceptions. The binding guidance needs corrections for retry wakeups, exhausted leases, ambiguous commits, operator cancellation, and payload versions. The validation record lacks generated-template smoke coverage. The original task and implementer restatement agree. Reviewed the recorded gates without rerunning them. See `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json`.
+
+### Implementation
 
 The ballot is 3–0 for a first-party Postgres queue (A), a hybrid lock (D) whose directory key stays `7831286459201`, and a mediator worker request (B) with a claim token. Topology is "A, signal and delay": the worker lives in web-server, wakes on an in-process signal and a delay until a known deadline, and does not poll Postgres while idle. Missed runs default to one catch-up. Packaging stays `#if postgres` with no new template symbol. The page will use `admin.jobs.read` and `admin.jobs.manage`, not `admin.access`. Codex's external kicker is not adopted. The TickerQ pooler sentence is migrations-only and is not treated as a runtime ban.
 
@@ -31,3 +39,7 @@ Deferred, with no kitchen: a dedicated worker host, a broker, automating task 67
 - `./bin/dev lint-skills` — pass, 18 skills, including `tw-background-jobs` (2/2) and the two existing eval specs. The first lint failed `valid-refs` on a cross-skill relative link; the skill now names the path as text.
 - `ganda repo audit --fix` — pass, 50 passed, 0 failed, 4 warnings (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`). `--fix` raised `<Version>` in `source/Directory.Build.props` from `2.0.0-beta.55` to `2.0.0-beta.56`.
 - No test file was added or edited. The C# edits are Design-region comments. `RunDirectoryAsync` still locks `7831286459201`, and `AcaNeonCompute.MinReplicas` is still 0. Covering tests `tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs` have no `#if !JARIBU_MULTI` guard, so they are not a standalone runfile. CI runs them.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
