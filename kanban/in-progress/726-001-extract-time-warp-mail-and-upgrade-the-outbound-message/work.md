@@ -3,6 +3,8 @@ Fri Jan  1 11:56:30 UTC 2027
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T12:28:49Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T12:33:48Z
 - Conflict: verify found origin/master (cc9301d99) conflicting in kanban/in-progress/736-rfc-inbound-email-async-human-agent-reply-loop/task.md; implement merges that commit and resolves (try 1 of 2) — 2027-01-01T12:28:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session aa3a618e-ae7c-4b60-8e00-53a7b3dc4fd4, max-turns 200, artifacts verdict.json — 2027-01-01T12:37:14Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T12:52:06Z
 ## Goal (implementer restatement)
 Move the outbound mail seam into a packable `TimeWarp.Mail` library and replace the plain-text message with the message task 726 resolved. The web app always references the library. No new `.template.config/template.json` symbol. Adapter packages, the live-sender fence, postgres rows, and the one-click endpoint are not this task.
 - Add `source/libraries/timewarp-mail/` (`PackageId` `TimeWarp.Mail`, namespace `TimeWarp.Mail`) and a `UseMailPackages` switch beside `UseIdentityPackages` in root `Directory.Build.props`
@@ -21,6 +23,10 @@ Move the outbound mail seam into a packable `TimeWarp.Mail` library and replace 
 - From-address stays on mail options, not on `EmailMessage`. The development pickup keeps `From: no-reply@localhost`
 Feedback copy, reply, and status notices are `Transactional`. `MailOptions` still has no vendor fields. `MailModule` registers only the development sender and the unconfigured sender; it does not name Resend or SMTP.
 `sourceName` is `TimeWarp.Architecture`. A namespace under that prefix would be rewritten in generated apps and would not match this package. `TimeWarp.Mail` is the namespace that survives packing.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
@@ -60,3 +66,17 @@ Smoke with the commands below. Expect a clean build, saved feedback with false d
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - No test files changed, were named in the finding, or cover this kanban checklist. Smoke with `git diff --exit-code cc9301d99 -- kanban/in-progress/736-*/task.md` and expect no differences.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings.
+
+#### Round 1 review fixes
+
+Added Mail and its three dependency edges to the architecture model (M1). Excluded the mail library from the shipped analyzer inventory and checked library exclusions against template.json (M2). Removed stale release and pin counts (M3), documented the From options and fixed development identity (M4), and registered separate message, memory store and guard test classes (M5). M6 remains marked wontfix for this round.
+
+Smoke with the following commands. Expect no refused project edges, no excluded library in the shipped inventory, and passing message, store and unsubscribe tests.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` installed the changed CLI.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed both selections.
+- `source/container-apps/web/platform/mail/non-transactional-send-guard-tests.cs` passed as a standalone runfile.
+- `tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed through project class selection. It has no standalone JARIBU_MULTI guard.
+- `./bin/dev test --project architecture-conformance-tests` passed. The project exercises `architecture-package-model.cs`, which has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings, including the unpublished TimeWarp.Mail pin.
