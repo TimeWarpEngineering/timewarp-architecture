@@ -32,7 +32,8 @@ internal partial class Durable_jobs
     Clock clock = new();
     await using ServiceProvider serviceProvider = BuildWorker(connection, reader, new Commands());
     JobSignal jobSignal = serviceProvider.GetRequiredService<JobSignal>();
-    JobPump jobPump = new(serviceProvider.GetRequiredService<IServiceScopeFactory>(), jobSignal, clock, [reader], NullLogger<JobPump>.Instance);
+    PauseLogger pauseLogger = new();
+    JobPump jobPump = new(serviceProvider.GetRequiredService<IServiceScopeFactory>(), jobSignal, clock, [reader], pauseLogger);
     using CancellationTokenSource stopCancellationTokenSource = new();
     Task loopTask = jobPump.RunAsync(stopCancellationTokenSource.Token);
     try
@@ -50,8 +51,56 @@ internal partial class Durable_jobs
       (await clock.NextAsync()).Delay.ShouldBe(TimeSpan.FromMinutes(15));
       (await CountAsync(writerPostgresDbContext, "pending")).ShouldBe(1);
       (await writerPostgresDbContext.Database.SqlQuery<DateTimeOffset>($"""
-        SELECT next_run_at AS "Value" FROM jobs.schedules WHERE id = {key}
+        SELECT next_run_at AS "Value" FROM jobs.schedules WHERE id = {key} AND paused
         """).SingleAsync()).ShouldBe(due);
+      pauseLogger.Entries.Single().Message.ShouldContain($"Occurrence key {key:D}:{due:O} already exists.");
+    }
+    finally
+    {
+      await stopCancellationTokenSource.CancelAsync();
+      try { await loopTask; }
+      catch (OperationCanceledException) when (stopCancellationTokenSource.IsCancellationRequested) { }
+    }
+  }
+
+  private sealed class PauseLogger : ILogger<JobPump>
+  {
+    public List<(LogLevel Level, string Message)> Entries { get; } = [];
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => true;
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+      Entries.Add((logLevel, formatter(state, exception)));
+  }
+
+  public static async Task Invalid_cron_pauses_without_advancing_and_logs_once()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await using PostgresDbContext writerPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    var key = Guid.NewGuid();
+    DateTimeOffset due = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    await writerPostgresDbContext.Database.ExecuteSqlAsync($"""
+      INSERT INTO jobs.schedules (id, type_name, payload_version, payload, cron, time_zone, next_run_at)
+      VALUES ({key}, 'future', 2, jsonb_build_object(), 'bad cron', 'UTC', {(object)due})
+      """);
+    Reader reader = new(false);
+    Clock clock = new();
+    PauseLogger pauseLogger = new();
+    await using ServiceProvider serviceProvider = BuildWorker(connection, reader, new Commands());
+    JobPump jobPump = new(serviceProvider.GetRequiredService<IServiceScopeFactory>(), serviceProvider.GetRequiredService<JobSignal>(),
+      clock, [reader], pauseLogger);
+    using CancellationTokenSource stopCancellationTokenSource = new();
+    Task loopTask = jobPump.RunAsync(stopCancellationTokenSource.Token);
+    try
+    {
+      (await clock.NextAsync()).Delay.ShouldBe(TimeSpan.FromMinutes(15));
+      (await writerPostgresDbContext.Database.SqlQuery<DateTimeOffset>($"""
+        SELECT next_run_at AS "Value" FROM jobs.schedules WHERE id = {key} AND paused
+        """).SingleAsync()).ShouldBe(due);
+      (await CountAsync(writerPostgresDbContext, "pending")).ShouldBe(0);
+      (LogLevel logLevel, string message) = pauseLogger.Entries.Single();
+      logLevel.ShouldBe(LogLevel.Error);
+      message.ShouldContain(key.ToString());
+      message.ShouldContain("Expected five cron fields.");
     }
     finally
     {

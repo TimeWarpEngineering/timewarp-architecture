@@ -22,6 +22,8 @@ No new Aspire resource and no external HTTP kicker. Unattended cron on `aca-neon
 
 - Round 1: Blocked — open M1, M2, M3, M4
 
+- Fix pass for M1–M4 removed JobStore.NextAsync, added post-commit error logging and regression coverage, corrected the shipped worker and deployment guidance, and documented schedule ordering and locking in the Design regions.
+
 ## Notes
 
 - The adopted Decision 4 and the task specify one catch-up by default. The earlier draft's default was superseded.
@@ -34,7 +36,7 @@ No new Aspire resource and no external HTTP kicker. Unattended cron on `aca-neon
 
 ## Results
 
-The existing worker now wakes for recurring schedules alongside pending jobs, expiring leases and discovery. The EF migration adds indexed, pausable schedules with five-field cron and IANA time zones. Each due row is locked while the worker inserts an occurrence and advances its deadline in one transaction. Downtime produces one catch-up by default. An empty job claim preserves the next scheduled wake. Microsoft 365 directory sync stays manual and replica settings are unchanged.
+The existing worker now wakes for recurring schedules alongside pending jobs, expiring leases and discovery. The EF migration adds indexed, pausable schedules with five-field cron and IANA time zones. Each due row is locked while the worker inserts an occurrence and advances its deadline in one transaction. Downtime produces one catch-up by default. An empty job claim preserves the next scheduled wake. Invalid schedules and occurrence conflicts pause without moving the deadline. After commit, the worker logs the schedule id and reason. Microsoft 365 directory sync stays manual and replica settings are unchanged.
 
 ### How to validate
 
@@ -43,6 +45,13 @@ The existing worker now wakes for recurring schedules alongside pending jobs, ex
 - `job-queue-tests.cs` passed. Expect supported retries and lease discovery to keep their deadlines.
 - `job-schedule-tests.cs` passed. Expect startup and an empty claim to wake at the one-minute schedule without intermediate queries. Expect a skip occurrence at that wake, one catch-up after downtime, no advance on conflict and local-time conversion across both DST transitions.
 - `ganda repo audit --fix` passed 49 checks with zero failures. Five warnings covered build settings, gitignore scope, TimeWarp.Mail release resolution, workflow settings and unmatched written paths.
+
+#### Round 1 fixes
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors after correcting the TWA0023 test variable name.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/job-schedule-tests.cs` passed all 18 Durable_jobs tests with zero skips. This project file has no standalone JARIBU_MULTI guard. Expect invalid cron to pause the row, retain its deadline, enqueue nothing and log one error with the schedule id and reason. Expect an occurrence conflict to retain the deadline and log the conflicting key.
+- `./bin/dev lint-skills` passed all 19 skills and both evaluation files.
+- `ganda repo audit --fix` passed 48 checks with zero failures and six warnings.
 
 ### Review
 

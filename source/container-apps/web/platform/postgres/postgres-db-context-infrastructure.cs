@@ -11,6 +11,8 @@
 // jobs.jobs is a shared-type table. A claim is a single conditional UPDATE, so job rows
 // bypass IAggregateRoot version tracking. The EF transaction id ties a local wake to the
 // marked write even when PostgresSave verifies a lost commit reply after transaction disposal.
+// jobs.schedules uses a shared-type table because FOR UPDATE serializes occurrence writes
+// and deadline changes without IAggregateRoot version tracking.
 // ProfileAvatar (schema "profiles", table "profile_avatars") is the custom avatar bytes for one
 // profile. It is not an aggregate. ProfileId is the primary key and a cascade foreign key, so
 // deleting the profile deletes the picture. GetHashAsync reads the hash column only.

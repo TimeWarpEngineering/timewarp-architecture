@@ -48,9 +48,6 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
     internal TimeSpan? Earliest => Job is null || Schedule < Job ? Schedule : Job;
   }
 
-  public async Task<TimeSpan?> NextAsync(bool futureOnly, CancellationToken cancellationToken) =>
-    (await ReadDeadlinesAsync(futureOnly, cancellationToken).ConfigureAwait(false)).Earliest;
-
   internal async Task<Deadlines> ReadDeadlinesAsync(bool futureOnly, CancellationToken cancellationToken)
   {
     return await RequiredPostgresDbContext.Database.SqlQuery<Deadlines>($"""
@@ -65,9 +62,14 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
 
   private sealed record Occurrence(Guid Key, string Cron, string Zone, DateTimeOffset Due, DateTimeOffset Current, bool Enqueue);
 
-  internal Task AdvanceScheduleAsync(CancellationToken cancellationToken) =>
-    PostgresSave.ExecuteAsync(RequiredPostgresDbContext, async () =>
+  internal sealed record SchedulePause(Guid Key, string Reason);
+
+  internal async Task<SchedulePause?> AdvanceScheduleAsync(CancellationToken cancellationToken)
+  {
+    SchedulePause? schedulePause = null;
+    await PostgresSave.ExecuteAsync(RequiredPostgresDbContext, async () =>
     {
+      schedulePause = null;
       Occurrence? occurrence = (await RequiredPostgresDbContext.Database.SqlQuery<Occurrence>($"""
         SELECT id AS "Key", cron AS "Cron", time_zone AS "Zone", next_run_at AS "Due", now() AS "Current",
                missed_run = 'once' OR now() < next_run_at + interval '1 minute' AS "Enqueue"
@@ -85,6 +87,7 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
         or TimeZoneNotFoundException or InvalidTimeZoneException)
       {
         await PauseAsync(occurrence, cancellationToken).ConfigureAwait(false);
+        schedulePause = new(occurrence.Key, exception.Message);
         return;
       }
 
@@ -101,6 +104,7 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
         if (inserted == 0)
         {
           await PauseAsync(occurrence, cancellationToken).ConfigureAwait(false);
+          schedulePause = new(occurrence.Key, $"Occurrence key {key} already exists.");
           return;
         }
       }
@@ -108,7 +112,9 @@ public sealed class JobStore(PostgresDbContext? postgresDbContext, JobSignal job
       await RequiredPostgresDbContext.Database.ExecuteSqlAsync($"""
         UPDATE jobs.schedules SET next_run_at = {(object)next} WHERE id = {occurrence.Key}
         """, cancellationToken).ConfigureAwait(false);
-    }, cancellationToken);
+    }, cancellationToken).ConfigureAwait(false);
+    return schedulePause;
+  }
 
   private Task<int> PauseAsync(Occurrence occurrence, CancellationToken cancellationToken) =>
     RequiredPostgresDbContext.Database.ExecuteSqlAsync(
