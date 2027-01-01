@@ -3,6 +3,7 @@
 Implementation 2027-01-02, Codex
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T22:00:24Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69742a96-0aae-46e2-9beb-bef951470023, max-turns 200, artifacts verdict.json — 2027-01-01T22:04:59Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-01T22:40:17Z
 
 ## Goal (implementer restatement)
 Build the inbound inbox, the mailbox cursor, the plain-text reduction, and the development `.eml` intake. No vendor SDK. `web-server` does not reference this library. No new `.template.config/template.json` symbol and no `Use*` switch.
