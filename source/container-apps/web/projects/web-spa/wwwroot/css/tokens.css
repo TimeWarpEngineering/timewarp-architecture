@@ -54,6 +54,8 @@
   --twe-background: #fafafb;
   --twe-paper: #ffffff;
   --twe-paper-2: #f5f5f7;
+  --twe-print-paper: #ffffff;
+  --twe-print-ink: #1a1d28;
 
   /* Semantic */
   --twe-danger: #c2342a;
@@ -245,6 +247,8 @@ body[data-theme="dark"] {
   --twe-background: #292929;
   --twe-paper: #303030;
   --twe-paper-2: #1f1f1f;
+  --twe-print-paper: #ffffff;
+  --twe-print-ink: #1a1d28;
 
   --twe-danger: #ef9a9a;
   --twe-warning: #f5a524;
