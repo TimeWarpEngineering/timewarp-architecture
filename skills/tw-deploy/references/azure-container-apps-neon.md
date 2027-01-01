@@ -285,6 +285,18 @@ Do not add a health check that opens Postgres on a timer. A signed-in cookie sti
 after that idle period because the Data Protection key ring is the Postgres table
 `data_protection.keys`, not the container disk. See [Data Protection key ring](../SKILL.md#data-protection-key-ring).
 
+A background worker in web-server follows the same rule. It does not query Postgres on a timer
+while the queue is empty. A poll every few minutes resets the 5-minute suspend window. At 0.25 CU
+that spends the 100 CU-hour grant (about 180 CU-hours in a 30-day month). Wake is an in-process
+signal after a commit in this process, a wait until a deadline the process already knows, and one
+drain when the process starts. Unattended cron needs min replicas 1, which the operator sets. The
+published default stays 0. Azure Container Apps scale-to-zero follows HTTP, not the background
+loop. `cooldownPeriod` defaults to 300 seconds and replica limits are per revision
+(https://learn.microsoft.com/en-us/azure/container-apps/scale-app), so a job in progress does not
+keep the replica. The binding rules are `skills/tw-background-jobs`.
+
+why: task 728 (2027-01-01).
+
 ## Extensions
 
 The migrations in `source/container-apps/web/platform/postgres/migrations/` use core types only

@@ -62,6 +62,12 @@
 // automatically — ProfileEntityTypeConfiguration no longer calls .IsConcurrencyToken() itself.
 // Port-backed identity entities (Principal/Credential) are not IAggregateRoot, so the convention
 // skips them; they keep store-CAS + a manual .IsConcurrencyToken() without the aggregate auto-increment.
+// RunDirectoryAsync takes a transaction-scoped advisory lock on the directory-sync key inside
+// the caller's transaction. The app connection is the Neon transaction pooler, so a session
+// advisory lock is forbidden: the pooler can hand that backend to the next client. The key
+// integer in that statement stays as written, because a rolling deploy still has a replica
+// locking it. A new name hashes to its own key. A job lease is a row, not this lock.
+// The queue and lock rules are skills/tw-background-jobs.
 #endregion
 
 namespace TimeWarp.Architecture.Persistence;

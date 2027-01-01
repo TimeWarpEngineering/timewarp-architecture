@@ -10,6 +10,12 @@
 // each container's CPU and memory. It publishes no HTTP probe. Aspire does not emit one for
 // Compose, Kubernetes, or ACA, so nothing polls /alive. A probe that opened Postgres would keep
 // Neon awake.
+// A worker in this process must not query Postgres on a timer while idle. Neon suspends five
+// minutes after the last query, and a poll starts that window over. HTTP scale does not see the
+// loop. cooldownPeriod defaults to 300 seconds and replica limits are per revision
+// (https://learn.microsoft.com/en-us/azure/container-apps/scale-app), so a running job does not
+// hold the replica. MinReplicas, MaxReplicas, CpuCores, and Memory stay at the values below.
+// The worker rules are skills/tw-background-jobs.
 // CPU is stored as a double. Azure.Provisioning.BicepSyntax.Value formats it with the invariant
 // culture when it writes Bicep (json('0.25')), so the process culture does not change the literal.
 // ApplyTo: Applies to each declared project when the target is aca-neon. The ingress applies it to

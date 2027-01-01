@@ -55,12 +55,12 @@ Resolve the following numbered architectural decisions in `rfc/rfc.md` using `tw
 
 ## Checklist
 
-- [ ] Verify evidence matrix in `rfc/rfc.md` against `source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs`, `source/container-apps/aspire/`, `Directory.Packages.props`, and Neon/ACA deployment constraints
-- [ ] Separate objective invariants (pooler safety, transactional enqueue, `SmokeNoPostgres` compatibility) from numbered Decisions 1–5 with first-principles options, trade-offs, and author leans in `rfc/rfc.md`
-- [ ] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo and PostgreSQL/Npgsql behavior
-- [ ] Complete tally table and resolve any dissent in `rfc/rfc.md`
-- [ ] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 728 --title "..."`) where implementation spans multiple slices
-- [ ] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
+- [x] Verify evidence matrix in `rfc/rfc.md` against `source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs`, `source/container-apps/aspire/`, `Directory.Packages.props`, and Neon/ACA deployment constraints
+- [x] Separate objective invariants (pooler safety, transactional enqueue, `SmokeNoPostgres` compatibility) from numbered Decisions 1–5 with first-principles options, trade-offs, and author leans in `rfc/rfc.md`
+- [x] Collect independent multi-reviewer ballots (including adversarial review) in `rfc/rfc.md` and re-verify falsifiable claims against the repo and PostgreSQL/Npgsql behavior
+- [x] Complete tally table and resolve any dissent in `rfc/rfc.md`
+- [x] Fold accepted decisions into authoritative artifacts on this task and reserve child implementation tasks (`ganda kanban reserve --parent 728 --title "..."`) where implementation spans multiple slices
+- [x] Record summary, child task breakdown / deferrals, and validation commands in `work.md` (`## Results`)
 
 ## Notes
 
