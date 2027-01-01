@@ -58,27 +58,54 @@ public sealed class InboundInbox
   {
     ArgumentNullException.ThrowIfNull(retrieve);
     ArgumentNullException.ThrowIfNull(consume);
+    List<Exception> failures = [];
     Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find().ToArray());
     foreach (Evidence evidence in pending)
     {
-      if (evidence.EffectKey is null || (evidence.Disposition == Disposition.VerdictPending &&
-          State(evidence.InboundDelivery) != InboxState.Stored))
+      try
       {
-        InboundMessage inboundMessage = await retrieve(evidence.InboundDelivery).ConfigureAwait(false);
-        Record(evidence.InboundDelivery, inboundMessage, evidence.Retries);
+        if (evidence.EffectKey is null || (evidence.Disposition == Disposition.VerdictPending &&
+            State(evidence.InboundDelivery) != InboxState.Stored))
+        {
+          InboundMessage inboundMessage = await retrieve(evidence.InboundDelivery).ConfigureAwait(false);
+          Record(evidence.InboundDelivery, inboundMessage, evidence.Retries);
+        }
+      }
+      catch (Exception exception) when (exception is not (OutOfMemoryException or AccessViolationException or StackOverflowException))
+      {
+        failures.Add(exception);
       }
     }
 
     foreach (InboundDelivery inboundDelivery in pending.Select(itemEvidence => itemEvidence.InboundDelivery))
     {
-      DecideStored(inboundDelivery);
-      Consume(inboundDelivery, consume);
+      try
+      {
+        DecideStored(inboundDelivery);
+        Consume(inboundDelivery, consume);
+      }
+      catch (Exception exception) when (exception is not (OutOfMemoryException or AccessViolationException or StackOverflowException))
+      {
+        failures.Add(exception);
+      }
     }
 
     foreach (string mailboxId in pending.Where(itemEvidence => itemEvidence.InboundDelivery.EventId is null)
       .Select(itemEvidence => itemEvidence.InboundDelivery.Source).Distinct(StringComparer.Ordinal))
     {
-      Advance(mailboxId);
+      try
+      {
+        Advance(mailboxId);
+      }
+      catch (Exception exception) when (exception is not (OutOfMemoryException or AccessViolationException or StackOverflowException))
+      {
+        failures.Add(exception);
+      }
+    }
+
+    if (failures.Count > 0)
+    {
+      throw new AggregateException(failures);
     }
   }
 
@@ -92,6 +119,13 @@ public sealed class InboundInbox
     InboxStore.Commit(inboxRows =>
     {
       Evidence? evidence = inboxRows.Read<Evidence>(inboundDelivery.Key);
+      if (inboundDelivery.EventId is null &&
+          inboxRows.Read<MailboxCursor>("mailboxCursor:" + inboundDelivery.Source) is MailboxCursor mailboxCursor &&
+          mailboxCursor.UidValidity != inboundDelivery.UidValidity)
+      {
+        return false;
+      }
+
       if (evidence is null || evidence.Retries != retries ||
           (evidence.EffectKey is not null && evidence.Disposition != Disposition.VerdictPending))
       {
@@ -111,13 +145,19 @@ public sealed class InboundInbox
       }
 
       InboxEffect? inboxEffect = inboxRows.Read<InboxEffect>(key);
+      Dictionary<string, AttachmentOutcome?> attachments = new(evidence.Attachments ?? []);
+      foreach (string id in inboundMessage.KeptAttachments)
+      {
+        attachments.TryAdd(id, null);
+      }
+
       Save(inboxRows, evidence with
       {
         EffectKey = key,
         Disposition = disposition,
         Retries = attempts,
         Text = inboundMessage.PlainText ?? "",
-        Attachments = evidence.Attachments ?? inboundMessage.KeptAttachments.Distinct().ToDictionary(id => id, _ => (AttachmentOutcome?)null),
+        Attachments = attachments,
       });
       inboxRows.Write(key, new InboxEffect(key, InboxState.Stored, null, inboxEffect?.ExecutedDisposition));
       return true;
@@ -176,7 +216,7 @@ public sealed class InboundInbox
     }
 
     int at = id.IndexOf('@', StringComparison.Ordinal);
-    if (at <= 0 || at != id.LastIndexOf('@', StringComparison.Ordinal) || at == id.Length - 1 ||
+    if (Encoding.UTF8.GetByteCount(id) > 998 || at <= 0 || at != id.LastIndexOf('@', StringComparison.Ordinal) || at == id.Length - 1 ||
         id.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || "<>(),;:\\\"".Contains(character, StringComparison.Ordinal)) ||
         id.Split('@', '.').Any(string.IsNullOrEmpty) ||
         !string.Equals(MimeKit.Utils.MimeUtils.ParseMessageId("<" + id + ">"), id, StringComparison.Ordinal))
@@ -197,6 +237,31 @@ public sealed class InboundInbox
       MailboxCursor? mailboxCursor = inboxRows.Read<MailboxCursor>(key);
       if (mailboxCursor?.UidValidity != uidValidity)
       {
+        foreach (Evidence evidence in inboxRows.Find(mailbox: mailboxId).ToArray())
+        {
+          if (evidence.InboundDelivery.UidValidity == uidValidity)
+          {
+            continue;
+          }
+
+          if (evidence.EffectKey is not string effectKey)
+          {
+            Save(inboxRows, evidence, false);
+            continue;
+          }
+
+          InboxEffect inboxEffect = inboxRows.Read<InboxEffect>(effectKey)!;
+          if (evidence.Disposition == Disposition.VerdictPending)
+          {
+            Save(inboxRows, evidence with { Disposition = Disposition.Rejected });
+            inboxRows.Write(effectKey, inboxEffect with { InboxState = InboxState.Stored, Disposition = null });
+          }
+          else if (inboxEffect.InboxState == InboxState.Consumed)
+          {
+            Save(inboxRows, evidence, false);
+          }
+        }
+
         mailboxCursor = new MailboxCursor(uidValidity, 0);
         inboxRows.Write(key, mailboxCursor);
       }
@@ -243,10 +308,17 @@ public sealed class InboundInbox
       return null;
     }
 
-    foreach (Evidence evidence in inboxRows.Find(mailbox: mailboxId).OrderBy(itemEvidence => itemEvidence.InboundDelivery.Uid))
+    foreach (Evidence evidence in inboxRows.Find(mailbox: mailboxId)
+      .OrderBy(itemEvidence => itemEvidence.InboundDelivery.UidValidity == mailboxCursor.UidValidity)
+      .ThenBy(itemEvidence => itemEvidence.InboundDelivery.Uid))
     {
       if (evidence.InboundDelivery.UidValidity != mailboxCursor.UidValidity)
       {
+        if (evidence.EffectKey is not string oldKey || inboxRows.Read<InboxEffect>(oldKey)?.InboxState == InboxState.Consumed)
+        {
+          Save(inboxRows, evidence, false);
+        }
+
         continue;
       }
 

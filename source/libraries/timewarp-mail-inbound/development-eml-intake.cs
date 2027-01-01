@@ -39,7 +39,7 @@ public sealed class DevelopmentEmlIntake(InboundInbox inboundInbox)
       string[] attachments = mimeMessage.Attachments.Select((_, index) => FormattableString.Invariant($"part-{index}")).ToArray();
       return new InboundMessage(mimeMessage.Headers[HeaderId.MessageId], mimeMessage.TextBody ?? "", decision, attachments);
     }
-    catch (Exception exception) when (exception is FormatException or IOException or ArgumentException or NotSupportedException)
+    catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException)
     {
       return new InboundMessage(null, "", decision, []);
     }

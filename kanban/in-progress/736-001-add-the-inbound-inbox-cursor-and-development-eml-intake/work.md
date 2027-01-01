@@ -1,4 +1,5 @@
 ## Session
+- Fix pass 2, 2027-01-02. Address round 1 M1 through M7 against the goal and checklist below.
 Implementation 2027-01-02, Codex
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-01T22:00:24Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69742a96-0aae-46e2-9beb-bef951470023, max-turns 200, artifacts verdict.json — 2027-01-01T22:04:59Z
@@ -24,6 +25,9 @@ Task 731 is the durable blob port. Until it exists, a kept attachment blocks the
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
+- Fix pass 2 addressed M1–M7. Package and inventory checks now include inbound mail. Replay collects failures while continuing other deliveries and cursor writes. A mailbox reset retires unfetched UIDs and rejects unresolved old verdicts because the old UID can no longer be fetched. Retrieved effects finish before retirement. Interrupted imports propagate I/O errors and retries preserve attachment outcomes.
+- The integration group runs the same restart scenario as memory using PostgresTestAvailability and a fresh database. Only the template repository builds the inbound fixture in web-infrastructure-tests.
+
 ## Notes
 
 - The opt-in module uses the existing PostgresDbOptions connection or the Aspire postgres-db connection. Without a configured database the inbox and cursor live in memory. The first PostgreSQL commit initializes the inbox table and indexes. The role needs schema creation rights.
@@ -34,14 +38,22 @@ Task 731 is the durable blob port. Until it exists, a kept attachment blocks the
 
 ## Results
 
-Add the optional TimeWarp.Mail.Inbound library for authenticated retrieval jobs, message-level reconciliation and mailbox cursor recovery. PostgreSQL persists delivery evidence, consumed dispositions and attachment decisions across restarts. Hosts without PostgreSQL use memory. Development hosts can import local .eml files without trusting sender verdicts. The stock web server has no inbound dependency.
+Add the optional TimeWarp.Mail.Inbound library for authenticated retrieval jobs, message-level reconciliation and mailbox cursor recovery. PostgreSQL persists delivery evidence, consumed dispositions and attachment decisions across restarts. Hosts without PostgreSQL use memory. Development hosts can import local .eml files without trusting sender verdicts. Replay reports delivery failures after processing independent work. A mailbox reset retires obsolete UIDs, and retries keep previous attachment receipts. The stock web server has no inbound dependency.
 
 ### How to validate
 
-- Smoke — run the build, then the two files below together with INBOUND_TEST_POSTGRES pointing at a disposable PostgreSQL database. Expect one proposal per disposition, strictly stronger upgrades only, recovery without webhook redelivery and no cursor movement past unresolved attachments or pending verdicts.
-- `./bin/dev build` passed with 0 warnings and 0 errors.
-- `./bin/dev test tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/issuance-boundary-tests.cs` passed with PostgreSQL 16 enabled.
-  - `inbound-reply-trust-tests.cs` passed 21 tests including memory and PostgreSQL replay, MIME, attachment and Development registration checks.
-  - `issuance-boundary-tests.cs` passed 1 test. Expect successful inbound compilation and an inaccessible verification boundary for web-application.
-- `tests/architecture/architecture-conformance-tests/architecture-package-model.cs` and the test project's global imports are support files without a standalone JARIBU_MULTI guard. CI runs the project suites.
-- `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings (build settings, gitignore scope, unresolved TimeWarp.Mail release, workflow settings and written paths).
+- Smoke — run the following gates with Docker available or PostgresDbOptions__ConnectionString configured for a test server that permits database creation.
+- Expect — independent effects complete despite retrieval and consumer errors. A reset stops obsolete fetches. Failed reads leave no evidence. Unresolved attachments block the cursor. Both stores recover and upgrade each effect only once.
+- `./bin/dev build` passed with 0 warnings and 0 errors after fixing exception handling, test file length and database setup diagnostics.
+- `./bin/dev test tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/inbox-recovery-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs tests/tools/dev-cli-tests/release-packages-tests.cs tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` passed all seven selections.
+  - `inbound-reply-trust-tests.cs` passed 21 tests including oversized IDs and memory replay.
+  - `inbox-recovery-tests.cs` passed 3 tests for failure isolation, UID resets and interrupted imports with attachment retries.
+  - `postgres-inbox-tests.cs` passed 1 live restart test in the integration group.
+  - `release-packages-tests.cs` passed 17 tests including the 16-package inventory.
+  - `analyzer-exception-inventory-tests.cs` passed 23 tests including the generated app exclusions.
+- The last three files run as project selections without standalone JARIBU_MULTI guards. `inbox-replay-case.cs` and `architecture-package-model.cs` are support files exercised through their suites.
+- `issuance-boundary-tests.cs` passed 1 test in the initial implementation. The fix pass did not change that file.
+- `./bin/dev test --project dev-cli-tests` passed.
+- `./bin/dev test --project architecture-conformance-tests` passed all 4 tests after binding the inbound project to its assembly name and adding the integration test dependency.
+- `./bin/dev template-smoke` passed SmokeDefault (734 web, 14 API and 19 common tests) and built SmokeNoPostgres. The generated web infrastructure tests have no inbound dependency.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings covering build settings, gitignore scope, unresolved TimeWarp.Mail release, workflow settings and written paths.

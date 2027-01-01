@@ -39,4 +39,10 @@
   <ItemGroup>
     <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
+  <!--#if (templateRepository)-->
+  <ItemGroup>
+    <ProjectReference Include="../../../../source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj" />
+    <Compile Include="../../../libraries/mail-inbound/inbox-replay-case.cs" />
+  </ItemGroup>
+  <!--#endif-->
 </Project>

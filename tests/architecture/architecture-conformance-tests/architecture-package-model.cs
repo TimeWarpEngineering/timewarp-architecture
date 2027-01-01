@@ -4,7 +4,7 @@
 
 #region Design
 // One package per project the solution lists, bound to its assembly name. That is the project file
-// name, except web-spa, whose <AssemblyName> is Web.Spa (AssemblyNameOverrides). Parents mirror the
+// name, except for the projects listed in AssemblyNameOverrides. Parents mirror the
 // solution folders: Foundation, Libraries, Analyzers, ContainerApps (Api, Grpc, Web, Aspire, Yarp),
 // and Tests. ThirdParty holds the one NuGet id a documented rule names.
 //
@@ -64,7 +64,11 @@ internal static class ArchitecturePackageModel
     "web-server.csproj: the chat API key stays in web-server; the WASM client never references it.";
 
   internal static readonly IReadOnlyDictionary<string, string> AssemblyNameOverrides =
-    new Dictionary<string, string>(StringComparer.Ordinal) { ["web-spa"] = "Web.Spa" };
+    new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+      ["web-spa"] = "Web.Spa",
+      ["timewarp-mail-inbound"] = "TimeWarp.Mail.Inbound",
+    };
 
   internal static readonly IReadOnlyList<PackageDeclaration> Packages =
   [
@@ -80,7 +84,7 @@ internal static class ArchitecturePackageModel
     new("Modules", "Libraries", "timewarp-modules"),
     new("Identity", "Libraries", "timewarp-identity"),
     new("Mail", "Libraries", "timewarp-mail"),
-    new("MailInbound", "Libraries", "timewarp-mail-inbound"),
+    new("MailInbound", "Libraries", AssemblyNameOf("timewarp-mail-inbound")),
     new("MailResend", "Libraries", "timewarp-mail-resend"),
     new("MailSmtp", "Libraries", "timewarp-mail-smtp"),
     new("X402", "Libraries", "timewarp-402"),
@@ -269,6 +273,7 @@ internal static class ArchitecturePackageModel
     new("WebContractsTests", "WebContracts", TestsQuestion),
     new("OwnershipTeaching", "FoundationDomain", TestsQuestion),
     new("OwnershipTeaching", "Generators", TestsQuestion),
+    new("WebInfrastructureTests", "MailInbound", TestsQuestion),
     new("WebInfrastructureTests", "OwnershipTeaching", TestsQuestion),
     new("WebInfrastructureTests", "WebInfrastructure", TestsQuestion),
     new("WebInfrastructureTests", "Testing", TestsQuestion),

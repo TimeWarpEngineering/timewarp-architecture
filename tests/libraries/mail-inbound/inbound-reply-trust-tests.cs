@@ -3,6 +3,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:include global-usings.cs
+#:include inbox-replay-case.cs
 #:property PublishAot=false
 #:property AssemblyName=inbound-reply-trust-tests
 
@@ -28,59 +29,10 @@ internal class InboundReplyTrust_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<InboundReplyTrust_Given_>();
 
-  public static async Task Commit_Should_RecoverAndUpgradeOnce()
+  public static Task Commit_Should_RecoverAndUpgradeOnce()
   {
-    await ExerciseReplay(new MemoryInboxStore(), null);
-    if (Environment.GetEnvironmentVariable("INBOUND_TEST_POSTGRES") is string connection)
-    {
-      await ExerciseReplay(new PostgresInboxStore(connection), connection);
-    }
-  }
-
-  private static async Task ExerciseReplay(InboxStore inboxStore, string? connection)
-  {
-    InboundInbox inboundInbox = new(inboxStore);
-    string source = Guid.NewGuid().ToString("N");
-    string id = source + "@Example.org";
-    InboundDelivery hookInboundDelivery = InboundDelivery.Webhook(source, "event", "object");
-    Should.Throw<ArgumentException>(() => InboundDelivery.Webhook(source, " ", "object"));
-    inboundInbox.Accept(hookInboundDelivery, false).ShouldBeFalse();
-    inboundInbox.State(hookInboundDelivery).ShouldBeNull();
-    inboundInbox.Accept(hookInboundDelivery, true).ShouldBeTrue();
-    inboundInbox.Accept(hookInboundDelivery, true).ShouldBeTrue();
-    inboundInbox = new(connection is null ? inboxStore : new PostgresInboxStore(connection));
-    inboundInbox.State(hookInboundDelivery).ShouldBe(InboxState.RetrievePending);
-    List<InboxWork> work = [];
-    await inboundInbox.Replay(inboundDelivery =>
-    {
-      inboundDelivery.RetrievalId.ShouldBe("object");
-      return Task.FromResult(new InboundMessage("<" + id + ">", "noise", Decision(tokenState: InboundReplyTrust.TokenState.Absent), []));
-    }, work.Add);
-    work.Single().Disposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
-    InboundDelivery scanInboundDelivery = InboundDelivery.Mailbox(source, 1, 4);
-    inboundInbox.StartScan(source, 1);
-    inboundInbox.Accept(scanInboundDelivery, true);
-    inboundInbox.Record(scanInboundDelivery, new InboundMessage(id.ToLowerInvariant(), "proposal", Decision(tokenState: InboundReplyTrust.TokenState.Absent), ["file"]));
-    inboundInbox.Effect(scanInboundDelivery).ShouldBe(inboundInbox.Effect(hookInboundDelivery));
-    inboundInbox.State(scanInboundDelivery).ShouldBe(InboxState.Stored);
-    inboundInbox.Advance(source)!.LastSeenUid.ShouldBe(0u);
-    inboundInbox.DecideStored(scanInboundDelivery);
-    inboundInbox.Consume(scanInboundDelivery, work.Add);
-    work[^1].UntrustedText.ShouldBe("proposal");
-    inboundInbox.Advance(source)!.LastSeenUid.ShouldBe(0u);
-    inboundInbox.ResolveAttachment(scanInboundDelivery, "file", AttachmentOutcome.Dropped);
-    inboundInbox = new(connection is null ? inboxStore : new PostgresInboxStore(connection));
-    await inboundInbox.Replay(_ => throw new InvalidOperationException(), work.Add);
-    inboundInbox.StartScan(source, 1).LastSeenUid.ShouldBe(4u);
-    inboundInbox.StartScan(source, 2).LastSeenUid.ShouldBe(0u);
-    InboundDelivery actionInboundDelivery = InboundDelivery.Webhook(source, "action", "secondInboundDelivery");
-    inboundInbox.Accept(actionInboundDelivery, true);
-    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(id, "ignored", Decision(), [])), work.Add);
-    await inboundInbox.Replay(_ => throw new InvalidOperationException(), work.Add);
-    work.Count.ShouldBe(3);
-    work[^1].Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
-    work[^1].UntrustedText.ShouldBeEmpty();
-    inboundInbox.Effect(scanInboundDelivery)!.ExecutedDisposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+    MemoryInboxStore memoryInboxStore = new();
+    return InboxReplayCase.Run(() => new InboundInbox(memoryInboxStore));
   }
 
   public static async Task Development_Should_IgnoreSenderVerdictsAndBoundRetries()
@@ -132,7 +84,8 @@ internal class InboundReplyTrust_Given_
     InboundInbox inboundInbox = new();
     inboundInbox.StartScan("mailbox", 7);
     HashSet<string> keys = [];
-    foreach (string? id in new string?[] { null, null, "bad id", "bad id" })
+    string oversized = new string('a', 999) + "@example.org";
+    foreach (string? id in new string?[] { null, null, "bad id", "bad id", oversized, oversized })
     {
       var inboundDelivery = InboundDelivery.Mailbox("mailbox", 7, (uint)keys.Count + 1);
       inboundInbox.Accept(inboundDelivery, true);
