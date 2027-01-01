@@ -20,6 +20,8 @@
 - Fix pass implement-fix-2: Grok 4.7 (2027-01-01). Addressed review round 1 M1–M7 in the resolution, the two Stripe fixtures, and the three child checklists.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d164-12b0-79e2-854d-d6bc9816aec1, max-turns 500, Done — 2027-01-01T13:40:32Z
 
+- Round 2 review, general, effort 2, Codex session `01a2d17c-38cf-7f90-81d4-6aca2402d8f5`, uncapped. Read-only fixture and checklist trace by `trace`.
+
 ## Results
 
 Fiat subscriptions stay out of `TimeWarp.402`. A new `TimeWarp.Billing` library owns principal-keyed entitlement, grant, and clawback rules, and `TimeWarp.Billing.Stripe` is a typed HTTP client rather than `Stripe.net`. A one-time pack grants from a Checkout Session's `payment_status` and `amount_total`, and a subscription credit grants from an Invoice's `status` and `amount_paid`, using the documented fixtures beside the RFC. Snapshot writes capture the projection revision before the fetch, compare it under the row lock, and retry a conflict outside the transaction, including a first insert. The operator command also retrieves unresolved Checkout Session ids this server stored. A refund effect records the original debit and shortfall and is not recomputed when the balance later changes. Flat, tiered, and quantity plans share one entitlement read. SmokeBilling uses a separate pin rewrite so both billing packages resolve to `2.0.0-smoke` while the platform pin count stays 11. `past_due` denies access. The `billing` template symbol defaults off. This task folds that into Design regions and three child kitchens. No Stripe package, route, or checkout call landed here.
@@ -60,6 +62,8 @@ The first pass's `./bin/dev test --no-build` of the six ledger and payment files
 
 Round 1, general, effort 2, at `f42e7f58f0b18cde6978b4a86caffcf9532b3dda`. Fix pass requested for seven open bugs (M1–M7). No suggestions, nits, fixes or exceptions. The goal restatement matches the task. This pass corrects the grant inputs, the snapshot revision, reconciliation, the refund effect, plan quotas, the SmokeBilling pin rewrite, and records template smoke. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
+Round 2, general, effort 2, at `5d504c492725eebfc38dddf14552563d5a0554ca`. Seven bugs fixed (M1–M7), one bug open (M8), no suggestions, nits or exceptions. Fix pass requested for the paid subscription invoice fixture. The restatement matches the task. Reviewed the recorded build, smoke, audit and prior targeted tests without rerunning gates. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 ## Checklist additions
 
 - Deferred: Stripe Connect, parent-pays-for-children, `send_invoice` subscriptions, a reconcile timer, `Stripe.net`, Adyen, Braintree, Paddle, and a general ledger.
@@ -81,3 +85,4 @@ None. The children add the libraries. This task does not move the credit ledger.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
+- Round 2: Blocked — open M8
