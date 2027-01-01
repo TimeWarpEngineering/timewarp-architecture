@@ -88,6 +88,7 @@ global using TimeWarp.Mail;
 global using TimeWarp.Architecture.Payment;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Services;
+global using TimeWarp.Architecture.Persistence;
 global using TimeWarp.Architecture.Web.Server;
 global using TimeWarp.Architecture.WebBotAuth;
 global using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
@@ -107,5 +108,4 @@ global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Feedback;
 global using TimeWarp.Architecture.Modules;
-global using TimeWarp.Architecture.Persistence;
 #endif

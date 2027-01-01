@@ -5,6 +5,7 @@
 #region Design
 // Postgres requires the caller's open transaction and releases the lock at transaction end.
 // Without Postgres the DI scope owns a process-local lock. It cannot exclude another process.
+// Re-entering a name in the owning transaction or local scope succeeds without extending its lifetime.
 // Manual directory sync still waits on DirectoryMemory in that configuration.
 // Keep template names in AdvisoryLockNames. Older replicas lock DirectorySyncKey directly,
 // so the directory name must always resolve to that same integer.

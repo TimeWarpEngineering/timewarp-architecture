@@ -27,6 +27,7 @@ internal class AdvisoryLock_Given_
     using (InMemoryAdvisoryLock ownerInMemoryAdvisoryLock = new(advisoryLockRegistry))
     {
       (await ownerInMemoryAdvisoryLock.TryEnter("first")).ShouldBeTrue();
+      (await ownerInMemoryAdvisoryLock.TryEnter("first")).ShouldBeTrue();
       (await contenderInMemoryAdvisoryLock.TryEnter("first")).ShouldBeFalse();
       (await contenderInMemoryAdvisoryLock.TryEnter("second")).ShouldBeTrue();
     }
@@ -44,6 +45,7 @@ internal class AdvisoryLock_Given_
     await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction dbContextTransaction = await ownerPostgresDbContext.Database.BeginTransactionAsync();
     (await ownerPostgresDbContext.Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(7831286459201) AS \"Value\"")
       .SingleAsync()).ShouldBeTrue();
+    (await ownerPostgresDbContext.TryEnter(AdvisoryLockNames.DirectorySync)).ShouldBeTrue();
     await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction competingDbContextTransaction = await contenderPostgresDbContext.Database.BeginTransactionAsync();
     (await advisoryLock.TryEnter(AdvisoryLockNames.DirectorySync)).ShouldBeFalse();
     (await advisoryLock.TryEnter("other")).ShouldBeTrue();

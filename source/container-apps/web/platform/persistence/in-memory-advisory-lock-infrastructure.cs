@@ -18,19 +18,30 @@ public sealed class AdvisoryLockRegistry : IDisposable
 
 public sealed class InMemoryAdvisoryLock(AdvisoryLockRegistry advisoryLockRegistry) : IAdvisoryLock, IDisposable
 {
-  private readonly ConcurrentBag<SemaphoreSlim> Held = new();
+  private readonly Dictionary<string, SemaphoreSlim> Held = new(StringComparer.Ordinal);
+  private readonly System.Threading.Lock HeldLock = new();
 
   public Task<bool> TryEnter(string name, CancellationToken cancellationToken = default)
   {
-    SemaphoreSlim semaphoreSlim = advisoryLockRegistry.Gate(name);
-    if (!semaphoreSlim.Wait(0, cancellationToken)) return Task.FromResult(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    lock (HeldLock)
+    {
+      if (Held.ContainsKey(name)) return Task.FromResult(true);
 
-    Held.Add(semaphoreSlim);
-    return Task.FromResult(true);
+      SemaphoreSlim semaphoreSlim = advisoryLockRegistry.Gate(name);
+      if (!semaphoreSlim.Wait(0, cancellationToken)) return Task.FromResult(false);
+
+      Held.Add(name, semaphoreSlim);
+      return Task.FromResult(true);
+    }
   }
 
   public void Dispose()
   {
-    while (Held.TryTake(out SemaphoreSlim? semaphoreSlim)) semaphoreSlim.Release();
+    lock (HeldLock)
+    {
+      foreach (SemaphoreSlim semaphoreSlim in Held.Values) semaphoreSlim.Release();
+      Held.Clear();
+    }
   }
 }
