@@ -24,7 +24,7 @@ No new Aspire resource and no external HTTP kicker. Unattended cron on `aca-neon
 - Round 1: Blocked — open M1, M2, M3, M4
 
 - Fix pass for M1–M4 removed JobStore.NextAsync, added post-commit error logging and regression coverage, corrected the shipped worker and deployment guidance, and documented schedule ordering and locking in the Design regions.
-
+- Round 2: Done
 ## Notes
 
 - The adopted Decision 4 and the task specify one catch-up by default. The earlier draft's default was superseded.
@@ -57,3 +57,4 @@ The existing worker now wakes for recurring schedules alongside pending jobs, ex
 ### Review
 
 - Round 1 (general, effort 3, claude-opus-5-6) at 2c2a6c0c1: 3 suggestions and 1 nit, all open. No bugs. Disposition pending a fix pass. The goal restatement matches the task, so no misread is recorded. Findings are in `review/round-1/`, with the framework in `review/review-framework.md`.
+- Round 2 (general, effort 2, claude-opus-5-6) at c7731ce02: reviewed the fix delta. M1, M2, M3 and M4 are fixed, and there are no new findings. Final counts: 3 suggestions and 1 nit fixed, 0 open, 0 wontfix. Disposition: clean. The last merged review is in `review/round-2/`.
