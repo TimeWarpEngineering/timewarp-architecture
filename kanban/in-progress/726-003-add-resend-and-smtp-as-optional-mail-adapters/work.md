@@ -24,17 +24,24 @@ A live adapter without the fence can mail the world. This task starts after the 
 - Reference the chosen adapter and call `ResendModule.ConfigureServices` or `SmtpModule.ConfigureServices` after `MailModule.ConfigureServices`. Set `Mail:Sender` to `Resend` or `Smtp` respectively. The keyed registration makes the existing scoped sender factory select `LiveEmailSender`, keeping the fence, feedback limits, durable-store check and category policy intact. Both adapters rely on the application unsubscribe endpoint.
 - Set `Mail:FromAddress` and optionally `Mail:FromDisplayName`. The existing core setters reject line breaks. Supply `Resend:ApiKey` and `Resend:WebhookSecret` through configuration. A receiving host passes the unparsed body and the three Svix header values to scoped `ResendWebhook.HandleAsync`. Reject false, acknowledge true and allow failed store writes to trigger provider redelivery.
 - Resend makes at most one replay. A 429 honors Retry-After up to one minute and defaults to one second. Longer waits and all conflicts surface to the caller. The typed client retains the host's standard resilience pipeline.
+- [Resend's threading guide](https://resend.com/changelog/message-id-for-sent-emails) identifies the wire value as `message_id` on the retrieved email. The adapter refuses an explicit Message-ID before sending because preservation is undocumented. Each accepted POST with a resource UUID gets a separate GET. If the key cannot read email or metadata is unavailable, the result remains accepted with a null MessageId. No resend follows a failed lookup.
 - SMTP uses `Smtp:Host` and `Smtp:Port` (default 587), with optional `Smtp:Username` and `Smtp:Password`. It requires TLS on connect for 465 and STARTTLS otherwise. The SMTP selection rejects unrestricted delivery when the host resolves mail options at startup. No bounce intake ships here.
 - Checked the restored libraries in web-server, web-application and web-spa project.assets.json. All three exclude the adapter libraries, MimeKit and MailKit. No live provider credentials or deliveries were used.
 
 ## Results
 
-Added optional Resend and SMTP packages behind the existing live mail policy. Resend sends a frozen, keyed HTTP request and verifies signed webhook bytes before recording complaints, permanent bounces or opt-outs. SMTP sends one MIME message over TLS and refuses unrestricted delivery without bounce intake. The template host and generated applications retain the development sender without either adapter.
+Added optional Resend and SMTP packages behind the existing live mail policy. Resend sends a frozen, keyed HTTP request and verifies signed webhook bytes before recording complaints, permanent bounces or opt-outs. SMTP sends one MIME message over TLS and refuses unrestricted delivery without bounce intake. The template host and generated applications retain the development sender without either adapter. The release guard checks 15 packages, architecture conformance enforces host isolation, and the fast CI group runs the adapter suite. Resend retrieves the provider’s wire Message-ID for threading.
 
 ### How to validate
 
-- Smoke with `./bin/dev build`. Passed with zero warnings and zero errors after correcting naming, the MailKit extension import and asynchronous disposal.
-- `./bin/dev test tests/libraries/mail-adapters/mail-adapter-tests.cs` passed 5/5 after correcting test compilation. Expect identical replay bytes and keys, rate-limit delay, no conflict replay, authenticated preference updates, MIME round-trip, rejection of hidden headers and the SMTP startup refusal.
+- Smoke with `./bin/dev build`. Passed with zero warnings and zero errors after correcting naming and namespace diagnostics. The standalone entry point was then adjusted for runfile compilation and the project rebuilt by its test gate.
+- `./bin/dev test tests/libraries/mail-adapters/mail-adapter-tests.cs` passed 6/6. Expect identical replay bytes and keys, rate-limit delay, no conflict replay, provider ID lookup without replay, explicit ID rejection, authenticated preference updates, MIME round-trip, rejection of hidden headers and the SMTP startup refusal.
+- `./bin/dev test --project mail-adapter-tests` passed in the fast group. Expect the same suite through Microsoft.Testing.Platform. The new global-usings.cs is an import file.
+- `./bin/dev test --project architecture-conformance-tests` passed. The project model in architecture-package-model.cs permits both adapters to depend on Mail and forbids six host edges.
+- `./bin/dev test --project dev-cli-tests` passed 639/639. The following project files have no standalone runfile guard.
+  - release-packages-tests.cs verifies both additional packages at the shared version.
+  - test-groups-tests.cs verifies MSBuild compiles the runfiles outside the manual startup sandbox.
+  - analyzer-exception-inventory-tests.cs verifies the smoke inventory matches unconditional template exclusions.
 - `./bin/dev check-version` passed for 2.0.0-beta.56 including both adapters.
 - `./bin/dev template-smoke` passed. Expect SmokeDefault and SmokeNoPostgres to build with neither adapter installed.
 - `dotnet pack <adapter.csproj> -c Release --no-build -o artifacts/mail-pack` passed for both projects. Inspected both manifests and confirmed only SMTP depends on MailKit.
@@ -43,3 +50,7 @@ Added optional Resend and SMTP packages behind the existing live mail policy. Re
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+
+## Fix pass notes
+
+Round 1 covers the release inventory, architecture edges, CI test discovery, Resend wire identity and template exclusions. The goal and checklist above still apply.

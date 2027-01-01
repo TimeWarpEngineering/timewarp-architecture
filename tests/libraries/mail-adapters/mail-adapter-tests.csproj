@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+    <PackageReference Include="Shouldly" />
+    <ProjectReference Include="../../../source/libraries/timewarp-mail-resend/timewarp-mail-resend.csproj" />
+    <ProjectReference Include="../../../source/libraries/timewarp-mail-smtp/timewarp-mail-smtp.csproj" />
+  </ItemGroup>
+</Project>

@@ -43,6 +43,8 @@ internal static class ArchitecturePackageModel
     "skills/tw-slice-isolation: shared API shapes live in a contracts assembly, and a reference to it is free.";
   internal const string RouteScanBasis =
     "aspire-app-host.csproj and yarp.csproj (task 107): contracts are compile-time references so the ingress generator and TWA0017 see the routes.";
+  internal const string MailAdapterBasis =
+    "Task 726 Decision 1: optional transports reference Mail. The template host references neither adapter.";
   internal const string AiBasis =
     "web-server.csproj: the server-side chat client (Microsoft.Extensions.AI.OpenAI) stays in web-server.";
   internal const string LayerQuestion =
@@ -78,6 +80,8 @@ internal static class ArchitecturePackageModel
     new("Modules", "Libraries", "timewarp-modules"),
     new("Identity", "Libraries", "timewarp-identity"),
     new("Mail", "Libraries", "timewarp-mail"),
+    new("MailResend", "Libraries", "timewarp-mail-resend"),
+    new("MailSmtp", "Libraries", "timewarp-mail-smtp"),
     new("X402", "Libraries", "timewarp-402"),
 
     new("Analyzers", null, null),
@@ -119,6 +123,7 @@ internal static class ArchitecturePackageModel
     new("FoundationContractsTests", "Tests", "foundation-contracts-tests"),
     new("FoundationInfrastructureTests", "Tests", "foundation-infrastructure-tests"),
     new("IdentityTests", "Tests", "timewarp-identity-tests"),
+    new("MailAdapterTests", "Tests", "mail-adapter-tests"),
     new("X402Tests", "Tests", "timewarp-402-tests"),
     new("AnalyzersTests", "Tests", "timewarp-architecture-analyzers-tests"),
     new("SourceGeneratorTests", "Tests", "timewarp-architecture-sourcegenerator-tests"),
@@ -153,6 +158,8 @@ internal static class ArchitecturePackageModel
     new("Identity", "Generators", LayerQuestion),
     new("Identity", "Attributes", LayerQuestion),
     new("Mail", "Modules", LayerQuestion),
+    new("MailResend", "Mail", MailAdapterBasis),
+    new("MailSmtp", "Mail", MailAdapterBasis),
     new("X402", "Identity", LayerQuestion),
     new("Generators", "Attributes", LayerQuestion),
 
@@ -245,6 +252,8 @@ internal static class ArchitecturePackageModel
     new("FoundationInfrastructureTests", "Attributes", TestsQuestion),
     new("IdentityTests", "Identity", TestsQuestion),
     new("IdentityTests", "Testing", TestsQuestion),
+    new("MailAdapterTests", "MailResend", TestsQuestion),
+    new("MailAdapterTests", "MailSmtp", TestsQuestion),
     new("X402Tests", "X402", TestsQuestion),
     new("AnalyzersTests", "Generators", TestsQuestion),
     new("SourceGeneratorTests", "FoundationContractsGenerators", TestsQuestion),
@@ -290,6 +299,12 @@ internal static class ArchitecturePackageModel
     new("AspireAppHost", "GrpcServer", AppHostSource),
     new("AspireAppHost", "WebServer", AppHostSource),
     new("AspireAppHost", "Yarp", AppHostSource),
+    new("WebServer", "MailResend", MailAdapterBasis),
+    new("WebServer", "MailSmtp", MailAdapterBasis),
+    new("WebApplication", "MailResend", MailAdapterBasis),
+    new("WebApplication", "MailSmtp", MailAdapterBasis),
+    new("WebSpa", "MailResend", MailAdapterBasis),
+    new("WebSpa", "MailSmtp", MailAdapterBasis),
     new("WebSpa", "OpenAiClient", AiSource),
     new("WebApplication", "OpenAiClient", AiSource),
     new("WebInfrastructure", "OpenAiClient", AiSource),

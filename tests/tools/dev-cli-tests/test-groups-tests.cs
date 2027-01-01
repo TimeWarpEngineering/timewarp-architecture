@@ -19,6 +19,35 @@ internal class GroupsOf_Given_
     return Task.CompletedTask;
   }
 
+  public static async Task Runfiles_Should_CompileInTestProjectsUnlessManual()
+  {
+    string root = ReleasePackages_.Repository.Root();
+    string[] projects = RepoTestProjects();
+    const string manualSandbox = "tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs";
+    IEnumerable<string> runfiles = Directory.EnumerateFiles(Path.Combine(root, "tests"), "*.cs", SearchOption.AllDirectories)
+      .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+      .Where(file => file != manualSandbox && !file.Contains("/bin/", StringComparison.Ordinal)
+        && !file.Contains("/obj/", StringComparison.Ordinal))
+      .Where(file => File.ReadLines(Path.Combine(root, file)).Any(line => line.Trim() == TestFileSelection.RunfileGuard));
+
+    foreach (IGrouping<string?, string> folder in runfiles.GroupBy(Path.GetDirectoryName))
+    {
+      string project = projects.Single(path => Path.GetDirectoryName(path) == folder.Key);
+      CommandOutput commandOutput = await DotNet.Builder()
+        .WithArguments("msbuild", Path.Combine(root, project), "-nologo", "-getItem:Compile")
+        .WithNoValidation()
+        .CaptureAsync();
+      commandOutput.ExitCode.ShouldBe(0, project);
+      using JsonDocument jsonDocument = JsonDocument.Parse(commandOutput.Stdout);
+      string[] compiled = jsonDocument.RootElement.GetProperty("Items").GetProperty("Compile").EnumerateArray()
+        .Select(item => item.GetProperty("FullPath").GetString().ShouldNotBeNull()).ToArray();
+      foreach (string runfile in folder)
+      {
+        compiled.ShouldContain(Path.Combine(root, runfile));
+      }
+    }
+  }
+
   public static Task EveryGroup_Should_HaveAProjectInTheMonorepo()
   {
     string[] used = RepoTestProjects()

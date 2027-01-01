@@ -5,6 +5,10 @@
 #region Design
 // Resend retains a key for 24 hours. One replay is immediate for server errors and timeouts.
 // Rate limits wait separately. Conflicts go back to the caller without a replay.
+// https://resend.com/changelog/message-id-for-sent-emails documents message_id on GET.
+// POST returns a resource id and does not guarantee preservation of a custom Message-ID.
+// A failed lookup after acceptance must never cause another send. A send-only key or
+// unavailable metadata leaves the wire id unknown.
 #endregion
 
 namespace TimeWarp.Mail.Resend;
@@ -27,9 +31,14 @@ internal sealed class ResendTransport(HttpClient httpClient, IOptions<MailOption
     string? apiKey = resendOptions.Value.ApiKey;
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
     System.Net.Mail.MailAddress fromMailAddress = new(senderMailOptions.FromAddress, senderMailOptions.FromDisplayName);
-    string messageId = emailMessage.MessageId ?? $"<{Guid.NewGuid():N}@{fromMailAddress.Host}>";
+    if (emailMessage.MessageId is not null)
+    {
+      throw new InvalidOperationException("Resend cannot guarantee preservation of a caller-supplied Message-ID.");
+    }
+
     string key = Guid.NewGuid().ToString("N");
-    byte[] payload = Serialize(emailMessage, fromMailAddress.ToString(), messageId);
+    byte[] payload = Serialize(emailMessage, fromMailAddress.ToString());
+    byte[] receipt;
 
     for (int attempt = 0; ; attempt++)
     {
@@ -59,7 +68,8 @@ internal sealed class ResendTransport(HttpClient httpClient, IOptions<MailOption
         }
 
         httpResponseMessage.EnsureSuccessStatusCode();
-        return new(EmailSendStatus.Accepted, messageId);
+        receipt = await httpResponseMessage.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        break;
       }
       catch (Exception exception) when (attempt == 0 && !cancellationToken.IsCancellationRequested &&
         exception is OperationCanceledException or TimeoutRejectedException or TimeoutException)
@@ -67,14 +77,44 @@ internal sealed class ResendTransport(HttpClient httpClient, IOptions<MailOption
         continue;
       }
     }
+
+    string? messageId = await ReadMessageIdAsync(receipt, apiKey, cancellationToken).ConfigureAwait(false);
+    return new(EmailSendStatus.Accepted, messageId);
   }
 
-  private static byte[] Serialize(EmailMessage emailMessage, string fromMailAddress, string messageId)
+  private async Task<string?> ReadMessageIdAsync(byte[] receipt, string apiKey, CancellationToken cancellationToken)
   {
-    Dictionary<string, string> headers = new(emailMessage.Headers, StringComparer.OrdinalIgnoreCase)
+    try
     {
-      ["Message-ID"] = messageId,
-    };
+      using var sentJsonDocument = JsonDocument.Parse(receipt);
+      if (sentJsonDocument.RootElement.ValueKind != JsonValueKind.Object || !sentJsonDocument.RootElement.TryGetProperty("id", out JsonElement id)
+        || id.ValueKind != JsonValueKind.String || !id.TryGetGuid(out Guid emailId))
+      {
+        return null;
+      }
+
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, $"/emails/{emailId:D}");
+      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+      using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+      if (!httpResponseMessage.IsSuccessStatusCode)
+      {
+        return null;
+      }
+
+      using var emailJsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+      return emailJsonDocument.RootElement.ValueKind == JsonValueKind.Object && emailJsonDocument.RootElement.TryGetProperty("message_id", out JsonElement value)
+        && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    }
+    catch (Exception exception) when (!cancellationToken.IsCancellationRequested &&
+      exception is JsonException or HttpRequestException or OperationCanceledException or TimeoutException or Polly.ExecutionRejectedException)
+    {
+      return null;
+    }
+  }
+
+  private static byte[] Serialize(EmailMessage emailMessage, string fromMailAddress)
+  {
+    Dictionary<string, string> headers = new(emailMessage.Headers, StringComparer.OrdinalIgnoreCase);
     if (emailMessage.InReplyTo is not null)
     {
       headers.Add("In-Reply-To", emailMessage.InReplyTo);
