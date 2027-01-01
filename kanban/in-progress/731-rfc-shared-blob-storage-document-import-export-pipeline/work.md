@@ -11,6 +11,7 @@
 - Record ballot outcomes, child task breakdown / deferrals, and validation steps in `work.md` (`## Results`).
 
 ## Session
+- Round 2 review by Codex, general, effort 2, uncapped (bound 120). Read-only cross-check by gpt-6.2-sol (trace).
 - Round 1 review by Codex, general, effort 3, uncapped. Read-only RFC cross-check by gpt-6-luna (crosscheck).
 
 - RFC oracle: Grok 4.7 (2027-01-01)
@@ -23,6 +24,11 @@
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d152-851a-7cc0-890f-9b82e9746634, max-turns 500, Done — 2027-01-01T13:20:44Z
 
 ## Results
+
+### Review round 2
+
+Clean after two rounds. General, effort 2. Six bugs fixed (M1–M6), zero open, zero wontfix, no suggestions or nits. The goal matches the task. Reviewed the memory store and regression tests, the corrected RFC and child checklists, and the recorded validation including both template variants and version checks. No gates rerun. The print sample in [tokens.png](evidence/tokens.png) clearly labels the paper and ink colors above the home content. See the [framework](review/review-framework.md), [merged review](review/round-2/merged.md) and [disposition in the verdict](review/round-2/verdict.json).
+
 ### Review round 1
 
 General, effort 3. Fix pass requested for six open bugs (M1–M6). No suggestions, nits, fixed findings or accepted exceptions. The restatement matches the task. Reviewed the recorded gates and tokens.png without running the gates. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
@@ -61,3 +67,4 @@ Invariant 2's balloted sentence was: `Content-Disposition` is `attachment` unles
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Fix pass: M1–M6 addressed on this branch. Review round 2 has not run.
+- Round 2: Done
