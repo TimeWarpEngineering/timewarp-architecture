@@ -59,7 +59,9 @@ Add the jobs.jobs migration and a serial Postgres worker in web-server. Enqueue 
 ### Review
 
 - Round 1 (general, effort 3, claude-opus-5-6) at 0e354436a: 1 bug, 2 suggestions, 2 nits, all open. Disposition pending a fix pass. The goal restatement matches the task, so no misread is recorded. Findings are in `review/round-1/`.
+- Round 2 (general, effort 2, claude-opus-5-6) at 46f459ba5: M1 through M5 fixed, no new findings. Final counts: 1 bug, 2 suggestions and 2 nits fixed, 0 open, 0 wontfix. Disposition: clean after 2 rounds. Findings are in `review/round-2/`, with the framework in `review/review-framework.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done
