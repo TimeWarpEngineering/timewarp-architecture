@@ -285,6 +285,21 @@ Do not add a health check that opens Postgres on a timer. A signed-in cookie sti
 after that idle period because the Data Protection key ring is the Postgres table
 `data_protection.keys`, not the container disk. See [Data Protection key ring](../SKILL.md#data-protection-key-ring).
 
+A background worker in web-server follows the same rule. It does not poll Postgres every 5 minutes
+or less. That poll resets the suspend window. At 0.25 CU it spends the 100 CU-hour grant (about
+180 CU-hours in a 30-day month). Wake is an in-process signal after a commit in this process, a
+wait until the earliest eligible pending job `next_run_at` or lease expiry this process has loaded,
+and one discovery read every 15 minutes. The 15-minute gap still lets Neon suspend. The queue
+worker does not read `jobs.schedules`. The schedules task adds that instant. A discovery read loads
+a retry or a lease another replica committed after this process's startup read, including after
+that replica exits. A loaded deadline that is sooner issues no query during its delay. Unattended
+cron needs min replicas 1, which the operator sets. The published default stays 0. Azure Container
+Apps scale-to-zero follows HTTP, not the background loop. `cooldownPeriod` defaults to 300 seconds
+and replica limits are per revision (https://learn.microsoft.com/en-us/azure/container-apps/scale-app),
+so a job in progress does not keep the replica. The binding rules are `skills/tw-background-jobs`.
+
+why: task 728 (2027-01-01).
+
 ## Extensions
 
 The migrations in `source/container-apps/web/platform/postgres/migrations/` use core types only

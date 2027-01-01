@@ -388,6 +388,10 @@ Npgsql stays host-only.
   `WithDataVolume` state across runs.
 - **Actors / outbox** are earned exceptions (Orleans grain-per-entity-ID over the same EF
   store for high-contention single-writer ids), not the default.
+- **Job and schedule rows** are not `IAggregateRoot`. They live on the one `PostgresDbContext`.
+  The in-process worker is the consumer. There is no second context and no broker. The rules
+  are `tw-background-jobs`.
+  why: task 728 (2027-01-01).
 
 ## Add an aggregate — walkthrough
 
