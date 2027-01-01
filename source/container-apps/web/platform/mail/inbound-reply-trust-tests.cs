@@ -12,10 +12,10 @@
 #region Design
 // Each method is one hole the ballot named: no transport, an undecided verdict, a bad token,
 // catch-all mail, a mailbox scan that must not run a named action, a forward, an unverified
-// address, a principal mismatch, a different verified address on the original token, DMARC
-// apart from DKIM, arrival order, and consumption between arrivals. The decision type has no
-// subject field. Issue is internal, so this assembly is a friend and production code outside
-// the web application assembly is not.
+// address, a principal mismatch, a different verified address on the original token, the
+// stored recipient hash against the raw address, DMARC apart from DKIM, arrival order, and
+// consumption between arrivals. The decision type has no subject field. Issue is internal,
+// so this assembly is a friend and production code outside the web application assembly is not.
 #endregion
 
 //-:cnd:noEmit
@@ -107,16 +107,50 @@ namespace TimeWarp.Architecture.Mail
     public static Task DifferentVerifiedAddress_Should_NotBindTheOriginalToken()
     {
       const string newlyVerified = "new@client.example";
+      string originalHash = InboundReplyTrust.RecipientHash(Bookkeeper);
       Disposition(
         verifiedAddrSpec: newlyVerified,
         alignedFrom: newlyVerified,
-        tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+        tokenRecipientHash: originalHash).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
       Disposition(
         purpose: InboundReplyTrust.Purpose.ThreadText,
         verifiedAddrSpec: newlyVerified,
         alignedFrom: newlyVerified,
-        tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
-      Disposition(tokenRecipientAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+        tokenRecipientHash: originalHash).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(tokenRecipientHash: originalHash).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      return Task.CompletedTask;
+    }
+
+    public static Task StoredRecipientHash_Should_UseThePersistedDigest()
+    {
+      string storedHash = InboundReplyTrust.RecipientHash(Bookkeeper);
+      storedHash.Length.ShouldBe(64);
+      storedHash.ShouldBe(storedHash.ToLowerInvariant());
+      Disposition(tokenRecipientHash: storedHash).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      Disposition(tokenRecipientHash: storedHash.ToUpperInvariant()).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      Disposition(tokenRecipientHash: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(
+        purpose: InboundReplyTrust.Purpose.ThreadText,
+        tokenRecipientHash: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(tokenRecipientHash: InboundReplyTrust.RecipientHash("other@client.example"))
+        .ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(tokenRecipientHash: storedHash[..63]).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(
+        alignedFrom: "bookkeeper@CLIENT.example",
+        verifiedAddrSpec: Bookkeeper,
+        tokenRecipientHash: storedHash).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+      Disposition(
+        alignedFrom: "Bookkeeper@client.example",
+        verifiedAddrSpec: "Bookkeeper@client.example",
+        tokenRecipientHash: storedHash).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+      Disposition(
+        provenance: InboundReplyTrust.Provenance.MailboxScan,
+        tokenState: InboundReplyTrust.TokenState.Absent,
+        alignedFrom: "bookkeeper@CLIENT.example",
+        verifiedAddrSpec: Bookkeeper).ShouldBe(InboundReplyTrust.Disposition.UntrustedText);
+      InboundReplyTrust.RecipientHash("bookkeeper@CLIENT.example").ShouldBe(storedHash);
+      InboundReplyTrust.RecipientHash("Bookkeeper@client.example").ShouldNotBe(storedHash);
+      InboundReplyTrust.RecipientHash("not-an-address").ShouldBe(string.Empty);
       return Task.CompletedTask;
     }
 
@@ -276,7 +310,7 @@ namespace TimeWarp.Architecture.Mail
       PrincipalId? tokenPrincipalId = null,
       bool useDefaultPrincipal = true,
       string? verifiedAddrSpec = null,
-      string? tokenRecipientAddrSpec = null)
+      string? tokenRecipientHash = null)
     {
       return InboundReplyTrust.Decide(Decision(
         provenance,
@@ -290,7 +324,7 @@ namespace TimeWarp.Architecture.Mail
         tokenPrincipalId,
         useDefaultPrincipal,
         verifiedAddrSpec,
-        tokenRecipientAddrSpec));
+        tokenRecipientHash));
     }
 
     private static InboundReplyTrust.Decision Decision(
@@ -305,7 +339,7 @@ namespace TimeWarp.Architecture.Mail
       PrincipalId? tokenPrincipalId = null,
       bool useDefaultPrincipal = true,
       string? verifiedAddrSpec = null,
-      string? tokenRecipientAddrSpec = null)
+      string? tokenRecipientHash = null)
     {
       VerifiedPrincipalEmail? verifiedPrincipalEmail = verified
         ? VerifiedPrincipalEmail.VerificationBoundary.Issue(
@@ -326,8 +360,8 @@ namespace TimeWarp.Architecture.Mail
         TokenPrincipalId = tokenState == InboundReplyTrust.TokenState.Authentic ? boundPrincipalId : null,
         VerifiedPrincipalEmail = verifiedPrincipalEmail,
         AlignedFromAddrSpec = alignedFrom,
-        TokenRecipientAddrSpec = tokenState == InboundReplyTrust.TokenState.Authentic
-          ? tokenRecipientAddrSpec ?? alignedFrom
+        TokenRecipientHash = tokenState == InboundReplyTrust.TokenState.Authentic
+          ? tokenRecipientHash ?? InboundReplyTrust.RecipientHash(alignedFrom)
           : null,
       };
     }

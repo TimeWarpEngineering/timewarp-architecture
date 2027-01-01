@@ -9,9 +9,12 @@
 // stay VerdictPending rather than a rejection. SPF-only DMARC, where DMARC passes and DKIM does
 // not, is not attribution.
 // The verified credential carries a principal id. A named action also requires that id to equal
-// the principal stored on the token, and the stored recipient addr-spec to equal the aligned
-// From. An address match with a different principal is not binding. A different verified address
-// of the same principal is not binding either. There is no separate bound flag the caller can set.
+// the principal stored on the token, and the stored recipient hash to equal RecipientHash of the
+// aligned From. That hash is 64 lowercase hex characters: SHA-256 of the UTF-8 canonical
+// addr-spec. The local-part stays as written and the domain is lowercased. Dots, plus tags, and
+// punycode are left alone. Decide compares the 32 digest bytes. A raw addr-spec in the hash
+// column does not bind. An address match with a different principal is not binding. A different
+// verified address of the same principal is not binding either. There is no separate bound flag.
 // A webhook with no token is catch-all noise and is Rejected. A mailbox message with no token
 // can become UntrustedText when both verdicts pass and the address is a VerifiedPrincipalEmail.
 // UntrustedText is display and an in-app proposal. It is not a stage write and not a tool call.
@@ -117,6 +120,18 @@ public static class InboundReplyTrust
   public static bool Finalizes(Disposition disposition) =>
     disposition is Disposition.NamedAction or Disposition.UntrustedText;
 
+  public static string RecipientHash(string addrSpec)
+  {
+    ArgumentNullException.ThrowIfNull(addrSpec);
+    string? canonicalAddrSpec = CanonicalAddrSpec(addrSpec);
+    if (canonicalAddrSpec is null)
+    {
+      return "";
+    }
+
+    return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalAddrSpec)));
+  }
+
   public static ReconciledEffect Reconcile(Disposition executedDisposition, IReadOnlyList<Decision> deliveries)
   {
     Disposition reconciledDisposition = Reconcile(deliveries);
@@ -139,10 +154,7 @@ public static class InboundReplyTrust
 
   private static bool AddressIsVerified(Decision decision) =>
     decision.VerifiedPrincipalEmail is VerifiedPrincipalEmail verifiedPrincipalEmail
-    && string.Equals(
-      verifiedPrincipalEmail.AddrSpec,
-      decision.AlignedFromAddrSpec,
-      StringComparison.Ordinal);
+    && AddrSpecsMatch(verifiedPrincipalEmail.AddrSpec, decision.AlignedFromAddrSpec);
 
   private static bool TokenIsBound(Decision decision)
   {
@@ -156,20 +168,68 @@ public static class InboundReplyTrust
       return false;
     }
 
-    if (string.IsNullOrWhiteSpace(decision.TokenRecipientAddrSpec))
+    return tokenPrincipalId == verifiedPrincipalEmail.PrincipalId
+      && AddrSpecsMatch(verifiedPrincipalEmail.AddrSpec, decision.AlignedFromAddrSpec)
+      && RecipientHashMatches(decision.TokenRecipientHash, decision.AlignedFromAddrSpec);
+  }
+
+  private static bool AddrSpecsMatch(string? leftAddrSpec, string? rightAddrSpec)
+  {
+    string? canonicalLeft = CanonicalAddrSpec(leftAddrSpec);
+    return canonicalLeft is not null
+      && string.Equals(canonicalLeft, CanonicalAddrSpec(rightAddrSpec), StringComparison.Ordinal);
+  }
+
+  private static bool RecipientHashMatches(string? storedHash, string? alignedFromAddrSpec)
+  {
+    if (storedHash is not string persistedHash || !IsSha256Hex(persistedHash) || alignedFromAddrSpec is null)
     {
       return false;
     }
 
-    return tokenPrincipalId == verifiedPrincipalEmail.PrincipalId
-      && string.Equals(
-        verifiedPrincipalEmail.AddrSpec,
-        decision.AlignedFromAddrSpec,
-        StringComparison.Ordinal)
-      && string.Equals(
-        decision.TokenRecipientAddrSpec,
-        decision.AlignedFromAddrSpec,
-        StringComparison.Ordinal);
+    string computedHash = RecipientHash(alignedFromAddrSpec);
+    if (!IsSha256Hex(computedHash))
+    {
+      return false;
+    }
+
+    return CryptographicOperations.FixedTimeEquals(
+      Convert.FromHexString(persistedHash),
+      Convert.FromHexString(computedHash));
+  }
+
+  private static bool IsSha256Hex(string? value)
+  {
+    if (value is null || value.Length != 64)
+    {
+      return false;
+    }
+
+    foreach (char character in value)
+    {
+      if (character is not ((>= '0' and <= '9') or (>= 'a' and <= 'f') or (>= 'A' and <= 'F')))
+      {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private static string? CanonicalAddrSpec(string? addrSpec)
+  {
+    if (string.IsNullOrEmpty(addrSpec))
+    {
+      return null;
+    }
+
+    int at = addrSpec.IndexOf('@', StringComparison.Ordinal);
+    if (at <= 0 || at != addrSpec.LastIndexOf('@', StringComparison.Ordinal) || at == addrSpec.Length - 1)
+    {
+      return null;
+    }
+
+    return addrSpec[..at] + "@" + addrSpec[(at + 1)..].ToLowerInvariant();
   }
 
   public enum Provenance
@@ -248,6 +308,6 @@ public static class InboundReplyTrust
 
     public string? AlignedFromAddrSpec { get; init; }
 
-    public string? TokenRecipientAddrSpec { get; init; }
+    public string? TokenRecipientHash { get; init; }
   }
 }
