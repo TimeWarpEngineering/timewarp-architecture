@@ -1,1 +1,2 @@
 - evidence/admin-jobs.png route /admin/jobs principal Administrator (first passkey account) look at the pending queue, Cancel controls, and the recurring schedule with its UTC next run and Pause control. covers JobsPage
+- evidence/admin-jobs-dead.png route /admin/jobs principal Administrator (first passkey account) look at the refused singleton retry, newest UTC finish first and Retry aligned with Pause. covers JobsPage
