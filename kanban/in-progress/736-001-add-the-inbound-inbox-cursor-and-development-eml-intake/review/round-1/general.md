@@ -1,0 +1,64 @@
+# Review round 1 — general
+
+Written by the host from review/round-1/verdict.json.
+
+- Scope reviewed: 9b63417b6ad7fad9f448d6bdc041af45e9292196..44f92ba6e206bf09d0b284bd58e0e43ca7143e6c
+- Round: 1
+- Axis: general
+- Reviewer: reviewer-claude (claude-opus-5-6)
+- Answer: Blocked
+
+## Findings
+
+
+### M1 — Severity: bug — Status: open
+
+- Location: tests/tools/dev-cli-tests/release-packages-tests.cs:57
+
+Violation. The new packable project breaks the release package-set test. Trigger (produced): any ci (fast) run. Repository_Should_PackTheFifteenPackages enumerates every csproj under source/ and compares the packable ids with a fixed list of 15. TimeWarp.Mail.Inbound is now a 16th and is not in the list. Checked with one targeted command, `dotnet msbuild source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj -getProperty:IsPackable,PackageId,PackageVersion`, which returned IsPackable=true and PackageId=TimeWarp.Mail.Inbound. Impact: the dev-cli-tests project fails and the PR is red. Fix: add "TimeWarp.Mail.Inbound" to the expected list, and update the count in the test name and in the file's Purpose region. Recurrence: this test is already the guard; run it whenever a packable project is added.
+
+### M2 — Severity: bug — Status: open
+
+- Location: tools/dev-cli/services/analyzer-exception-inventory.directives.cs:307
+
+Violation. VendoredPlatformRelativeTrees does not list the new library, so it disagrees with the template exclude list. Trigger (produced): ExcludedLibraries_Should_StayOutsideTheInventory (tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs:287) walks every source/libraries/**/ exclude in template.json and requires IsScanned to be false. For source/libraries/timewarp-mail-inbound/example.cs it is true, because the timewarp-mail entry only matches when followed by '/'. Impact: a second red test in ci (fast). Also, AssertGeneratedAppPackageMode never checks that this tree is absent from a generated app. Fix: add "source/libraries/timewarp-mail-inbound" and "tests/libraries/mail-inbound" to VendoredPlatformRelativeTrees. Both are already in the template.json excludes, which the same test requires. Recurrence: the existing test.
+
+### M3 — Severity: bug — Status: open
+
+- Location: source/libraries/timewarp-mail-inbound/inbound-inbox.cs:62
+
+Violation. One failing delivery stops the whole inbox. Replay awaits retrieve, Record and consume for all pending rows in plain loops with no isolation per delivery. Trigger (produced): retrieve throws for one row, for example a provider 404 on a deleted message, an expunged UID or a timeout. The exception leaves Replay before any other row is fetched and before DecideStored, Consume and Advance run for anything. The row stays pending, so a permanent failure repeats on every pass. A consumer that throws for one effect likewise blocks the remaining effects and every cursor. Record can also throw on sender-supplied data: the Message-Id becomes the PostgreSQL primary key and the indexed effect column with no length limit, and a long incompressible id exceeds the btree row limit. Impact: this loses the RFC Decision 5 rule that one poison message cannot hold the mailbox, and unrelated webhook and mailbox work stops too. Fix: isolate each delivery's fetch/record and decide/consume steps, continue with the others, always run Advance, then report the collected failures (for example as an AggregateException). Treat an over-long Message-Id (RFC line limit 998) as unparsable so it uses the delivery key. Recurrence: a replay test where the first delivery's retrieve throws and the second is still consumed, and the same for a throwing consumer.
+
+### M4 — Severity: bug — Status: open
+
+- Location: source/libraries/timewarp-mail-inbound/inbound-inbox.cs:198
+
+Violation. Mailbox rows from an old UIDVALIDITY never retire. Trigger (produced): the mail server rebuilds a mailbox while a row for the old validity is RetrievePending or VerdictPending, or is Consumed but not yet passed by the cursor. StartScan resets the cursor and leaves those rows pending. Advance skips them with `continue` at line 250, and only Advance clears pending on a mailbox row. Replay therefore asks the host to fetch a UID that no longer exists on every pass, forever. Combined with M3, that failed fetch stops the whole inbox. Already consumed old rows are also re-read on every pass and accumulate. Impact: recovery after a validity change does not finish. Fix: on a mismatch in StartScan, retire the mailbox's old-validity rows that have no retrieved content, since the rescan creates new evidence and the Message-Id key collapses repeats. Let old-validity rows that already have an effect finish their consumer run, then clear pending without waiting for the cursor. Recurrence: a test that accepts a mailbox delivery under validity 1, starts a scan under validity 2, and asserts that Replay does not call retrieve for the old delivery and that consumed old rows leave the pending set.
+
+### M5 — Severity: bug — Status: open
+
+- Location: source/libraries/timewarp-mail-inbound/development-eml-intake.cs:42
+
+Violation. A transient read failure is saved as a finished retrieval. Trigger (produced): the stream throws IOException part way, for example when a local HTTP upload is cut off. Read returns a message with a null Message-Id and no attachments, and Import records it. Record then pins both values for later retries: `evidence.EffectKey ?? EffectKey(...)` at inbound-inbox.cs:101 and `evidence.Attachments ?? ...` at line 120. When a later Replay reads the file successfully, the message keeps the missing-id effect key and its attachments are discarded. Impact: a webhook copy of the same Message-Id becomes a second effect, and the cursor moves past kept attachments that were neither stored nor explicitly dropped. Both break the task's rules. Fix: do not catch IOException in Read. Import calls Read before Accept, so letting it propagate leaves no row and the import can be repeated. Keep the empty-text result for content that cannot be parsed. In Record, merge newly reported attachment ids into the existing outcomes instead of ignoring them. Recurrence: a test with a stream that throws IOException asserting no evidence row, and a VerdictPending retry that reports an additional attachment and asserts the cursor waits for it.
+
+### M6 — Severity: bug — Status: open
+
+- Location: tests/libraries/mail-inbound/inbound-reply-trust-tests.cs:34
+
+Violation. The PostgreSQL store has no CI coverage, and the test hides that. Trigger (produced): INBOUND_TEST_POSTGRES is unset. Nothing in the workflows or the dev CLI sets it, so Commit_Should_RecoverAndUpgradeOnce runs only the memory store and reports a pass. The Design region of tests/common/timewarp-testing/postgres-test-availability.cs states the rule this breaks: a missing database must fail the test, because returning early counts as a pass. Impact: the schema, the advisory lock, the JSON round trip through internal constructors and restart recovery can all regress with CI green. Fix: move the PostgreSQL replay case into a test project in the integration group, which has Docker (for example under tests/container-apps/web/web-infrastructure-tests), and get the connection from PostgresTestAvailability.ResolveAsync. Keep the memory case here and remove the custom environment variable. If the new project needs internal types, add that test assembly as a friend, never the web application. Recurrence: PostgresTestAvailability already fails when no database is available.
+
+### M7 — Severity: suggestion — Status: open
+
+- Location: kanban/in-progress/736-001-add-the-inbound-inbox-cursor-and-development-eml-intake/work.md:37
+
+Opportunity. The recorded Results do not cover everything this change affects. They list the build, the audit and the two new test files. The change also adds a packable project, edits .template.config/template.json, moves files out of generated app content and edits the architecture package model. No run is recorded for dev-cli-tests, architecture-conformance-tests or `dev template-smoke`, which AGENTS.md requires when template output changes. Impact: M1 and M2 went unnoticed. Fix: in the fix pass, run `./bin/dev test --project dev-cli-tests`, `./bin/dev test --project architecture-conformance-tests` and `./bin/dev template-smoke`, and record the results under How to validate. Recurrence: ci (fast) and the PR smoke gate catch the failures later; the record should show they were run first.
+
+## Reviewer notes
+
+Reviewed the full master...HEAD diff, the task, the goal restatement, the recorded Results, and the RFC 736 resolution (Decisions 1 to 6). Also read the code the change reaches: the release package rules, the analyzer inventory, the test groups, the CI workflow, the shared Postgres test helper and PostgresDbModule.
+
+What holds: InboundReplyTrust keeps its decision order and ranks after the move, and the earlier trust assertions are still present. Issue is internal, and only test assemblies are friends. The compilation check has both the passing and the failing result. The web application's InternalsVisibleTo entries were removed. web-server does not reference the library, and no template symbol or Use* switch was added. Unauthenticated transport writes no row. Webhook event ids cannot be blank. Evidence is separate from the effect, and a consumed effect reopens only for a strictly higher disposition. A crash after Consumed still advances the cursor under the attachment rule. The development intake is registered only for Development and ignores sender-written verdicts. PostgreSQL transitions are serialized by a transaction-scoped advisory lock. MimeKit.Core is a MIME parser with no mail transport, so it does not break the no-MailKit and no-vendor rule.
+
+What fails: two repository consistency tests were not updated for the new package (M1, M2). Replay has no isolation between deliveries (M3), old-UIDVALIDITY rows never retire (M4), and a failed file read fixes the wrong identity and attachment list (M5). PostgreSQL coverage is skipped silently in CI (M6), and the validation record omits the affected suites (M7).
+
+The goal restatement repeats the task accurately, so there is no misread to record.
