@@ -30,7 +30,3 @@ The debate and the binding resolution are task 726, Decision 2 refined and Decis
 Feedback copy, reply, and status notices are `Transactional`. `MailOptions` still has no vendor fields. `MailModule` registers only the development sender and the unconfigured sender; it does not name Resend or SMTP.
 
 `sourceName` is `TimeWarp.Architecture`. A namespace under that prefix would be rewritten in generated apps and would not match this package. `TimeWarp.Mail` is the namespace that survives packing.
-
-## Depends on
-
-None. Tasks 726-002 and 726-003 start from this library.

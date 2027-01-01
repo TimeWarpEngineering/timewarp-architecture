@@ -26,4 +26,4 @@ A live adapter without the fence can mail the world. This task starts after the 
 
 ## Depends on
 
-726-002, which depends on 726-001.
+- 726-002

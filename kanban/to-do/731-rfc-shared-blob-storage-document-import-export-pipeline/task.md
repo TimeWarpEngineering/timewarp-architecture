@@ -43,7 +43,7 @@ Resolve the following numbered architectural decisions in `rfc/rfc.md` using `tw
   - Ground an evidence matrix in `source/container-apps/web/features/feedback/*blob*`, `Directory.Packages.props`, `skills/tw-slice-isolation/`, `skills/tw-blazor-css-strategy/`, and task `665`.
   - Separate objective security and licensing invariants (never trust client `Content-Type` or extension without magic-byte sniffing; `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff` on untrusted downloads; CSV formula-injection neutralization; permissive NuGet license verification) from Decisions 1–5.
   - Present first-principles options, trade-offs, and an author lean for each decision.
-  - Collect independent multi-reviewer ballots (including an adversarial reviewer) under `## Reviewer opinions`, re-verify falsifiable package license/AOT/API claims, and complete the tally table.
+  - Collect independent ballots from different models, including one adversarial review. Record each model and session under `## Reviewer opinions`, re-verify falsifiable package license/AOT/API claims, and complete the tally table.
 - Fold accepted decisions into authoritative artifacts on this host task (Design regions, skill/ADR guidance, or foundational contracts as appropriate, plus child implementation tasks created via `ganda kanban reserve --parent 731 --title "..."` with `Lands-with: 731` for multi-slice implementation — never a separate "Apply RFC resolutions" task).
 - Record ballot outcomes, child task breakdown / deferrals, and validation steps in `work.md` (`## Results`).
 
