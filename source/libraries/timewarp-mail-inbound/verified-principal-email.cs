@@ -13,7 +13,7 @@
 // different principal.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail.Inbound;
 
 public sealed class VerifiedPrincipalEmail
 {
@@ -27,7 +27,7 @@ public sealed class VerifiedPrincipalEmail
 
   public string AddrSpec { get; }
 
-  public static class VerificationBoundary
+  internal static class VerificationBoundary
   {
     internal static VerifiedPrincipalEmail Issue(
       PrincipalId principalId,

@@ -32,7 +32,7 @@
 // Anything this order does not allow is Rejected.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail.Inbound;
 
 public static class InboundReplyTrust
 {
@@ -104,18 +104,11 @@ public static class InboundReplyTrust
   public static Disposition Reconcile(IReadOnlyList<Decision> deliveries)
   {
     ArgumentNullException.ThrowIfNull(deliveries);
-    Disposition effectDisposition = Disposition.Rejected;
-    foreach (Decision deliveryDecision in deliveries)
-    {
-      Disposition deliveryDisposition = Decide(deliveryDecision);
-      if (Rank(deliveryDisposition) > Rank(effectDisposition))
-      {
-        effectDisposition = deliveryDisposition;
-      }
-    }
-
-    return effectDisposition;
+    return ReconcileVerdicts(deliveries.Select(Decide));
   }
+
+  internal static Disposition ReconcileVerdicts(IEnumerable<Disposition> verdicts) =>
+    verdicts.DefaultIfEmpty(Disposition.Rejected).MaxBy(Rank);
 
   public static bool Finalizes(Disposition disposition) =>
     disposition is Disposition.NamedAction or Disposition.UntrustedText;
@@ -134,7 +127,11 @@ public static class InboundReplyTrust
 
   public static ReconciledEffect Reconcile(Disposition executedDisposition, IReadOnlyList<Decision> deliveries)
   {
-    Disposition reconciledDisposition = Reconcile(deliveries);
+    return Reconcile(executedDisposition, Reconcile(deliveries));
+  }
+
+  internal static ReconciledEffect Reconcile(Disposition executedDisposition, Disposition reconciledDisposition)
+  {
     return new ReconciledEffect
     {
       Disposition = reconciledDisposition,
@@ -281,33 +278,34 @@ public static class InboundReplyTrust
     NamedAction,
   }
 
-  public readonly record struct ReconciledEffect
-  {
-    public required Disposition Disposition { get; init; }
+}
 
-    public required bool Run { get; init; }
-  }
+public readonly record struct ReconciledEffect
+{
+  public required Disposition Disposition { get; init; }
 
-  public readonly record struct Decision
-  {
-    public required Provenance Provenance { get; init; }
+  public required bool Run { get; init; }
+}
 
-    public required bool TransportAuthenticated { get; init; }
+public readonly record struct Decision
+{
+  public required Provenance Provenance { get; init; }
 
-    public required DkimAlignment DkimAlignment { get; init; }
+  public required bool TransportAuthenticated { get; init; }
 
-    public required DmarcVerdict DmarcVerdict { get; init; }
+  public required DkimAlignment DkimAlignment { get; init; }
 
-    public required TokenState TokenState { get; init; }
+  public required DmarcVerdict DmarcVerdict { get; init; }
 
-    public required Purpose Purpose { get; init; }
+  public required TokenState TokenState { get; init; }
 
-    public PrincipalId? TokenPrincipalId { get; init; }
+  public required Purpose Purpose { get; init; }
 
-    public VerifiedPrincipalEmail? VerifiedPrincipalEmail { get; init; }
+  public PrincipalId? TokenPrincipalId { get; init; }
 
-    public string? AlignedFromAddrSpec { get; init; }
+  public VerifiedPrincipalEmail? VerifiedPrincipalEmail { get; init; }
 
-    public string? TokenRecipientHash { get; init; }
-  }
+  public string? AlignedFromAddrSpec { get; init; }
+
+  public string? TokenRecipientHash { get; init; }
 }

@@ -63,6 +63,8 @@
             "source/libraries/timewarp-modules/**",
             "source/libraries/timewarp-identity/**",
             "source/libraries/timewarp-mail/**",
+            "source/libraries/timewarp-mail-inbound/**",
+            "tests/libraries/mail-inbound/**",
             "source/libraries/timewarp-mail-resend/**",
             "source/libraries/timewarp-mail-smtp/**",
             "tests/libraries/mail-adapters/**",

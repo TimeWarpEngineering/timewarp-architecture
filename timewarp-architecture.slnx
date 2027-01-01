@@ -15,6 +15,7 @@
     <Project Path="source/libraries/timewarp-modules/timewarp-modules.csproj" />
     <Project Path="source/libraries/timewarp-identity/timewarp-identity.csproj" />
     <Project Path="source/libraries/timewarp-mail/timewarp-mail.csproj" />
+    <Project Path="source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj" />
     <Project Path="source/libraries/timewarp-mail-resend/timewarp-mail-resend.csproj" />
     <Project Path="source/libraries/timewarp-mail-smtp/timewarp-mail-smtp.csproj" />
     <Project Path="source/libraries/timewarp-402/timewarp-402.csproj" />
@@ -64,6 +65,7 @@
     <Project Path="tests/foundation/foundation-infrastructure-tests/foundation-infrastructure-tests.csproj" />
     <Project Path="tests/libraries/timewarp-identity-tests/timewarp-identity-tests.csproj" />
     <Project Path="tests/libraries/mail-adapters/mail-adapter-tests.csproj" />
+    <Project Path="tests/libraries/mail-inbound/mail-inbound-tests.csproj" />
     <Project Path="tests/libraries/timewarp-402-tests/timewarp-402-tests.csproj" />
     <Project Path="tests/analyzers/timewarp-architecture-analyzers-tests/timewarp-architecture-analyzers-tests.csproj" />
     <Project Path="tests/analyzers/timewarp-architecture-sourcegenerator-tests/timewarp-architecture-sourcegenerator-tests.csproj" />

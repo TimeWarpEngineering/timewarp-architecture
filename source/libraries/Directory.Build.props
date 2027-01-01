@@ -6,6 +6,7 @@
   <PropertyGroup Label="AssemblyMarkerNamespace">
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-identity'">TimeWarp.Identity</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-mail'">TimeWarp.Mail</AssemblyMarkerNamespace>
+    <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-mail-inbound'">TimeWarp.Mail.Inbound</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-mail-resend'">TimeWarp.Mail.Resend</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-mail-smtp'">TimeWarp.Mail.Smtp</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'timewarp-modules'">TimeWarp.Modules</AssemblyMarkerNamespace>
