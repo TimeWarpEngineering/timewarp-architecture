@@ -8,7 +8,7 @@
 // request; it returns null when none resolves so a sender still emits the relative path.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 public interface IAppBaseUrlAccessor
 {

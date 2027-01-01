@@ -8,10 +8,10 @@
 // reports EmailCopySent=false while still returning the filing's id and permalink.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 internal sealed class UnconfiguredEmailSender : IEmailSender
 {
-  public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
+  public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
     throw new InvalidOperationException("No mail provider is configured");
 }

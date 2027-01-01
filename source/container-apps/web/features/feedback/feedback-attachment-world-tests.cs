@@ -10,16 +10,18 @@ namespace TimeWarp.Architecture.Features.Feedback
 {
   using static Shouldly.ShouldBeBooleanExtensions;
   using CallerPermissionCheckFactory = TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory;
-  using EmailMessage = TimeWarp.Architecture.Mail.EmailMessage;
+  using EmailMessage = TimeWarp.Mail.EmailMessage;
+  using EmailSendResult = TimeWarp.Mail.EmailSendResult;
+  using EmailSendStatus = TimeWarp.Mail.EmailSendStatus;
   using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
   using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
   using FixedAgentDelegationSource = TimeWarp.Architecture.Authorization.FixedAgentDelegationSource;
   using FixedCallerAccessor = TimeWarp.Architecture.Authorization.FixedCallerAccessor;
   using IAgentPermissionScopeSource = TimeWarp.Architecture.Authorization.IAgentPermissionScopeSource;
-  using IAppBaseUrlAccessor = TimeWarp.Architecture.Mail.IAppBaseUrlAccessor;
+  using IAppBaseUrlAccessor = TimeWarp.Mail.IAppBaseUrlAccessor;
   using IAppVersionAccessor = TimeWarp.Architecture.Versioning.IAppVersionAccessor;
   using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
-  using IEmailSender = TimeWarp.Architecture.Mail.IEmailSender;
+  using IEmailSender = TimeWarp.Mail.IEmailSender;
   using IFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentBlobStore;
   using IFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentStore;
   using IPermissionEvaluator = TimeWarp.Architecture.Authorization.IPermissionEvaluator;
@@ -390,8 +392,8 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class AttachmentNoMail : IEmailSender
   {
-    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
-      Task.CompletedTask;
+    public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
+      Task.FromResult(new EmailSendResult(EmailSendStatus.Accepted, "<test@localhost>"));
   }
 
   internal sealed class AttachmentNoBaseUrl : IAppBaseUrlAccessor

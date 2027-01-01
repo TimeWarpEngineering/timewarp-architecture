@@ -44,7 +44,7 @@
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.5" />
     <PackageVersion Include="TimeWarp.Components" Version="1.0.0-beta.2" />
     <!--#if (templateRepository)-->
-    <!-- Platform pins (task 124 policy; one version, task 621): the 11 pins from here through
+    <!-- Platform pins (task 124 policy; one version, task 621): the 12 pins from here through
          TimeWarp.402 read $(TimeWarpPlatformVersion), which is <Version> in
          source/Directory.Build.props (the PropertyGroup above this ItemGroup). Used ONLY by an app
          generated from the template (the repo itself uses project refs); packages and template
@@ -56,9 +56,9 @@
          both shapes: ci (fast) and the release pipeline on this file, `dev template-smoke` and
          template-publish-smoke on the generated app. -->
     <!--#else-->
-    <!-- Platform pins: the 11 pins from here through TimeWarp.402 are the platform release this app
+    <!-- Platform pins: the 12 pins from here through TimeWarp.402 are the platform release this app
          was generated from; packing the template wrote that version into each pin. They do not
-         follow this app's own <Version>. Move all 11 together to a newer platform release. -->
+         follow this app's own <Version>. Move all 12 together to a newer platform release. -->
     <!--#endif-->
     <PackageVersion Include="TimeWarp.Foundation.Domain" Version="$(TimeWarpPlatformVersion)" />
     <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="$(TimeWarpPlatformVersion)" />
@@ -76,6 +76,7 @@
          ProjectReference mode when identity source is present) and only matters for package-mode
          consumers (generated apps always package-mode). -->
     <PackageVersion Include="TimeWarp.Identity" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Mail" Version="$(TimeWarpPlatformVersion)" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed (task 104-035). Platform pin: see the Foundation comment. -->
     <PackageVersion Include="TimeWarp.402" Version="$(TimeWarpPlatformVersion)" />

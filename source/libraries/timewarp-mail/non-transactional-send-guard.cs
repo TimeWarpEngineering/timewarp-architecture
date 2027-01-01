@@ -12,7 +12,7 @@
 // that treats a non-throwing send as success cannot report the mail as sent.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 public static class NonTransactionalSendGuard
 {

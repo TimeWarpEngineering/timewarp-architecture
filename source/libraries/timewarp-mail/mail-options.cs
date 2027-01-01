@@ -10,12 +10,24 @@
 // vendor fields live here. An adapter keeps its own section.
 #endregion
 
-namespace TimeWarp.Architecture.Mail;
+namespace TimeWarp.Mail;
 
 public sealed class MailOptions
 {
   public const string SectionName = "Mail";
   public const string DevelopmentSender = "Development";
+
+  public string? FromAddress
+  {
+    get;
+    set => field = value is null ? null : EmailMessage.Header(value, nameof(FromAddress));
+  }
+
+  public string? FromDisplayName
+  {
+    get;
+    set => field = value is null ? null : EmailMessage.Header(value, nameof(FromDisplayName));
+  }
 
   public string? Sender { get; set; }
   public string? PickupDirectory { get; set; }
