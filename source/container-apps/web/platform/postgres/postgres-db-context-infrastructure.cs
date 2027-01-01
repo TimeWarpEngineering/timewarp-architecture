@@ -65,14 +65,14 @@
 // RunDirectoryAsync takes a transaction-scoped advisory lock on the directory-sync key inside
 // the caller's transaction. The app connection is the Neon transaction pooler, so a session
 // advisory lock is forbidden: the pooler can hand that backend to the next client. The key
-// integer in that statement stays as written, because a rolling deploy still has a replica
+// integer in AdvisoryLockKeys stays fixed, because a rolling deploy still has a replica
 // locking it. A new name hashes to its own key. A job lease is a row, not this lock.
 // The queue and lock rules are skills/tw-background-jobs.
 #endregion
 
 namespace TimeWarp.Architecture.Persistence;
 
-public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtectionKeyContext
+public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtectionKeyContext, IAdvisoryLock
 {
   public PostgresDbContext(DbContextOptions<PostgresDbContext> dbContextOptions) : base(dbContextOptions) { }
 
@@ -129,6 +129,18 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
         grantKeyValuePair.Value.Select(permissionId => new { RoleId = grantKeyValuePair.Key, PermissionId = permissionId })));
   }
 
+  public Task<bool> TryEnter(string name, CancellationToken cancellationToken = default)
+  {
+    if (Database.CurrentTransaction is null)
+    {
+      throw new InvalidOperationException("An advisory lock requires an open transaction.");
+    }
+
+    long key = AdvisoryLockKeys.For(name);
+    return Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock({key}) AS \"Value\"")
+      .SingleAsync(cancellationToken);
+  }
+
   public async Task<string?> ReadDirectoryAsync(string tenant, CancellationToken cancellationToken) =>
     await Database.SqlQuery<string>($"SELECT snapshot AS \"Value\" FROM identity.directory_sync WHERE tenant = {tenant}")
       .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
@@ -139,8 +151,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
     return PostgresSave.ExecuteAsync(this, async () =>
     {
       ChangeTracker.Clear();
-      if (!await Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(7831286459201) AS \"Value\"")
-          .SingleAsync(cancellationToken).ConfigureAwait(false))
+      if (!await TryEnter(AdvisoryLockNames.DirectorySync, cancellationToken).ConfigureAwait(false))
       {
         throw new DirectoryBusyException();
       }

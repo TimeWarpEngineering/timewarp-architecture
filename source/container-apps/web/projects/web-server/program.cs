@@ -223,6 +223,8 @@ public partial class Program : IAspNetProgram
 #if postgres
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 #endif
+    serviceCollection.AddSingleton<AdvisoryLockRegistry>();
+    serviceCollection.TryAddScoped<IAdvisoryLock, InMemoryAdvisoryLock>();
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
     DirectoryEndpoints.Register(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
