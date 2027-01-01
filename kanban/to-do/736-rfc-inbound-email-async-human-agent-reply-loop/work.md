@@ -55,5 +55,5 @@ ganda repo audit --fix
 
 - **Proved:** none.
 - **Trusted assumptions:** RFC 5321 §4.5.3.1.1 local-part limit; provider pages cited in `rfc/rfc.md` for Svix, Resend `authentication`, SES verdicts, Mailgun's HMAC coverage, Postmark's lack of HMAC, and Cloudflare's `Authentication-Results` rule.
-- **Empirical checks:** `./bin/dev build` passed (0 errors, 0 warnings). `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs --no-build` passed in 11.7s. `ganda repo audit --fix` exited 0 (50 passed, 0 failed, 4 warnings).
+- **Empirical checks:** `./bin/dev build` passed (0 errors, 0 warnings). `./bin/dev test source/container-apps/web/platform/mail/inbound-reply-trust-tests.cs --no-build` passed in 11.7s. `ganda repo audit --fix` exited 0 (50 passed, 0 failed, 4 warnings). The post-commit attest then failed `runfile-executable` because the new runfile was not executable. It now matches the other mail runfiles.
 - **Out of scope:** live provider delivery, CrunchIt stage changes, and the verification store.
