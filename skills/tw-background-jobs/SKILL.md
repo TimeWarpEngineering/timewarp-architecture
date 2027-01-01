@@ -1,6 +1,6 @@
 ---
 name: tw-background-jobs
-description: "**TIMEWARP SKILL** — Postgres-backed durable jobs, recurring schedules, and named locks on the one PostgresDbContext. No broker, no session advisory lock, no empty-queue poll. Invoke before adding a background worker, a cron schedule, an outbox consumer, or a cross-replica lock. WHEN: background job, job queue, FOR UPDATE SKIP LOCKED, recurring schedule, cron, distributed lock, advisory lock, pg_try_advisory_xact_lock, dead letter, worker lease."
+description: "**TIMEWARP SKILL** — Postgres-backed durable jobs, recurring schedules, and named locks on the one PostgresDbContext. No broker, no session advisory lock, no five-minute empty poll. Invoke before adding a background worker, a cron schedule, an outbox consumer, or a cross-replica lock. WHEN: background job, job queue, FOR UPDATE SKIP LOCKED, recurring schedule, cron, distributed lock, advisory lock, pg_try_advisory_xact_lock, dead letter, worker lease."
 when_to_use: background job, job queue, durable job, recurring schedule, cron, distributed lock, advisory lock, pg_try_advisory_xact_lock, worker lease, dead letter, SKIP LOCKED, outbox consumer
 ---
 
@@ -18,7 +18,7 @@ This skill is the rule. Do not add Redis, RabbitMQ, Kafka, Azure Service Bus, Ha
 4. Microsoft 365 directory sync stays a manual preview and apply. No schedule and no timer.
 5. No new template symbol. `postgres` is the persistence switch.
 6. Schema is a committed EF migration. No `EnsureCreated` and no startup `Migrate`.
-7. Do not query Postgres on a timer while the queue is empty. `/alive` stays free of database checks. Do not add a gauge that `SELECT`s the queue, including on `/api/health`.
+7. Do not poll Postgres to see whether work is due, and do not query on an interval of 5 minutes or less. Neon suspends 5 minutes after the last query, so that interval never lets it suspend, and 0.25 CU left running spends the 100 CU-hour Free grant. While this process is running, one discovery read every 15 minutes loads a retry or a lease another replica committed after the previous read, including when the eligible set is empty. That gap leaves a suspend window. A deadline this process has already loaded, when it is sooner than the next discovery read, wakes with no query in between. `/alive` stays free of database checks. Do not add a gauge that `SELECT`s the queue, including on `/api/health`.
 
 ## Queue
 
@@ -126,13 +126,23 @@ Take the schedule row `FOR UPDATE` in the same transaction as the occurrence ins
 
 A `BackgroundService` in web-server. No new Aspire resource. Do not change `AcaNeonCompute.MinReplicas` (0) or `MaxReplicas` (1).
 
-Wake with an in-process signal after a local commit, one startup read, and `Task.Delay` until the earliest deadline in this process's set. The set holds the earliest pending `next_run_at`, the earliest `lease_until`, and the earliest schedule instant this process has written or loaded. Recompute that instant after every state change this process commits (enqueue, claim, failure, success, dead, cancel) and at startup. The startup read is one query: `min(next_run_at)` of `pending` rows, `min(lease_until)` of `leased` rows, and the earliest schedule instant. Then delay. Do not query while waiting. An early wake that claims nothing leaves the deadline in the set and delays for the remainder. It does not query to refresh it. No `LISTEN`/`NOTIFY`. No one-second poll. No five-minute empty poll: that query keeps Neon from suspending, and 0.25 CU left running spends the 100 CU-hour Free grant. No safety-sweep query on a timer.
+Wake with an in-process signal after a local commit, one startup read, a discovery read, and `Task.Delay` until the earliest instant in this process's set. The queue worker's set holds the earliest eligible pending `next_run_at`, the earliest eligible `lease_until`, and the next discovery instant. It does not read `jobs.schedules`. The schedules task adds the earliest not-paused schedule instant to this same set and to these reads. Recompute the job minima after every state change this process commits (enqueue, claim, failure, success, dead, cancel) and on each startup or discovery read. Do not query during a delay that ends before the next discovery read. No `LISTEN`/`NOTIFY`. No one-second poll. No five-minute empty poll.
 
-A failed job returns to `pending` with a future `next_run_at` and a cleared lease. That `next_run_at` enters the set, so this process wakes for the retry with no later enqueue, no schedule, and no restart. Prove it with a test: one failed job, no second enqueue, no job-table query while the delay is outstanding, and the handler runs again at that `next_run_at`.
+Eligible rows are this worker's supported `(type_name, payload_version)` pairs, the same list the claim uses. An unsupported pending or leased row is not a minimum. An overdue unsupported row must not pin the earliest instant in the past, and it must not hide a later supported retry. The queue worker's startup read is one query for the two job minima. The schedule instant is not in that query.
 
-A process that starts after another replica exits discovers that replica's committed work in the startup read: a retry `next_run_at` and a `lease_until` the exited replica left behind. It then delays until the earliest of those with no further query. With max replicas 1, the replacement is a new process, and that read is the discovery path. During a revision overlap, each process loads deadlines at its own start. An already-running process does not see commits the other process makes later. Those rows stay on the writer's delay until that process exits, and the survivor learns them when a process starts and runs the startup read. There is no cross-replica signal and no timer query. Scaled to zero, nothing runs until a process starts. The template default stays min replicas 0.
+The discovery instant is 15 minutes after the last startup read, discovery read, unsuccessful-claim replacement, or local commit. A local commit moves it forward to 15 minutes after that commit, so a retry this process just wrote is not interrupted by a read. It stays in the set when the job minima are empty. A replica that started before another replica committed a retry or a lease loads that row on this read after the writer exits, with no restart and no later enqueue. The read is those same eligible minima. It is not a due-check of deadlines this process already holds. When an eligible deadline is sooner, delay until that deadline and do not query in between. When every loaded deadline is later, run the discovery read first, replace the minima, and delay again. A process that is not running does not read. Scaled to zero, nothing runs until a process starts. The template default stays min replicas 0.
 
-Azure Container Apps scale follows HTTP. `cooldownPeriod` defaults to 300 seconds (https://learn.microsoft.com/en-us/azure/container-apps/scale-app). A running job does not keep the replica. The lease, the startup read, and the supported-pair filter cover a new process and a revision overlap as far as the rows that existed at that process's start. Unattended cron means the operator sets min replicas to 1. The template default stays 0. The `aca` target already publishes min replicas 1 onto Flexible Server and uses this same loop. There is no external HTTP kicker in v1.
+A claim that returns no row replaces the set from a fresh eligible-minima read and drops the instant that just fired. The replacement pending minimum is the earliest supported `next_run_at` strictly after Postgres `now()`. The replacement lease minimum is the earliest supported `lease_until` strictly after Postgres `now()`. When both are absent, the next wake is the discovery instant. Do not claim again until that wake or a local signal. A past instant that produced no row is not kept and is not polled in a loop.
+
+A failed job returns to `pending` with a future `next_run_at` and a cleared lease. That `next_run_at` enters the set. When it falls inside the discovery gap, this process wakes for the retry with no later enqueue, no schedule, and no query during that delay. Prove it with a test: one failed job whose `next_run_at` is inside the gap, no second enqueue, no job-table query while that delay is outstanding, and the handler runs again at that `next_run_at`. Drive the delay with `TimeProvider`.
+
+Prove discovery with a two-replica test. The survivor finishes its startup read. The writer then commits a retry `next_run_at` or a lease and exits. The survivor is that same process: no restart and no enqueue. It loads the row on the discovery read and runs or reclaims it. Drive the delay with `TimeProvider`. Do not wait out the production gap.
+
+Prove the eligible minimum with a test that inserts an overdue unsupported pending job and a later supported retry. The delay is the supported `next_run_at`. The worker does not spin on the overdue row. The unsupported row stays `pending`. The supported handler runs at its instant.
+
+Prove the queue worker starts before the schedule migration. The startup and discovery reads name `jobs.jobs` only. The test database has the queue migration and no `jobs.schedules` table, and the test passes.
+
+Azure Container Apps scale follows HTTP. `cooldownPeriod` defaults to 300 seconds (https://learn.microsoft.com/en-us/azure/container-apps/scale-app). A running job does not keep the replica. The lease, the supported-pair filter, and the discovery read cover a new process and a revision overlap, including a commit the writer makes after the survivor's startup read and before the writer exits. Unattended cron means the operator sets min replicas to 1. The template default stays 0. The `aca` target already publishes min replicas 1 onto Flexible Server and uses this same loop. There is no external HTTP kicker in v1. Neon documents that a query every 15 minutes still suspends and a query every 5 minutes does not (https://neon.com/guides/why-cron-job-keeps-neon-awake, checked 2027-01-01).
 
 ## Locks
 
@@ -159,6 +169,6 @@ List by status, show the next run, retry a `dead` row (`pending`, attempt 0, `ne
 - `skills/tw-deploy/references/azure-container-apps-neon.md` — pooler knobs and scale-to-zero
 - `tw-aggregate-pattern` — job rows are not aggregates
 - `PostgresDbContext` Design — the directory advisory lock
-- `AcaNeonCompute` Design — do not poll Postgres from this process
+- `AcaNeonCompute` Design — no poll of 5 minutes or less; the discovery read is 15 minutes
 
 why: task 728 (2027-01-01).

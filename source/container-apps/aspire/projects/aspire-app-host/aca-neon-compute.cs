@@ -10,8 +10,9 @@
 // each container's CPU and memory. It publishes no HTTP probe. Aspire does not emit one for
 // Compose, Kubernetes, or ACA, so nothing polls /alive. A probe that opened Postgres would keep
 // Neon awake.
-// A worker in this process must not query Postgres on a timer while idle. Neon suspends five
-// minutes after the last query, and a poll starts that window over. HTTP scale does not see the
+// A worker in this process must not poll Postgres every five minutes or less. Neon suspends five
+// minutes after the last query, and that poll starts the window over. The cross-replica discovery
+// read is every 15 minutes, so a quiet queue still suspends. HTTP scale does not see the
 // loop. cooldownPeriod defaults to 300 seconds and replica limits are per revision
 // (https://learn.microsoft.com/en-us/azure/container-apps/scale-app), so a running job does not
 // hold the replica. MinReplicas, MaxReplicas, CpuCores, and Memory stay at the values below.

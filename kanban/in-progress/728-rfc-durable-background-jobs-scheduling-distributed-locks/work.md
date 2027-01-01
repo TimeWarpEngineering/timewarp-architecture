@@ -21,33 +21,30 @@
 - Fix pass implement-fix-2: Grok 4.7 (2027-01-01). Addresses review round 1 M1–M6.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2d138-5bb3-7140-b201-e448aff1f56f, max-turns 500, Done — 2027-01-01T13:25:54Z
 - Round 2 general review, effort 2, Codex session 01a2d16e-d7e8-71e2-b146-44edb82a9bba, bound 120 (harness uncapped). Read-only cross-check by gpt-6-luna.
+- Fix pass implement-fix-3: Grok 4.7 (2027-01-01). Addresses review round 2 M1, M7, and M8.
 
 ## Results
 
-### Review round 2
+Review round 2 left M1, M7, and M8 open. This pass closes them in the binding skill, Decision 4, invariant 8, and children 728-001 and 728-002. Round 1's M2–M6 stay closed. The startup-only snapshot from the previous pass is replaced: a running worker discovers another replica's commit on a 15-minute read.
 
-General review at effort 2 requested another fix pass. Of eight bugs, five are fixed (M2–M6), three are open (M1, M7, M8), and none were waived. No suggestions or nits. A surviving replica still needs a way to discover work after rollout, the delay calculation needs to handle unsupported or stale deadlines, and 728-001 must run before the schedule migration in 728-002. Both generated skill copies match the source. Reviewed the recorded gates without rerunning them. See `review/review-framework.md`, `review/round-2/merged.md`, and `review/round-2/verdict.json`.
-
-### Review round 1
-
-General review at effort 2 requested a fix pass. Six bugs were open (M1–M6). This pass updates the binding skill, Decisions 3, 4, and 5, and children 728-001, 728-002, and 728-004. See `review/round-1/merged.md`.
-
-The durable job queue stays rows on the caller's Postgres transaction, with one worker in web-server and no idle poll. A failed job's `next_run_at` is in the worker delay and is recomputed after state changes and at startup, so a lone retry wakes with no later enqueue and no timer query. A process that starts after another replica exits loads that replica's pending deadline and lease expiry; an already-running process does not see the other process's later commits until a start reads them. A reclaim that would reach attempt 8 marks the row dead, clears ownership, and does not dispatch. Claim replay follows `PostgresSave.ExecuteAsync`: only a confirmed abort runs the claim again, and dispatch requires this worker's current ownership. Pending cancel and a leased cancel request are separate from worker-owned transitions. The heartbeat returns `cancel_requested`, and the first of completion or cancel to commit wins. The claim filter is `(type_name, payload_version)` pairs, so an older revision leaves a newer payload pending. Children 728-001 through 728-004 still carry the queue, schedules, the lock port, and the admin page. The directory lock integer and the replica counts are unchanged. Template smoke passed for SmokeDefault and SmokeNoPostgres, and the generated-skill inventory now requires `tw-background-jobs`.
+The durable job queue stays rows on the caller's Postgres transaction, with one worker in web-server. A running worker loads other replicas' commits with one discovery read every 15 minutes, including when its eligible set is empty, so a survivor that started before another replica committed a retry or a lease still runs that work after the writer exits. A deadline this process already loaded that is sooner than that read wakes with no query in between. Neon still suspends, because the gap is longer than 5 minutes. Minima use supported type-and-version pairs only. A claim that returns nothing replaces a past deadline instead of spinning. Child 728-001 reads pending and lease deadlines only and proves that on a database with no jobs.schedules table. Child 728-002 adds the schedule instant after that migration. Claim replay, cancellation, mixed-version claims, and crash-only exhaustion stay as the previous pass specified.
 
 ### How to validate
 
-- `./bin/dev build` — pass, 0 errors, 0 warnings, 170.5s, after the skill-inventory edit. Full log: `artifacts/dev-logs/build.log`.
-- `./bin/dev lint-skills` — pass, 18 skills, including `tw-background-jobs` (2/2) and the two existing eval specs. This run is after the final skill sentence.
-- `./bin/dev template-smoke` — pass, on the final skill text. SmokeDefault solution build 0 warnings, 0 errors, 33.66s; generated `dev build` passed; co-located runfiles 6/6, 5/5, and 4/4; Jaribu aggregators 718/718, 14/14, and 19/19. SmokeNoPostgres solution build 0 warnings, 0 errors, 47.12s, and stops after that build. Both generated apps report 18 `SKILL.md` files, including `tw-background-jobs`. Template smoke SUCCEEDED.
+- `./bin/dev build` — pass, 0 errors, 0 warnings, 130.1s. Full log: `artifacts/dev-logs/build.log`. The C# edit is the `AcaNeonCompute` Design comment, and this build is after that edit. Later edits are markdown.
+- No Jaribu file was added or edited. No test file names `AcaNeonCompute`. The comment does not change behavior. CI runs the suite.
+- `./bin/dev lint-skills` — pass on the final skill text. vally 0.19.0, 18 skills, `tw-background-jobs` 2/2.
+- `./bin/dev template-smoke` — pass on the final skill text. SmokeDefault solution build 0 warnings, 0 errors, 29.36s; generated `dev build` passed; co-located runfiles 6/6, 5/5, and 4/4; Jaribu aggregators 718/718, 14/14, and 19/19. SmokeNoPostgres solution build 0 warnings, 0 errors, 23.62s, and stops after that build. Both generated apps report 18 `SKILL.md` files. `diff -q` of each generated `skills/tw-background-jobs/SKILL.md` against the source matched. Template smoke SUCCEEDED.
 - `ganda repo audit --fix` — pass, 49 passed, 0 failed, 5 warnings (`build-settings`, `gitignore-scope`, `workflow-settings`, `written-paths`, and `kanban-landed` as Info for other live walks). `--fix` changed no file.
-- No Jaribu file was added or edited. The C# edit adds `tw-background-jobs/SKILL.md` to `requiredSkillFiles` in `template-smoke-generated-content.cs`. No test file names `TemplateSmokeGeneratedContent`. `template-smoke` is the check, and it passed on this tree. `directory-sync-tests.cs` was not edited and has no `#if !JARIBU_MULTI` guard. This pass did not run it. CI runs it.
+- Smoke: a generated app ships `tw-background-jobs` matching this source, 18 skills, `analysis/` excluded.
+- Expect: child 728-001, driven by `TimeProvider`, runs a failed job whose `next_run_at` sits inside the discovery gap with no job-table query during that delay; the same survivor process loads a retry or a lease the writer commits after the survivor's startup read and then exits; an overdue unsupported pending job plus a later supported retry does not spin, and the supported handler runs; the queue-only startup and discovery reads name `jobs.jobs` only and pass with no `jobs.schedules` table. Child 728-002, after the schedule migration, delays until a not-paused schedule instant.
 
 ## Checklist additions
 
-Parent `task.md` checklist is unchanged. The review's required tests are on the children:
+Parent `task.md` checklist is unchanged. The required tests are on the children:
 
-- 728-001: lost-commit reply, mixed-version claim, crash-only exhaustion, one failed job retrying with no later enqueue and no query during the delay, pending cancel, and cancel racing success.
-- 728-002: the delay keeps 728-001's pending deadline and lease expiry and adds the schedule instant.
+- 728-001: lost-commit reply, mixed-version claim, crash-only exhaustion, one failed job inside the discovery gap with no later enqueue and no query during that delay, the two-replica discovery read after the writer exits, the overdue unsupported job beside a later supported retry, the queue-only startup test with no `jobs.schedules` table, pending cancel, and cancel racing success.
+- 728-002: the delay keeps 728-001's eligible pending deadline, eligible lease expiry, and 15-minute discovery read, and adds the earliest not-paused schedule instant after the schedule migration. A test shows the worker delays until that instant.
 - 728-004: pending cancel does not change a leased row, and a leased cancel request does not overwrite `succeeded` when completion commits first.
 
 ## Refactor proposal
@@ -56,9 +53,12 @@ None.
 
 ## Spec corrections
 
-None. The six findings stay inside Decisions 3, 4, and 5. They do not change what this task delivers.
+The goal is unchanged: do not keep Neon awake, and do not poll on an interval of 5 minutes or less.
+
+- Original invariant 8: "No timer query against Postgres while the queue is empty." Changed to: do not query on an interval of 5 minutes or less while no eligible deadline is sooner, and while the process is running take one discovery read every 15 minutes, including when the eligible set is empty. A loaded deadline that is sooner still wakes with no query in between.
+- Original 728-001 delay-set line: "The delay set is the earliest pending `next_run_at`, the earliest `lease_until`, and the earliest schedule instant this process has written or loaded." Changed to the two eligible job minima plus the 15-minute discovery instant. The schedule instant moves to 728-002, which depends on 728-001 and creates `jobs.schedules`.
 
 ## Review
 
-- Round 1: Changes requested — M1, M2, M3, M4, M5, M6. This fix pass addresses them. Round 2 requested fixes for M1, M7, and M8.
-- Round 2: Blocked — open M1, M7, M8
+- Round 1: Changes requested — M1, M2, M3, M4, M5, M6. The implement-fix-2 pass addressed them.
+- Round 2: Changes requested — M1, M7, M8. This pass addresses them. M2–M6 stay closed.
