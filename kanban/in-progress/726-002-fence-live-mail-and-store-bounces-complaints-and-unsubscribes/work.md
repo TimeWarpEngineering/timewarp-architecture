@@ -58,6 +58,11 @@ Live mail now checks the recipient allowlist and local suppression records befor
 - Earlier implementation gates passed for `./bin/dev db add-migration MailPreferences`, `./bin/dev check-version`, SmokeDefault under `./bin/dev template-smoke` and `./bin/dev template-smoke --variant SmokeNoPostgres` after the data protection import fix.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including an unresolved latest TimeWarp.Mail release.
 
+### Review disposition
+
+Two rounds, effort 3, general reviewer. Round 2 confirmed M1–M9 fixed and raised one nit, M10, marked wontfix. Final counts are 0 open, 9 fixed (6 bugs, 2 suggestions, 1 nit) and 1 wontfix nit. Outcome is accepted-exceptions. See [disposition](review/disposition.md) and [framework](review/review-framework.md). The host writes the round 2 findings under `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+- Round 2: Done
