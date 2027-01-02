@@ -4,8 +4,12 @@
 
 - Implementation: Codex, task 670, 2027-01-02
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T01:00:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session bc6dbb16-ff49-4d2d-bd04-ea4721f5f753, max-turns 120, artifacts verdict.json — 2027-01-02T01:05:19Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T01:33:01Z
 
 ## Goal (implementer restatement)
+
+Fix pass for round 1 covers protected changes already adopted, source literal detection, ledger baselines, unsupported parameters, engine version reuse, evidence history and command discovery.
 
 Give maintainers of TimeWarp Architecture–generated applications a repeatable way to adopt a newer template release while keeping application changes. Architecture owns the command and upgrade behavior. Ganda may orchestrate the command across repositories as an external caller. Fleet orchestration and changes to Ganda are outside this task.
 - Ship `dev sync` as a thin entry point in generated applications backed by an independently versioned NuGet engine. Run it from the instance checkout with Git and its own tooling dependencies, even if Ganda is absent and the application cannot restore or compile. Keep tool bootstrap and package resolution independent of the application build and restore.
@@ -22,15 +26,27 @@ Give maintainers of TimeWarp Architecture–generated applications a repeatable 
 - Document upgrading, reviewing diffs, resolving conflicts, verifying and recording adoption, and onboarding existing apps.
 Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-port context in Crunchit task 072 as a representative integration case or fixture. Keep the tests reproducible and independent of private app state.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
+
 ## Notes
 
 - The template carries a local NuGet tool feed. Both entry points resolve the same engine pin outside the instance. The template pack checks both pins against the engine project.
 - The original and target packages must be available in SYNC_FEED. The fixture models the fixed IDs in the beta.41 tag and the generated IDs in beta.46. A separate API-off generation of Demo.App matched regenerated status with no deviations.
 - Git detects upstream renames and merges text. Protected and unresolved paths require a manual port or an explicit keep decision. Apply never stages. Verification checks the expected bytes and clean paths after an instance commit. The reviewer remains responsible for functional testing and the meaning of a selective port.
 
+### Round 1 fixes
+
+- M1 and M2. Compare the target bytes before requesting a protected decision, including absent deletes and completed renames. Match whole path names and sensitive literals so ordinary CancellationToken defaults under data-protection can merge.
+- M3 and M6. Require the committed fork baseline. Record the latest commit touching the evidence path, even after a kanban landing commit, and compare its current checkout bytes with HEAD.
+- M4. Use the explicit compatibility error and upgrade instructions option. A new parameter needs an engine that knows how to reproduce it. No parameter defaults are guessed.
+- M5. Bump the engine and both launchers to 1.0.1. The template pack checks for changes under sync since the nearest release tag. Template smoke uses full history because shallow clones and source archives can lack that tag.
+- M7. Link sync.md from the shipped CLI skill and ledger guide. Explain argument forwarding in the CLI Design region and diagnose a missing .sync before starting NuGet.
+
 ## Results
 
-Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. A separate operation records a reviewed selective port against instance evidence. The shipped sync.md covers recovery and existing-app onboarding.
+Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. The shipped sync.md covers recovery and existing-app onboarding.
 
 ### How to validate
 
@@ -41,3 +57,19 @@ Generated applications can preview and apply a direct upgrade between explicit t
 - `./bin/dev template-smoke --matrix` passed all eight variants and the distinct port and UserSecretsId checks across nine generations.
 - `python3 timewarp-templates/sync-tests.py artifacts/template-smoke/packages/TimeWarp.Architecture.[0-9]*.nupkg` passed using the installed CLI and fresh-clone launcher. This Python process fixture runs directly in template-smoke CI, outside the Jaribu runfile runner.
 - `ganda repo audit --fix` passed after switching the fixture step to the workflow's default PowerShell shell. PowerShell selected exactly one template package. Audit reported 49 passes, 0 failures and 5 warnings (build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and unmatched documentation paths).
+
+### Validation after round 1
+
+- Smoke a generated instance with the packaged 1.0.1 tool and the fixture releases. Expect a normal C# merge, a protected literal, an already adopted settings file, a refusal for missing ledger evidence and a specific upgrade diagnostic for a new flag.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev sync status` at the template root refused with guidance to run in a generated app.
+- A temporary MSBuild probe of CheckSyncVersion using HEAD as the prior release and its 1.0.0 pin rejected the changed engine as expected.
+- `./bin/dev template-smoke` passed SmokeDefault and SmokeNoPostgres with TimeWarp.Sync 1.0.1.
+- `python3 timewarp-templates/sync-tests.py artifacts/template-smoke/packages/TimeWarp.Architecture.[0-9]*.nupkg` passed. The Python integration fixture runs directly, outside Jaribu.
+- `./bin/dev check-version` passed.
+- `./bin/dev lint-skills` passed all 19 skills and both eval files.
+- `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster: general) reviewed 7beef7b82. Open: M1, M2 and M3 (bug), M4 to M7 (suggestion). Fix pass requested, so there is no disposition yet. Findings are in `review/round-1/`.
