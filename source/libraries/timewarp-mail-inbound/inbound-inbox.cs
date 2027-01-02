@@ -57,14 +57,29 @@ public sealed partial class InboundInbox
       { EffectKey: string key } => inboxRows.Read<InboxEffect>(key)!.InboxState,
     });
 
-  public async Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
+  public bool IsDurable => InboxStore is not MemoryInboxStore;
+
+  public Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
+    Func<PrincipalId, ReplyBinding, bool> authorize) =>
+    Replay(null, retrieve, consume, authorize);
+
+  public Task ReplayWebhook(string providerId, Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
+    Func<PrincipalId, ReplyBinding, bool> authorize)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+    return Replay(providerId, retrieve, consume, authorize);
+  }
+
+  private async Task Replay(string? providerId, Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
     Func<PrincipalId, ReplyBinding, bool> authorize)
   {
     ArgumentNullException.ThrowIfNull(retrieve);
     ArgumentNullException.ThrowIfNull(consume);
     ArgumentNullException.ThrowIfNull(authorize);
     List<Exception> failures = [];
-    Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find().ToArray());
+    Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find()
+      .Where(itemEvidence => providerId is null ||
+        (itemEvidence.InboundDelivery.EventId is not null && itemEvidence.InboundDelivery.Source == providerId)).ToArray());
     foreach (Evidence evidence in pending)
     {
       try

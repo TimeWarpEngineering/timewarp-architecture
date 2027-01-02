@@ -2,7 +2,7 @@
 // Require a live PostgreSQL restart and replay in the integration group.
 #endregion
 
-namespace TimeWarp.Mail.Inbound;
+namespace PostgresInbox_;
 
 internal class PostgresInbox_Given_
 {
@@ -25,11 +25,33 @@ internal class PostgresInbox_Given_
         Pooling = false,
       };
       await InboxReplayCase.Run(() => new InboundInbox(new PostgresInboxStore(npgsqlConnectionStringBuilder.ConnectionString)));
+      VerifyWebhookCommit(npgsqlConnectionStringBuilder.ConnectionString);
     }
     finally
     {
       string drop = $"DROP DATABASE {database}";
       await dbContext.Database.ExecuteSqlRawAsync(drop);
     }
+  }
+
+  private static void VerifyWebhookCommit(string connectionString)
+  {
+    InboundInbox inboundInbox = new(new PostgresInboxStore(connectionString));
+    byte[] key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    ResendInboundWebhook resendInboundWebhook = new(inboundInbox,
+      Options.Create(new ResendInboundOptions { WebhookSecret = "whsec_" + Convert.ToBase64String(key) }));
+    const string body = """{ "type":"email.received", "data":{"email_id":"item"} }""";
+    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(body);
+    string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+    byte[] signed = System.Text.Encoding.UTF8.GetBytes($"evt.{timestamp}.{body}");
+    string signature = "v1," + Convert.ToBase64String(System.Security.Cryptography.HMACSHA256.HashData(key, signed));
+    var inboundDelivery = InboundDelivery.Webhook("resend", "evt", "item");
+    resendInboundWebhook.Handle(bytes, "evt", timestamp, "v1,invalid").ShouldBe(System.Net.HttpStatusCode.Unauthorized);
+    inboundInbox.State(inboundDelivery).ShouldBeNull();
+    resendInboundWebhook.Handle(bytes, "evt", timestamp, "v1,old " + signature).ShouldBe(System.Net.HttpStatusCode.OK);
+    resendInboundWebhook.Handle(bytes, "evt", timestamp, signature).ShouldBe(System.Net.HttpStatusCode.OK);
+    PostgresInboxStore postgresInboxStore = new(connectionString);
+    new InboundInbox(postgresInboxStore).State(inboundDelivery).ShouldBe(InboxState.RetrievePending);
+    postgresInboxStore.Commit(inboxRows => inboxRows.Find().Single(evidence => evidence.InboundDelivery.Source == "resend").InboundDelivery).ShouldBe(inboundDelivery);
   }
 }

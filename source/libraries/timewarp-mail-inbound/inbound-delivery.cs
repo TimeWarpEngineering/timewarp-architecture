@@ -53,7 +53,10 @@ public sealed record InboundDelivery
 
 public sealed record InboundMessage(string? MessageId, string? PlainText, Decision Decision,
   IReadOnlyList<string> KeptAttachments, string? DeliveredLocalPart = null, bool LocalPartRewritten = false,
-  string? InReplyTo = null, IReadOnlyList<string>? References = null);
+  string? InReplyTo = null, IReadOnlyList<string>? References = null)
+{
+  public string? Spf { get; init; }
+}
 
 public enum InboxState { RetrievePending, Stored, Decided, Consumed }
 
