@@ -20,7 +20,7 @@ Build this independently of 750. Keep Setup changes and Admin Mail configuration
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10, M11, M12
 ## Notes
 
 Task 751 can link to `/Developer/MailExplorer` under Developer. A real administrator browser session and the Development sender are required. Start capture first, trigger a send in that browser, then return and refresh. Capture reads no pickup directory. Clear removes the private in-memory capture and preserves sign-in, leaving any independently configured logs and pickup files alone.
