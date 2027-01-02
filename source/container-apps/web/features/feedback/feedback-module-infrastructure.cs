@@ -17,44 +17,45 @@ public sealed class FeedbackModule : IModule
     var blobProvider = BlobProvider.Select(configuration, durableMetadata: false);
     if (blobProvider.Memory)
     {
-      serviceCollection.AddSingleton<IBlobStore>(new MemoryBlobStore("feedback", TimeProvider.System));
+      serviceCollection.AddKeyedSingleton<IBlobStore>(FeedbackAttachmentContent.Slice, new MemoryBlobStore(FeedbackAttachmentContent.Slice, TimeProvider.System));
       return;
     }
 
     if (blobProvider.Root is string root)
     {
-      serviceCollection.AddSingleton<IBlobStore>(new FileBlobStore("feedback", TimeProvider.System, root));
+      serviceCollection.AddKeyedSingleton<IBlobStore>(FeedbackAttachmentContent.Slice, new FileBlobStore(FeedbackAttachmentContent.Slice, TimeProvider.System, root));
       return;
     }
 
     if (blobProvider.ConnectionString is not string connectionString)
     {
-      serviceCollection.AddSingleton<IBlobStore>(static serviceProvider => serviceProvider.GetRequiredService<UnavailableFeedbackStorage>());
+      serviceCollection.AddKeyedSingleton<IBlobStore>(FeedbackAttachmentContent.Slice, static (serviceProvider, _) => serviceProvider.GetRequiredService<UnavailableFeedbackStorage>());
       return;
     }
 
-    string containerName = configuration["BlobStore:ContainerName"] ?? configuration["FeedbackAttachments:ContainerName"] ?? "";
+    string setting = configuration["BlobStore:ContainerName"] is null ? "FeedbackAttachments:ContainerName" : "BlobStore:ContainerName";
+    string containerName = configuration[setting] ?? "";
     if (string.IsNullOrWhiteSpace(containerName))
     {
       containerName = DefaultContainerName;
     }
 
-    ValidateContainerName(containerName);
-    serviceCollection.AddSingleton<IBlobStore>(new AzureBlobStore("feedback", TimeProvider.System, new BlobContainerClient(connectionString, containerName)));
+    ValidateContainerName(containerName, setting);
+    serviceCollection.AddKeyedSingleton<IBlobStore>(FeedbackAttachmentContent.Slice, new AzureBlobStore(FeedbackAttachmentContent.Slice, TimeProvider.System, new BlobContainerClient(connectionString, containerName)));
   }
 
-  private static void ValidateContainerName(string name)
+  private static void ValidateContainerName(string name, string setting)
   {
     if (name.Length is < 3 or > 63)
     {
       throw new InvalidOperationException(
-        $"FeedbackAttachments:ContainerName '{name}' must be 3 to 63 characters.");
+        $"{setting} '{name}' must be 3 to 63 characters.");
     }
 
     if (name[0] == '-' || name[^1] == '-')
     {
       throw new InvalidOperationException(
-        $"FeedbackAttachments:ContainerName '{name}' must not start or end with a hyphen.");
+        $"{setting} '{name}' must not start or end with a hyphen.");
     }
 
     bool previousHyphen = false;
@@ -64,7 +65,7 @@ public sealed class FeedbackModule : IModule
       if (!allowed || (character == '-' && previousHyphen))
       {
         throw new InvalidOperationException(
-          $"FeedbackAttachments:ContainerName '{name}' must be lowercase letters, digits, and single hyphens.");
+          $"{setting} '{name}' must be lowercase letters, digits, and single hyphens.");
       }
 
       previousHyphen = character == '-';

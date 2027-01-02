@@ -38,6 +38,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using Microsoft.Extensions.Options;
   using Shouldly;
   using TimeWarp.Architecture.Authorization;
+  using TimeWarp.Architecture.Blobs;
   using TimeWarp.Architecture.Features.Feedback.Application;
   using TimeWarp.Architecture.Features.Feedback.Domain;
   using TimeWarp.Foundation.Types;
@@ -79,6 +80,40 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await StatusAsync("image/svg+xml", "<svg/>"u8.ToArray())).ShouldBe(415);
       (await StatusAsync(FeedbackAttachmentRules.Png, "not a png"u8.ToArray())).ShouldBe(415);
       (await StatusAsync(FeedbackAttachmentRules.Text, "<script>alert(1)</script>"u8.ToArray())).ShouldBe(415);
+    }
+
+    private sealed class RejectingBlobStore(BlobPutRejection blobPutRejection) : IBlobStore
+    {
+      public string Slice => "feedback";
+
+      public Task<BlobPutResult> PutAsync(BlobName blobName, Stream contentStream, BlobPutPolicy blobPutPolicy, CancellationToken cancellationToken = default) =>
+        Task.FromResult<BlobPutResult>(new BlobPutResult.Rejected(blobPutRejection));
+
+      public Task<Stream?> OpenReadAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+      public Task<bool> ExistsAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+      public Task DeleteAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    public static async Task Upload_Should_ExplainEachRejection()
+    {
+      Dictionary<BlobPutRejection, int> statuses = new()
+      {
+        [BlobPutRejection.Empty] = 400,
+        [BlobPutRejection.TooLarge] = 413,
+        [BlobPutRejection.SignatureMismatch] = 415,
+        [BlobPutRejection.AlreadyExists] = 409,
+        [BlobPutRejection.ScanRejected] = 422,
+        [BlobPutRejection.ScanFailed] = 503,
+      };
+      AttachmentWorld attachmentWorld = new();
+      foreach (BlobPutRejection blobPutRejection in Enum.GetValues<BlobPutRejection>())
+      {
+        attachmentWorld.UploadFeedbackAttachmentBlobStore = new RejectingBlobStore(blobPutRejection);
+        SharedProblemDetails sharedProblemDetails = await attachmentWorld.UploadProblemAsync(
+          attachmentWorld.OwnerPrincipalId, "note.txt", FeedbackAttachmentRules.Text, [42]);
+        sharedProblemDetails.Status.ShouldBe(statuses[blobPutRejection]);
+        sharedProblemDetails.Title.ShouldNotBe("Attachment not available");
+      }
     }
 
     public static async Task Upload_Should_RejectANameThatCannotBeStored()

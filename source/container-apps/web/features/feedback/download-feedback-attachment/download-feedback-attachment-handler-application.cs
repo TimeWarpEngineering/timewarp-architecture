@@ -40,7 +40,7 @@ public sealed class DownloadFeedbackAttachment
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       CallerPermissionCheck callerPermissionCheck)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;

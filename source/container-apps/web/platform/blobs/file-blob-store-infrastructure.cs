@@ -2,11 +2,19 @@
 // Publish validated uploads by atomic rename within a private filesystem root.
 #endregion
 
+#region Design
+// Flush the file to disk before publishing durable bytes and returning a receipt.
+// The parent directory entry is not fsynced. Rename durability across power loss
+// depends on the filesystem and mount settings.
+#endregion
+
 namespace TimeWarp.Architecture.Blobs;
 
 public sealed class FileBlobStore(string slice, TimeProvider timeProvider, string root) : DurableBlobStore(slice, timeProvider)
 {
   private readonly string Root = Path.GetFullPath(root);
+
+  public override string StoreIdentity => $"file:{Path.TrimEndingDirectorySeparator(Root)}";
 
   protected override Task<long?> LengthAsync(string key, CancellationToken cancellationToken)
   {
@@ -49,6 +57,8 @@ public sealed class FileBlobStore(string slice, TimeProvider timeProvider, strin
 
       async Task<bool> PublishAsync(byte[] _, CancellationToken writeCancellationToken)
       {
+        await fileStream.FlushAsync(writeCancellationToken).ConfigureAwait(false);
+        RandomAccess.FlushToDisk(fileStream.SafeFileHandle);
         await fileStream.DisposeAsync().ConfigureAwait(false);
         writeCancellationToken.ThrowIfCancellationRequested();
         try

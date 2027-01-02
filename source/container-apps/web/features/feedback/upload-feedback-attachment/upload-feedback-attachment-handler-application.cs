@@ -17,7 +17,7 @@
 // then lists them as unavailable and the form drops them with a message.
 // The count and the insert are two calls, so concurrent uploads from one person can pass
 // the cap by a few files; the cap bounds abuse, not an exact quota.
-// The blob is written first; if the row insert throws, the blob is deleted.
+// Keep the blob if the row insert throws. A lost commit reply can leave a live row.
 // The response members come from FeedbackContractMap.Project, the attachment projection
 // GetFeedback and FeedbackAdminView share (task 479); the handler wraps it with named arguments.
 #endregion
@@ -47,7 +47,7 @@ public sealed class UploadFeedbackAttachment
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       ILogger<Handler> logger,
       IBlobContentScanner? blobContentScanner = null)
     {
@@ -119,7 +119,10 @@ public sealed class UploadFeedbackAttachment
           BlobPutRejection.Empty => FeedbackProblems.EmptyFile(),
           BlobPutRejection.TooLarge => FeedbackProblems.TooLarge(),
           BlobPutRejection.SignatureMismatch => FeedbackProblems.UnsupportedMedia(),
-          _ => FeedbackProblems.AttachmentUnavailable(),
+          BlobPutRejection.AlreadyExists => FeedbackProblems.NameConflict(),
+          BlobPutRejection.ScanRejected => FeedbackProblems.ScanRejected(),
+          BlobPutRejection.ScanFailed => FeedbackProblems.ScanFailed(),
+          _ => throw new InvalidOperationException($"Unknown blob rejection {rejected.BlobPutRejection}."),
         };
       }
 
@@ -131,15 +134,7 @@ public sealed class UploadFeedbackAttachment
         throw new InvalidOperationException("Unexpected Feedback blob key.");
       }
 
-      try
-      {
-        await FeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
-      }
-      catch
-      {
-        await BlobStore.DeleteAsync(blobName, CancellationToken.None).ConfigureAwait(false);
-        throw;
-      }
+      await FeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
 
       FeedbackContractMap.AttachmentProjection attachmentProjection = FeedbackContractMap.Project(feedbackAttachment);
       return new Response(

@@ -5,39 +5,30 @@ features should follow the same shape.
 
 ## Backing store
 
-Azure Blob Storage is the real byte store. Cloudflare R2 is not used: the template already
-deploys to Azure, and an S3 client would be a second object stack nothing else uses.
+Feedback requires the `postgres` template flag. The handlers request the `feedback` key
+of `IBlobStore`. With no Postgres connection the row ports stay unavailable and uploads
+cannot be saved. The byte store is selected independently.
 
-The byte store is chosen Azure, then Postgres, then a stand-in:
+| Configuration | Byte store |
+| --- | --- |
+| `BlobStore:ConnectionString` or legacy `FeedbackAttachments:ConnectionString` | `AzureBlobStore` |
+| `BlobStore:Root` | `FileBlobStore` on a private, persistent volume shared by all replicas |
+| Neither and Postgres connected | `PostgresBlobStore` in `feedback.feedback_attachment_bytes` |
+| Explicit `BlobStore:Provider=Memory` without durable metadata | `MemoryBlobStore` |
+| None | `UnavailableFeedbackStorage` |
 
-| `FeedbackAttachments:ConnectionString` | Postgres connection | Byte store |
-| --- | --- | --- |
-| set | any | `AzureFeedbackAttachmentBlobStore` |
-| empty or missing | set | `EfFeedbackAttachmentBlobStore` (`feedback.feedback_attachment_bytes`, `bytea`) |
-| empty or missing | empty or missing | `UnavailableFeedbackStorage` (reads empty, writes refused) |
+Multiple providers or Memory with durable metadata stop startup. Azure uses a private
+container created on first upload. `BlobStore:ContainerName` overrides
+`FeedbackAttachments:ContainerName` and the default is `feedback-attachments`. Use 3–63
+lowercase letters, digits or single interior hyphens.
 
-The Postgres connection is `PostgresDbOptions:ConnectionString`, or the Aspire-injected
-connection string for the database resource.
-
-`FeedbackModule` registers `UnavailableFeedbackStorage` for the row ports. For the byte port
-it registers Azure when Azure is configured, and the same stand-in otherwise. `PostgresDbModule` runs after it. When a
-Postgres connection is set, it replaces the row ports with the EF stores, and the byte port
-with the Postgres byte store unless Azure took it. There is no in-memory store (task 522). The
-feedback slice compiles only with the `postgres` template flag, so an app generated without a
-database has no feedback feature. With the flag on and no Postgres connection, the row ports
-stay `UnavailableFeedbackStorage`: reads return no items and no attachments, removes do
-nothing, and filing, updating, or uploading throws `InvalidOperationException` ("Feedback
-storage is not available on this host. Configure a Postgres connection string."). The byte port
-is the same stand-in unless Azure is configured. The stand-in keeps Development's build-time DI
-validation passing.
-
-`FeedbackAttachments:ContainerName` defaults to `feedback-attachments`. The name must be 3–63
-characters, lowercase letters, digits, and single hyphens, and must not start or end with a
-hyphen. The container is private and is created on first use. AppHost does not add Azurite.
-
-Set the connection string in the environment as `FeedbackAttachments__ConnectionString`. The
-committed `appsettings.json` leaves it empty, so a host with Postgres keeps the bytes in the
-database.
+Upgrade with the original settings first. The migration recognizes existing Postgres
+payloads. Startup records the store identity in `feedback.blob_store` and refuses a
+different provider, root or container. An individual missing file does not stop startup.
+For a copy migration stop all writers, copy and verify every object, preserving exact keys
+and zero-length tombstones, then update the singleton row's `identity` to the destination
+reported by startup (`postgres`, `file:<absolute root>` or `azure:<container URI without query>`).
+Restart all replicas together. Dropping a tombstone would allow a retired name to be reused.
 
 The Postgres store keeps the bytes beside the rows, in its own table keyed by storage key.
 Upload writes the bytes before the row, and remove deletes the row before the bytes, so a
@@ -53,7 +44,7 @@ broken image or a link that 404s, in the attachment list and where the body show
 The flag is read from the byte store on every read, not stored on the row, so it cannot
 disagree with the bytes and needs no reconcile job.
 
-Object keys are `{owner:N}/{attachment:N}` with no leading slash.
+New keys are `feedback/{owner:N}/{attachment:N}`. Legacy `{owner:N}/{attachment:N}` keys remain readable.
 
 ## Limits
 

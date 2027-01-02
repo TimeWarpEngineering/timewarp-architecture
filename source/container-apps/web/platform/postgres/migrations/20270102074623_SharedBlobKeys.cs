@@ -10,6 +10,15 @@ public partial class _20270102074623_SharedBlobKeys : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.Sql("""
+            CREATE TABLE feedback.blob_store (
+                singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+                identity text NOT NULL
+            );
+            INSERT INTO feedback.blob_store (identity)
+            SELECT 'postgres' WHERE EXISTS (SELECT 1 FROM feedback.feedback_attachment_bytes);
+            """);
+
         migrationBuilder.AlterColumn<string>(
             name: "StorageKey",
             schema: "feedback",
@@ -36,6 +45,8 @@ public partial class _20270102074623_SharedBlobKeys : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropTable(name: "blob_store", schema: "feedback");
+
         migrationBuilder.AlterColumn<string>(
             name: "StorageKey",
             schema: "feedback",

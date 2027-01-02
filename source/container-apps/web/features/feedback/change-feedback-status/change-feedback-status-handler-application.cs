@@ -36,7 +36,7 @@ public sealed class ChangeFeedbackStatus
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       IProfileEmailLookup profileEmailLookup,
       FeedbackOwnerNames feedbackOwnerNames,
       IEmailSender emailSender,

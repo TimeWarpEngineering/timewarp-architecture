@@ -7,6 +7,11 @@ namespace TimeWarp.Architecture.Blobs;
 public sealed class AzureBlobStore(string slice, TimeProvider timeProvider, BlobContainerClient blobContainerClient)
   : DurableBlobStore(slice, timeProvider)
 {
+  private readonly Lock ContainerLock = new();
+  private Task? ContainerCreation;
+
+  public override string StoreIdentity => $"azure:{blobContainerClient.Uri.GetLeftPart(UriPartial.Path)}";
+
   protected override async Task<long?> LengthAsync(string key, CancellationToken cancellationToken)
   {
     try
@@ -28,16 +33,27 @@ public sealed class AzureBlobStore(string slice, TimeProvider timeProvider, Blob
 
   protected override async Task<BlobPutResult> WriteAsync(string key, Stream contentStream, BlobPutPolicy blobPutPolicy, CancellationToken cancellationToken)
   {
-    await blobContainerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken).ConfigureAwait(false);
+    Task creation;
+    lock (ContainerLock)
+    {
+      if (ContainerCreation is null or { IsFaulted: true } or { IsCanceled: true })
+      {
+        ContainerCreation = blobContainerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: CancellationToken.None);
+      }
+
+      creation = ContainerCreation;
+    }
+
+    await creation.WaitAsync(cancellationToken).ConfigureAwait(false);
     BlockBlobClient blockBlobClient = blobContainerClient.GetBlockBlobClient(key);
     List<string> blocks = [];
-    return await BlobUpload.WriteAsync(key, contentStream, blobPutPolicy, TimeProvider, PublishAsync, cancellationToken, StageAsync)
+    return await BlobUpload.WriteAsync(key, contentStream, blobPutPolicy, TimeProvider, PublishAsync, cancellationToken, StageAsync, bufferSize: 4 * 1024 * 1024)
       .ConfigureAwait(false);
 
     async Task StageAsync(ReadOnlyMemory<byte> chunk, CancellationToken writeCancellationToken)
     {
       string id = Convert.ToBase64String(Guid.NewGuid().ToByteArray());
-      await using MemoryStream memoryStream = new(chunk.ToArray(), writable: false);
+      await using var memoryStream = new BinaryData(chunk).ToStream();
       await blockBlobClient.StageBlockAsync(id, memoryStream, cancellationToken: writeCancellationToken).ConfigureAwait(false);
       blocks.Add(id);
     }

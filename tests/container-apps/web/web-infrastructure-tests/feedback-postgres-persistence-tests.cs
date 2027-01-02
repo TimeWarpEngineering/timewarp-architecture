@@ -272,6 +272,26 @@ internal class Round_Trip
     (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == storageKey && feedbackAttachmentBytes.Content.Length > 0)).ShouldBe(0);
   }
 
+  public static async Task Legacy_blob_reads_and_retires_under_its_original_key()
+  {
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    PostgresBlobStore postgresBlobStore = new(postgresDbContext, "feedback", System.TimeProvider.System);
+    var blobName = BlobName.Create($"{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+    string key = $"{blobName.Scope}/{blobName.Name}";
+    byte[] body = [42];
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"INSERT INTO feedback.feedback_attachment_bytes (\"StorageKey\", \"Content\") VALUES ({key}, {body})");
+    await using Stream? stream = await postgresBlobStore.OpenReadAsync(blobName);
+    stream.ShouldNotBeNull();
+    stream.ReadByte().ShouldBe(42);
+    await postgresBlobStore.DeleteAsync(blobName);
+    (await postgresBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+    await using MemoryStream memoryStream = new(body);
+    (await postgresBlobStore.PutAsync(blobName, memoryStream, new BlobPutPolicy(1, "text/plain", static (_, _) => true)))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
+  }
+
   public static async Task Blob_store_preserves_receipts_and_retires_deleted_names()
   {
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();

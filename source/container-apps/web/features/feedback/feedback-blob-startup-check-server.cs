@@ -3,8 +3,10 @@
 #endregion
 
 #region Design
-// Check the destination itself, including legacy names. A copy migration must
-// preserve each object's key and size. No configuration bypass can claim success.
+// The migration recognizes an existing bytea store. For older Azure deployments
+// bootstrap with the original container before changing providers. The marker
+// survives deletion of the last row because retired names must move too.
+// Missing individual objects remain a read-time concern (task 522).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
@@ -15,21 +17,21 @@ public sealed class FeedbackBlobStartupCheck(IServiceScopeFactory serviceScopeFa
   {
     await using AsyncServiceScope asyncServiceScope = serviceScopeFactory.CreateAsyncScope();
     PostgresDbContext postgresDbContext = asyncServiceScope.ServiceProvider.GetRequiredService<PostgresDbContext>();
-    if (asyncServiceScope.ServiceProvider.GetRequiredService<IBlobStore>() is not DurableBlobStore durableBlobStore)
+    if (asyncServiceScope.ServiceProvider.GetRequiredKeyedService<IBlobStore>(FeedbackAttachmentContent.Slice) is not DurableBlobStore durableBlobStore)
     {
       throw new InvalidOperationException("Feedback metadata requires durable storage.");
     }
 
-    var attachments = await postgresDbContext.FeedbackAttachmentsDbSet.Select(feedbackAttachment => new { feedbackAttachment.StorageKey, feedbackAttachment.Size })
-      .ToListAsync(cancellationToken).ConfigureAwait(false);
-    foreach (var attachment in attachments)
+    string identity = durableBlobStore.StoreIdentity;
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"INSERT INTO feedback.blob_store (identity) VALUES ({identity}) ON CONFLICT DO NOTHING",
+      cancellationToken).ConfigureAwait(false);
+    string current = await postgresDbContext.Database.SqlQuery<string>(
+      $"SELECT identity AS \"Value\" FROM feedback.blob_store").SingleAsync(cancellationToken).ConfigureAwait(false);
+    if (current != identity)
     {
-      long? length = await durableBlobStore.GetLengthAsync(FeedbackAttachmentContent.Name(attachment.StorageKey), cancellationToken)
-        .ConfigureAwait(false);
-      if (length != attachment.Size)
-      {
-        throw new InvalidOperationException("Copy existing Feedback attachments to the selected blob provider before startup.");
-      }
+      throw new InvalidOperationException(
+        $"Copy Feedback blobs from '{current}' to '{identity}' and migrate feedback.blob_store before startup.");
     }
   }
 

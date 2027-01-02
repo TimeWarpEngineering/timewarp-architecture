@@ -13,13 +13,15 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 
 public static class FeedbackAttachmentContent
 {
+  public const string Slice = "feedback";
+
   public static BlobName Name(string storageKey)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
     return storageKey.Split('/') switch
     {
       [string scope, string name] => BlobName.Create(scope, name),
-      ["feedback", string scope, string name] => BlobName.Create(scope, name),
+      [Slice, string scope, string name] => BlobName.Create(scope, name),
       _ => throw new ArgumentException("Invalid Feedback storage key.", nameof(storageKey)),
     };
   }

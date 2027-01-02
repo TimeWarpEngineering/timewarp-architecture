@@ -20,6 +20,7 @@ public abstract class DurableBlobStore : IBlobStore
     TimeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
   }
 
+  public abstract string StoreIdentity { get; }
   public string Slice { get; }
   protected TimeProvider TimeProvider { get; }
 

@@ -83,7 +83,8 @@ internal class Selection_Given_
 
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     using IServiceScope serviceScope = serviceProvider.CreateScope();
-    return serviceScope.ServiceProvider.GetRequiredService<IBlobStore>();
+    serviceScope.ServiceProvider.GetService<IBlobStore>().ShouldBeNull();
+    return serviceScope.ServiceProvider.GetRequiredKeyedService<IBlobStore>(FeedbackAttachmentContent.Slice);
   }
 
   private static IConfiguration Configuration(string? postgres, string? azure) =>

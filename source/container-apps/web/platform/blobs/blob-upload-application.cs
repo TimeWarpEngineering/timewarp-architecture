@@ -18,13 +18,14 @@ public static class BlobUpload
     TimeProvider timeProvider,
     Func<byte[], CancellationToken, Task<bool>> publishAsync,
     CancellationToken cancellationToken,
-    Func<ReadOnlyMemory<byte>, CancellationToken, Task>? stageAsync = null)
+    Func<ReadOnlyMemory<byte>, CancellationToken, Task>? stageAsync = null,
+    int bufferSize = 81920)
   {
     ArgumentNullException.ThrowIfNull(contentStream);
     ArgumentNullException.ThrowIfNull(blobPutPolicy);
     ArgumentNullException.ThrowIfNull(timeProvider);
     ArgumentNullException.ThrowIfNull(publishAsync);
-    byte[]? body = await ReadBoundedAsync(contentStream, blobPutPolicy.MaxBytes, stageAsync, cancellationToken).ConfigureAwait(false);
+    byte[]? body = await ReadBoundedAsync(contentStream, blobPutPolicy.MaxBytes, stageAsync, bufferSize, cancellationToken).ConfigureAwait(false);
     if (body is null)
     {
       return new BlobPutResult.Rejected(BlobPutRejection.TooLarge);
@@ -73,10 +74,10 @@ public static class BlobUpload
       new BlobReceipt(storageKey, blobPutPolicy.ClaimedContentType, body.Length, sha256Hex, timeProvider.GetUtcNow()));
   }
 
-  private static async Task<byte[]?> ReadBoundedAsync(Stream contentStream, long maxBytes, Func<ReadOnlyMemory<byte>, CancellationToken, Task>? stageAsync, CancellationToken cancellationToken)
+  private static async Task<byte[]?> ReadBoundedAsync(Stream contentStream, long maxBytes, Func<ReadOnlyMemory<byte>, CancellationToken, Task>? stageAsync, int bufferSize, CancellationToken cancellationToken)
   {
     await using MemoryStream memoryStream = new();
-    byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
+    byte[] buffer = ArrayPool<byte>.Shared.Rent(bufferSize);
     try
     {
       long total = 0;

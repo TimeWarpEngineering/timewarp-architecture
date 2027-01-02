@@ -116,7 +116,7 @@ internal class FeedbackMissingFile_Given_Wasm
   {
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IFeedbackAttachmentStore rowsFeedbackAttachmentStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentStore>();
-    IBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredService<IBlobStore>();
+    IBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredKeyedService<IBlobStore>(FeedbackAttachmentContent.Slice);
     IReadOnlyList<FeedbackAttachment> linked = await rowsFeedbackAttachmentStore.ListByItemAsync(feedbackItemId);
     foreach (FeedbackAttachment feedbackAttachment in linked)
     {

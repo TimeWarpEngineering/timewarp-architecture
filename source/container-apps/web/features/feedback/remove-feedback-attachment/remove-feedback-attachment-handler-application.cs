@@ -23,7 +23,7 @@ public sealed class RemoveFeedbackAttachment
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore)
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackAttachmentStore = feedbackAttachmentStore;

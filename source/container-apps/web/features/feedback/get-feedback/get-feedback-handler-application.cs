@@ -26,7 +26,7 @@ public sealed class GetFeedback
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore)
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;

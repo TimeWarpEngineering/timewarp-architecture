@@ -145,9 +145,9 @@ public sealed partial class PostgresDbModule : IModule
     var blobProvider = BlobProvider.Select(configuration, durableMetadata: true);
     if (blobProvider.ConnectionString is null && blobProvider.Root is null)
     {
-      serviceCollection.RemoveAll<IBlobStore>();
-      serviceCollection.AddScoped<IBlobStore>(static serviceProvider =>
-        new PostgresBlobStore(serviceProvider.GetRequiredService<PostgresDbContext>(), "feedback", TimeProvider.System));
+      serviceCollection.RemoveAllKeyed<IBlobStore>(FeedbackAttachmentContent.Slice);
+      serviceCollection.AddKeyedScoped<IBlobStore>(FeedbackAttachmentContent.Slice, static (serviceProvider, _) =>
+        new PostgresBlobStore(serviceProvider.GetRequiredService<PostgresDbContext>(), FeedbackAttachmentContent.Slice, TimeProvider.System));
     }
 
     serviceCollection.AddHostedService<FeedbackBlobStartupCheck>();

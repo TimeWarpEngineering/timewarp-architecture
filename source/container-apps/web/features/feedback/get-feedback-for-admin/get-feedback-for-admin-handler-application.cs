@@ -24,7 +24,7 @@ public sealed class GetFeedbackForAdmin
     public Handler(
       IFeedbackStore feedbackStore,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IBlobStore blobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       IProfileEmailLookup profileEmailLookup,
       FeedbackOwnerNames feedbackOwnerNames)
     {

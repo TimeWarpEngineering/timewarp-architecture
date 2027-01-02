@@ -43,6 +43,26 @@ internal class Accepts_
     }
   }
 
+  public static async Task Startup_Should_AllowMissingBytesButRefuseAChangedStore()
+  {
+    IServiceProvider serviceProvider = WebTestServerApplication.WebApplicationHost.ServiceProvider;
+    await using AsyncServiceScope asyncServiceScope = serviceProvider.CreateAsyncScope();
+    PostgresDbContext postgresDbContext = asyncServiceScope.ServiceProvider.GetRequiredService<PostgresDbContext>();
+    var feedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment.Create(
+      TimeWarp.Identity.PrincipalId.New(), "missing.txt", "text/plain", 1, DateTimeOffset.UtcNow);
+    await new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(feedbackAttachment);
+    FeedbackBlobStartupCheck feedbackBlobStartupCheck = new(serviceProvider.GetRequiredService<IServiceScopeFactory>());
+    await feedbackBlobStartupCheck.StartAsync(CancellationToken.None);
+
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton(postgresDbContext);
+    serviceCollection.AddKeyedSingleton<IBlobStore>(FeedbackAttachmentContent.Slice,
+      new FileBlobStore(FeedbackAttachmentContent.Slice, System.TimeProvider.System, Path.GetTempPath()));
+    await using ServiceProvider changedServiceProvider = serviceCollection.BuildServiceProvider();
+    FeedbackBlobStartupCheck changedFeedbackBlobStartupCheck = new(changedServiceProvider.GetRequiredService<IServiceScopeFactory>());
+    await Should.ThrowAsync<InvalidOperationException>(() => changedFeedbackBlobStartupCheck.StartAsync(CancellationToken.None));
+  }
+
   public static async Task TextPlain_Given_Notes()
   {
     (HttpStatusCode httpStatusCode, byte[] body) = await PostAsync(
