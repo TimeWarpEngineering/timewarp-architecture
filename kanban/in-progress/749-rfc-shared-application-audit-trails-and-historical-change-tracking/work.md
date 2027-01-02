@@ -25,6 +25,13 @@
 - Reviewer history: 01a2d569-eb03-7110-b1a6-21701ee77361 (2027-01-02)
 - Reviewer adversarial: 01a2d569-eb03-7110-b1a6-21875585fb01 (2027-01-02)
 
+- Round 1 general review, Codex session 01a2d582-9eec-7893-8e0f-08fab1ab68f3, effort 2, turn cap 120. Read-only source lookup by lookup.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2027-01-02T08:28:53Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 The debate, the three ballots, the tally, and the maintainer resolution are in `rfc/rfc.md`. The rule is `skills/tw-audit-trail/SKILL.md`.
@@ -55,6 +62,10 @@ Rollout: this task lands the skill. 749-001 lands the port and the table. 749-00
 Acceptance tests live on the children and in the skill: one transaction for the change and the row, a thrown save leaves no row, a `PostgresSave` lost reply leaves one row, a delegated role replace stores both principals and the old and new role ids with no `target_version`, a refused self-escalation does not change assignments, an unknown before/after name rolls back with the business write, a job retry after a committed effect does not write a second committed row, and `SmokeNoPostgres` builds.
 
 Risks: the in-memory port dies with the process and `MemoryMergeBoundary` is a lock, so a no-Postgres test must not claim a rollback. `EfProfileStore.RemoveAsync`, the directory snapshot upsert, and the mail-preference insert still have no trail and no child. A tenant policy of `organization_id IS NULL OR organization_id = setting` would leak deployment-global grants. Open owner questions, left open: who may shorten retention, how a stored reason meets an erasure demand without an update, whether a tenant owner can read without `admin.audit.read`, who would verify a later hash chain, and which Financial books actions require a reason.
+
+### Review disposition
+
+Round 1, general, effort 2. Fix pass requested for four open bugs (M1–M4) and two open suggestions (M5–M6). No fixed or waived findings. The review covered ordering, correlation, read permissions, Financial acceptance criteria, schedule attribution and the smoke path. See `review/review-framework.md` and the host-rendered `review/round-1/merged.md` and `review/round-1/verdict.json`. Reviewed the recorded gates without rerunning them.
 
 ### How to validate
 
@@ -90,3 +101,8 @@ No product C# file changed, so there is no test file to pass to `./bin/dev test`
 - **Trusted assumptions:** Financial task 016's model on the open PR branch, Financial task 019's card, and `gh pr view 60` showing that pull request open. If that branch changed after the read, the posting-rule line numbers in `rfc/rfc.md` can be stale. Architecture task kitchens 468, 678, 114, 728, 729, 730, and 737 were read as the board held them on 2027-01-02.
 - **Empirical checks:** file reads of the principal accessor, the role store, `PostgresSave`, `AggregateDbContext.SaveChanges`, the job enqueue insert, the tenancy skill, and the Financial model on the 016 branch. `./bin/dev lint-skills` passed (20 skills). `./bin/dev build` passed with 0 errors and 0 warnings. `ganda repo audit --fix` passed with 0 failed checks and changed no file.
 - **Out of scope:** runtime behavior of `audit.events`, migrations, and changes in the Financial repository.
+
+
+## Learnings
+
+Round 1 identified a misread in the Decision 4 restatement. It condensed the access requirement to “permissions” and the guidance addressed general read and export without saying how search and as-of reconstruction are authorized. Keep all four operations explicit, including access to the domain records used in reconstruction.
