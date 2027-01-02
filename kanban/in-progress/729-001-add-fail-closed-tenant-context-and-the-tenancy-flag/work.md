@@ -27,7 +27,7 @@ View As stays task 730. Membership rows and the platform-role boundary are task 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M3, M7
 ## Notes
 
 - Fix pass 2 addressed M1 through M6. Session and antiforgery cookies use the origin root even when issued below a slug. The login challenge, RouteLink, NavMenu and the client ChangeRoute pipeline keep the document base.
@@ -67,3 +67,4 @@ Added opt-in tenant resolution for documents, marked API and gRPC endpoints, val
 ### Review
 
 - Round 1 (effort 2, roster general, head c78920d61): 2 bugs, 3 suggestions and 1 nit, all open. Disposition pending a fix pass. Findings are in `review/round-1/`.
+- Round 2 (effort 3, roster general, head 3db70460e): M1, M2, M4, M5 and M6 are fixed. M3 stays open for the direct `NavigateTo` handlers, which still leave `/o/{slug}/` after sign-in. M7 is new: the recorded template smoke predates the fix pass. 2 suggestions open. Disposition pending a fix pass. Findings are in `review/round-2/`.
