@@ -4,7 +4,7 @@
 
 #region Design
 // Action carries the command (the item id is the route). Success replaces the checklist and
-// the concurrency token on the stored site-settings response and publishes "Marked as intended."
+// the concurrency token on the stored site-settings response and reports whether Ask is off.
 // A problem, including a row that is not on the checklist, goes to the shell region via
 // DefaultApiHandler. The authentication form keeps its draft; the new version arrives through
 // the revised snapshot. AssistantEnabled rides the response too (task 635): marking the
@@ -63,7 +63,7 @@ partial class SiteSettingsState
         );
         await Publisher.Publish
         (
-          new OutcomeNotification(MessageBarIntent.Success, "Marked as intended."),
+          new OutcomeNotification(MessageBarIntent.Success, response.AssistantEnabled ? "Choice recorded." : "Choice recorded. Ask is off."),
           cancellationToken
         );
       }

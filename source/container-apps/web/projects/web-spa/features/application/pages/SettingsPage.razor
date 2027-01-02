@@ -109,6 +109,11 @@
 
 <TimeWarpPage Title="Settings">
   <div class="twe-stack">
+    <AuthorizeView Policy="@PermissionIds.SettingsWrite">
+      <Card Title="Site administration">
+        <RouteLink Route="/Admin/Setup">Start or resume site setup</RouteLink> to review access, delivery and the assistant.
+      </Card>
+    </AuthorizeView>
 
     @if (LinkResult == EntraLinkResult.Merge && CredentialsState.PendingMergeResponse is { Proof: not null } merge)
     {

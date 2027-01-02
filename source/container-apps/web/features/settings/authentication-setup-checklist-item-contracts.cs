@@ -32,6 +32,7 @@ public sealed class AuthenticationSetupChecklistItem
 
   [Description("True when an administrator may mark this row intended. False rows stay until their condition clears.")]
   public bool Dismissable { get; }
+  public string DecisionLabel { get; init; } = "This is intended";
 
   public AuthenticationSetupChecklistItem(string id, string text, string pagePath, string anchor, bool dismissable)
   {
@@ -42,3 +43,12 @@ public sealed class AuthenticationSetupChecklistItem
     Dismissable = dismissable;
   }
 }
+
+public sealed record SetupStep(
+  string Id,
+  string Title,
+  string Status,
+  string Guidance,
+  string PagePath,
+  string LinkText,
+  bool Optional = false);

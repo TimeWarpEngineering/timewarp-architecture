@@ -49,6 +49,31 @@ internal class SetupPage_Should_
     return Task.CompletedTask;
   }
 
+  public static async Task Show_Only_Registered_And_Permitted_Steps()
+  {
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      SettingsResponse = Settings(4, [],
+      [
+        new("local", "Local feature", "Ready to check", "Check this instance.", "/Admin/Authentication", "Open local editor", Optional: true),
+        new("email", "Email delivery", "Manual", "Test mail.", "/Admin/Mail", "Test delivery"),
+        new("absent", "Missing feature", "Unavailable", "No such editor.", "/Admin/Absent", "Open missing editor")
+      ])
+    };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+
+    string html = await RenderAsync(spaTestScope);
+
+    html.ShouldContain("Step 1 of 2");
+    html.ShouldContain("Local feature");
+    html.ShouldContain("Ready to check");
+    html.ShouldContain("Open local editor");
+    html.ShouldContain("Skip");
+    html.ShouldNotContain("Test delivery");
+    html.ShouldNotContain("Open missing editor");
+  }
+
   public static async Task Render_Each_Row_With_A_Link_To_Its_Control()
   {
     ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 4, checklist: [PasskeyAuthenticationSetupChecklistItem]) };
@@ -117,7 +142,7 @@ internal class SetupPage_Should_
     storedResponse.SetupChecklist.ShouldBeEmpty();
   }
 
-  private static GetSiteSettings.Response Settings(long version, List<AuthenticationSetupChecklistItem> checklist) =>
+  private static GetSiteSettings.Response Settings(long version, List<AuthenticationSetupChecklistItem> checklist, List<SetupStep>? steps = null) =>
     new(
       configurationHomeTenantId: null,
       microsoft365Wired: false,
@@ -126,7 +151,7 @@ internal class SetupPage_Should_
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: "Akili",
       version: version,
-      setupChecklist: checklist);
+      setupChecklist: checklist) { SetupSteps = steps ?? [] };
 
   private static async Task InvokeMarkAsync(SetupPage setupPage, string itemId)
   {
@@ -236,6 +261,7 @@ internal class SetupPage_Should_
       {
         MarkedItemIds.Add(command.ItemId);
         outcome = MarkedResponse;
+        if (MarkedResponse is not null) SettingsResponse = Settings(MarkedResponse.Version, MarkedResponse.SetupChecklist);
       }
 
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch

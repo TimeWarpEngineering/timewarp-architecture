@@ -85,6 +85,7 @@ public static partial class GetSiteSettings
 
     [Description("Administrator setup rows still worth a decision. Empty when nothing is waiting.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
+    public List<SetupStep> SetupSteps { get; init; } = [];
 
     public Response(
       bool entraSignInEnabled,

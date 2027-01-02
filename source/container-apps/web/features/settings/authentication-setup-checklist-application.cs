@@ -75,12 +75,13 @@ public static class AuthenticationSetupChecklist
     bool Dismissable,
     Func<SiteSettings, AuthenticationWiring, bool> Condition,
     Func<AuthenticationWiring, string>? Describe = null,
-    Action<SiteSettings>? Intend = null)
+    Action<SiteSettings>? Intend = null,
+    string DecisionLabel = "This is intended")
   {
-    public AuthenticationSetupChecklistItem ToItem() => new(Id, Text, PagePath, Anchor, Dismissable);
+    public AuthenticationSetupChecklistItem ToItem() => new(Id, Text, PagePath, Anchor, Dismissable) { DecisionLabel = DecisionLabel };
 
     public AuthenticationSetupChecklistItem ToItem(AuthenticationWiring authenticationWiring) =>
-      new(Id, Describe?.Invoke(authenticationWiring) ?? Text, PagePath, Anchor, Dismissable);
+      new(Id, Describe?.Invoke(authenticationWiring) ?? Text, PagePath, Anchor, Dismissable) { DecisionLabel = DecisionLabel };
   }
 
   public const string PasskeyHostNotAllowedId = "passkey-host-not-allowed";
@@ -172,8 +173,54 @@ public static class AuthenticationSetupChecklist
         siteSettings.AssistantEnabled
         && siteSettings.AiByokMode != AiByokMode.Required
         && !authenticationWiring.AssistantHasChatTarget,
-      Intend: static siteSettings => siteSettings.SetAssistantEnabled(false)),
+      Intend: static siteSettings => siteSettings.SetAssistantEnabled(false),
+      DecisionLabel: "Turn off Ask for everyone"),
   ];
+
+  public static List<SetupStep> Steps(SiteSettings siteSettings, AuthenticationWiring authenticationWiring, bool directoryConfigured)
+  {
+    ArgumentNullException.ThrowIfNull(siteSettings);
+    ArgumentNullException.ThrowIfNull(authenticationWiring);
+    AuthenticationPolicy authenticationPolicy = Policy(siteSettings, authenticationWiring);
+    string passkeys = siteSettings.PasskeyAudience switch
+    {
+      PasskeyAudience.Anyone => "Anyone can register with a passkey",
+      PasskeyAudience.ExistingAccounts => "Only existing accounts can use passkeys",
+      _ => "Only administrators can use passkeys"
+    };
+    string microsoft = !authenticationWiring.Microsoft365Wired ? "not configured" :
+      !authenticationPolicy.Offered ? "off" : authenticationPolicy.AnyOrganization ? "open to all organizations" :
+      authenticationPolicy.NoOrganization ? "no accepted organizations" : "restricted to accepted organizations";
+    string assistant = !siteSettings.AssistantEnabled ? "Off" :
+      siteSettings.AiByokMode == AiByokMode.Required ? "On · each person supplies a key" :
+      authenticationWiring.AssistantHasChatTarget ? "On · chat target configured" : "On · missing chat target";
+    List<SetupStep> steps =
+    [
+      new("administrator", "Administrator access", "You can manage site settings",
+        "Keep a way back in before changing sign-in. Add a backup passkey in Settings and test it in a private window while keeping this session open.",
+        "/Settings", "Check your sign-in methods"),
+      new("identity", "Site identity and branding", $"{siteSettings.FooterLinks.Count} footer links",
+        "Help people recognize this site. Ask the deployment owner to set BrandOptions:ProductName, LogoSrc and SeedColor, and SiteMetadata:BaseUrl to the public HTTPS address. Redeploy and check the header, tab and footer on a phone.",
+        "/Admin/FooterLinks", "Edit footer links", Optional: true),
+      new("access", "Access and registration", $"{passkeys}. Microsoft 365 is {microsoft}.",
+        "Passkeys work independently of Microsoft policies. Choose who can register and which organizations you trust. For staff only, restrict passkeys and turn off automatic account creation. Test a member sign-in in a private window. For a refused host, have the operator check WebAuthnOptions:Sites and restart.",
+        AuthenticationPagePath, "Edit sign-in and accepted organizations"),
+      new("email", "Email delivery", "Delivery needs a manual test",
+        "Ask the operator to check Mail:Sender, Mail:FromAddress and the delivery allowlist. Send to an address you control. Development mail stays local and fenced messages may go to an inspection folder. Confirm receipt before relying on delivery.",
+        "/Admin/Mail", "Test email delivery", Optional: true),
+      new("assistant", "AI assistant", assistant,
+        "A shared target uses the site’s account. Requiring personal keys shifts usage to each person. Configure a target in AI or have the operator supply AI:Endpoint, AI:Model and AI:ApiKey together. Ask a sample question to verify the answer. Turning off Ask removes it for everyone.",
+        AiPagePath, "Manage Ask and keys", Optional: true)
+    ];
+    if (authenticationPolicy.Offered && directoryConfigured)
+    {
+      steps.Add(new("directory", "Directory sync", "Manual sync for the home organization",
+        "People who leave keep access until locked. Check administrator consent and choose Read people to preview changes. Review locks before applying selected changes.",
+        "/admin/directory-sync", "Preview directory changes", Optional: true));
+    }
+
+    return steps;
+  }
 
   public static IReadOnlyList<AuthenticationSetupChecklistItem> Definitions { get; } =
     Catalog.Select(static entry => entry.ToItem()).ToArray();

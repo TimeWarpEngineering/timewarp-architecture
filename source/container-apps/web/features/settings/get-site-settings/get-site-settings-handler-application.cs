@@ -127,6 +127,7 @@ public sealed class GetSiteSettings
         assistantEnabled: siteSettings.AssistantEnabled,
         footerLinks: [.. siteSettings.FooterLinks])
       {
+        SetupSteps = AuthenticationSetupChecklist.Steps(siteSettings, authenticationWiring, configuredEntraAuthenticationOptions.DirectorySyncConfigured),
         SignInOrigin = origin ?? (Development ? "Localhost (automatic)" : null),
         MicrosoftInstructions = MicrosoftSetupInstructions.Create(authenticationWiring, site, origin, Development, PublishTarget),
         MicrosoftStatus = !authenticationWiring.Microsoft365Wired ? "Not configured" :
