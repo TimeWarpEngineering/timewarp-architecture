@@ -34,8 +34,9 @@ internal static partial class Sync
   const string Baseline = ".sync/baseline.json";
   const string Keeps = ".sync/keep";
   const string Ledger = "kanban/upstream/timewarp-architecture.md";
-  const string Missing = "Need an exact template version, generation name, all five flags, both original UserSecretsIds and ingress port. Review sync.md and run rebaseline INPUT.json.";
-  static readonly string[] Flags = ["api", "grpc", "web", "postgres", "yarp"];
+  const string Missing = "Need an exact template version, generation name, all release flags, both original UserSecretsIds and ingress port. Review sync.md and run rebaseline INPUT.json.";
+  static readonly string[] LegacyFlags = ["api", "grpc", "web", "postgres", "yarp"];
+  static readonly string[] TenantFlags = [.. LegacyFlags, "tenancy"];
   static string Hash(byte[]? bytes) => bytes == null ? "-" : Convert.ToHexString(SHA256.HashData(bytes));
   static string Digest(string text) => Hash(Encoding.UTF8.GetBytes(text));
   static void Require(bool ok, string message)
@@ -101,14 +102,15 @@ internal static partial class Sync
     Dictionary<string,string> values = new();
     foreach (JsonProperty property in doc.RootElement.EnumerateObject())
       Require(property.Value.ValueKind == JsonValueKind.String && values.TryAdd(property.Name, property.Value.GetString()!), Missing);
-    string[] keys = ["version", "name", "webId", "hostId", "ingress-port", .. Flags];
+    string[] flags = values.ContainsKey("tenancy") ? TenantFlags : LegacyFlags;
+    string[] keys = ["version", "name", "webId", "hostId", "ingress-port", .. flags];
     Require(values.Keys.All(keys.Contains), "Unknown generation inputs. Check the schema or upgrade TimeWarp.Sync as described in sync.md.");
     Require(keys.All(values.ContainsKey)
       && Regex.IsMatch(values["name"], @"\A[A-Za-z_][A-Za-z0-9_.-]*\z")
       && Guid.TryParseExact(values["webId"], "D", out Guid web)
       && Guid.TryParseExact(values["hostId"], "D", out Guid host) && web != host
       && int.TryParse(values["ingress-port"], out int port) && port is > 0 and <= 65535
-      && Flags.All(flag => bool.TryParse(values[flag], out _)), Missing);
+      && flags.All(flag => bool.TryParse(values[flag], out _)), Missing);
     return values;
   }
 
@@ -155,7 +157,7 @@ internal static partial class Sync
       return;
     }
     inputs["version"] = args[1];
-    string target = Generate(scratch, "target", inputs);
+    string target = Generate(scratch, "target", inputs, upgrading: true);
     Plan(original, target, snapshot, inputs, args);
   }
 

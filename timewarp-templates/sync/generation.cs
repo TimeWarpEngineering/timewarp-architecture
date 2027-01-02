@@ -18,7 +18,7 @@ internal static partial class Sync
   static string Tree(string root) => Digest(string.Concat(Paths(root).Select(path =>
     path + "\0" + Hash(File.ReadAllBytes(Path.Combine(root,path))))));
 
-  static string Generate(string scratch, string label, Dictionary<string,string> inputs)
+  static string Generate(string scratch, string label, Dictionary<string,string> inputs, bool upgrading = false)
   {
     string version = inputs["version"];
     Require(Regex.IsMatch(version, @"\A\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?\z"), Missing);
@@ -37,9 +37,13 @@ internal static partial class Sync
     string config = Path.Combine(template, ".template.config/template.json");
     JsonNode definition = JsonNode.Parse(File.ReadAllText(config))!;
     JsonObject symbols = definition["symbols"]!.AsObject();
+    bool supportsTenancy = symbols.ContainsKey("tenancy");
+    string[] flags = supportsTenancy ? TenantFlags : LegacyFlags;
     Require(symbols.Where(pair => (string?)pair.Value?["type"] == "parameter").Select(pair => pair.Key)
-      .ToHashSet().SetEquals(Flags),
+      .ToHashSet().SetEquals(flags),
       "This release needs a newer TimeWarp.Sync to handle its template parameters. See sync.md.");
+    if (upgrading && supportsTenancy) inputs.TryAdd("tenancy", "false");
+    Require(supportsTenancy == inputs.ContainsKey("tenancy"), Missing);
     Require((string?)symbols["ingressPort"]?["generator"] == "port", Missing);
     string[] ids = ["0e53fdd3-6f93-4d5a-9c86-040621f7929e", "a3d4de92-958f-4e04-b927-9d7605bee60e"];
     bool generatedIds = definition["guids"] != null;
@@ -55,7 +59,7 @@ internal static partial class Sync
     string output = Path.Combine(work, "output");
     Exec(work, "dotnet", "new", "install", template);
     Exec(work, "dotnet", ["new", "timewarp-architecture", "--no-update-check", "-n", inputs["name"], "-o", output,
-      .. Flags.SelectMany(flag => new[] { "--" + flag, inputs[flag] })]);
+      .. flags.SelectMany(flag => new[] { "--" + flag, inputs[flag] })]);
     HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
     foreach (string path in Paths(output))
     {
@@ -73,7 +77,7 @@ internal static partial class Sync
       string json = File.ReadAllText(generated).Replace(ids[0], inputs["webId"]).Replace(ids[1], inputs["hostId"]);
       File.WriteAllText(generated, json);
       Dictionary<string,string> actual = Inputs(generated);
-      Require(inputs.All(pair => string.Equals(pair.Value, actual[pair.Key], StringComparison.OrdinalIgnoreCase)), Missing);
+      Require(inputs.Count == actual.Count && inputs.All(pair => string.Equals(pair.Value, actual[pair.Key], StringComparison.OrdinalIgnoreCase)), Missing);
       File.Delete(generated);
     }
     return output;

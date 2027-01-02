@@ -26,7 +26,7 @@ if (args is ["sync", ..])
   }
 
   return await DotNet.Builder()
-    .WithArguments(["tool", "exec", "--source", Path.Combine(root, ".sync"), "TimeWarp.Sync@1.0.1", "--", root, .. args.Skip(1)])
+    .WithArguments(["tool", "exec", "--source", Path.Combine(root, ".sync"), "TimeWarp.Sync@1.0.2", "--", root, .. args.Skip(1)])
     .WithWorkingDirectory(Path.GetTempPath())
     .WithNoValidation()
     .RunAsync();

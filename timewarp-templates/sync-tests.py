@@ -21,12 +21,17 @@ def release(version):
                 if path.endswith("template.json") and version == old:
                     definition = json.loads(content)
                     del definition["guids"]
+                    del definition["symbols"]["tenancy"]
                     content = json.dumps(definition).encode()
                 if path.endswith("template.json") and version == future:
                     definition = json.loads(content)
-                    definition["symbols"]["tenancy"] = {"type": "parameter", "datatype": "bool", "defaultValue": "false"}
+                    definition["symbols"]["futureOption"] = {"type": "parameter", "datatype": "bool", "defaultValue": "false"}
                     content = json.dumps(definition).encode()
                 if path.endswith("baseline.json"):
+                    if version == old:
+                        inputs = json.loads(content)
+                        del inputs["tenancy"]
+                        content = json.dumps(inputs).encode()
                     content = re.sub(b'"version": "[^"]+"', f'"version": "{version}"'.encode(), content)
                 package.writestr(path, content)
             if path.endswith(".nuspec") and "/" not in path:
@@ -174,4 +179,17 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     commit()
     sync("verify", new, result)
     assert new in baseline.read_text() and (app / "kanban/upstream/timewarp-architecture.md").read_text() == ledger
+    assert json.loads(baseline.read_text())["tenancy"].lower() == "false"
+    run("dotnet", "new", "install", str(feed / f"TimeWarp.Architecture.{new}.nupkg"), "--force")
+    app = feed / "tenant"
+    app.mkdir()
+    run("dotnet", "new", "timewarp-architecture", "--no-update-check", "-n", "Tenant.App", "--tenancy", "true", "-o", ".")
+    run("git", "init", "-q")
+    commit()
+    baseline = app / ".sync/baseline.json"
+    inputs = json.loads(baseline.read_text())
+    assert inputs.pop("tenancy").lower() == "true"
+    assert "local " not in sync("status")
+    baseline.write_text(json.dumps(inputs))
+    sync("status", fail=True)
     print("Portable sync passed")

@@ -67,11 +67,12 @@ Follow the newer sync.md for any additional inputs and preview again.
 ## Existing applications
 
 Copy the .sync launcher and tool from a current generation. Recover the exact
-release and generation name from the fork, all five effective flags, the original
+release and generation name from the fork, all effective flags, the original
 web and AppHost UserSecretsId GUIDs and the ingress port from generation evidence.
 Never enter secret values. Use the generated baseline as a schema, with string
 values for version, name, webId, hostId, ingress-port, api, grpc, web, postgres
-and yarp. Save the candidate outside the checkout. If evidence is missing,
+and yarp. Include tenancy for releases that offer it. Older releases upgrade
+with tenancy disabled. Save the candidate outside the checkout. If evidence is missing,
 recover it before proceeding. Run `dev sync rebaseline ../candidate.json`,
 inspect the deviations and repeat with the preview hash as the last argument.
 Only baseline metadata changes. Commit it and record deliberate exceptions

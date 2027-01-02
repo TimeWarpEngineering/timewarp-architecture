@@ -246,6 +246,7 @@
     },
     "tenancy": {
       "type": "parameter",
+      "replaces": "SYNC_TENANCY",
       "description": "Include opt-in tenant resolution and endpoint isolation",
       "datatype": "bool",
       "defaultValue": "false"
