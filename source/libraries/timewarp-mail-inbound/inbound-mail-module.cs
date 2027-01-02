@@ -1,5 +1,6 @@
 #region Purpose
-// Opt in to the inbox independently of outbound mail. Only a development host may add file intake.
+// The inbox works without outbound mail. Address verification requires a registered IEmailSender.
+// Only a development host may add file intake.
 #endregion
 
 namespace TimeWarp.Mail.Inbound;
