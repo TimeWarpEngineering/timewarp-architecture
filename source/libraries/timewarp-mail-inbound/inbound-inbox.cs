@@ -54,12 +54,25 @@ public sealed class InboundInbox
       { EffectKey: string key } => inboxRows.Read<InboxEffect>(key)!.InboxState,
     });
 
-  public async Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume)
+  public bool IsDurable => InboxStore is not MemoryInboxStore;
+
+  public Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume) =>
+    Replay(null, retrieve, consume);
+
+  public Task ReplayWebhook(string providerId, Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+    return Replay(providerId, retrieve, consume);
+  }
+
+  private async Task Replay(string? providerId, Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume)
   {
     ArgumentNullException.ThrowIfNull(retrieve);
     ArgumentNullException.ThrowIfNull(consume);
     List<Exception> failures = [];
-    Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find().ToArray());
+    Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find()
+      .Where(itemEvidence => providerId is null ||
+        (itemEvidence.InboundDelivery.EventId is not null && itemEvidence.InboundDelivery.Source == providerId)).ToArray());
     foreach (Evidence evidence in pending)
     {
       try

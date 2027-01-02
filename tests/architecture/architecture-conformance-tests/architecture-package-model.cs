@@ -68,6 +68,7 @@ internal static class ArchitecturePackageModel
     {
       ["web-spa"] = "Web.Spa",
       ["timewarp-mail-inbound"] = "TimeWarp.Mail.Inbound",
+      ["timewarp-mail-inbound-resend"] = "TimeWarp.Mail.Inbound.Resend",
     };
 
   internal static readonly IReadOnlyList<PackageDeclaration> Packages =
@@ -85,6 +86,7 @@ internal static class ArchitecturePackageModel
     new("Identity", "Libraries", "timewarp-identity"),
     new("Mail", "Libraries", "timewarp-mail"),
     new("MailInbound", "Libraries", AssemblyNameOf("timewarp-mail-inbound")),
+    new("MailInboundResend", "Libraries", AssemblyNameOf("timewarp-mail-inbound-resend")),
     new("MailResend", "Libraries", "timewarp-mail-resend"),
     new("MailSmtp", "Libraries", "timewarp-mail-smtp"),
     new("X402", "Libraries", "timewarp-402"),
@@ -165,6 +167,7 @@ internal static class ArchitecturePackageModel
     new("Identity", "Attributes", LayerQuestion),
     new("Mail", "Modules", LayerQuestion),
     new("MailInbound", "Modules", LayerQuestion),
+    new("MailInboundResend", "MailInbound", "Task 736 Decision 6 places the receiver in an optional inbox adapter."),
     new("MailInbound", "Identity", LayerQuestion),
     new("MailResend", "Mail", MailAdapterBasis),
     new("MailSmtp", "Mail", MailAdapterBasis),
@@ -263,6 +266,7 @@ internal static class ArchitecturePackageModel
     new("MailAdapterTests", "MailResend", TestsQuestion),
     new("MailAdapterTests", "MailSmtp", TestsQuestion),
     new("MailInboundTests", "MailInbound", TestsQuestion),
+    new("MailInboundTests", "MailInboundResend", TestsQuestion),
     new("X402Tests", "X402", TestsQuestion),
     new("AnalyzersTests", "Generators", TestsQuestion),
     new("SourceGeneratorTests", "FoundationContractsGenerators", TestsQuestion),
@@ -274,6 +278,7 @@ internal static class ArchitecturePackageModel
     new("OwnershipTeaching", "FoundationDomain", TestsQuestion),
     new("OwnershipTeaching", "Generators", TestsQuestion),
     new("WebInfrastructureTests", "MailInbound", TestsQuestion),
+    new("WebInfrastructureTests", "MailInboundResend", TestsQuestion),
     new("WebInfrastructureTests", "OwnershipTeaching", TestsQuestion),
     new("WebInfrastructureTests", "WebInfrastructure", TestsQuestion),
     new("WebInfrastructureTests", "Testing", TestsQuestion),

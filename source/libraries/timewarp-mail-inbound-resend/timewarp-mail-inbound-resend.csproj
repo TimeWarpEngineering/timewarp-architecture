@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>TimeWarp.Mail.Inbound.Resend</PackageId>
+    <AssemblyName>TimeWarp.Mail.Inbound.Resend</AssemblyName>
+    <Description>Signed Resend receiving webhooks and durable inbox retrieval.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../timewarp-mail-inbound/timewarp-mail-inbound.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <Compile Include="../timewarp-mail-resend/svix-signature.cs" Link="svix-signature.cs" />
+  </ItemGroup>
+</Project>

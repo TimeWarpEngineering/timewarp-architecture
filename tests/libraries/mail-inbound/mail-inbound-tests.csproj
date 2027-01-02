@@ -8,6 +8,7 @@
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
     <ProjectReference Include="../../../source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj" />
+    <ProjectReference Include="../../../source/libraries/timewarp-mail-inbound-resend/timewarp-mail-inbound-resend.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 </Project>
