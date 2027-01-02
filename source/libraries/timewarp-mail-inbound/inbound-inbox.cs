@@ -12,16 +12,18 @@
 
 namespace TimeWarp.Mail.Inbound;
 
-public sealed class InboundInbox
+public sealed partial class InboundInbox
 {
   private readonly InboxStore InboxStore;
+  private readonly TimeProvider TimeProvider;
   private const int RetryLimit = 3;
 
   public InboundInbox() : this(new MemoryInboxStore()) { }
 
-  internal InboundInbox(InboxStore inboxStore)
+  internal InboundInbox(InboxStore inboxStore, TimeProvider? timeProvider = null)
   {
     InboxStore = inboxStore;
+    TimeProvider = timeProvider ?? TimeProvider.System;
   }
 
   public bool Accept(InboundDelivery inboundDelivery, bool transportAuthenticated)
@@ -54,7 +56,8 @@ public sealed class InboundInbox
       { EffectKey: string key } => inboxRows.Read<InboxEffect>(key)!.InboxState,
     });
 
-  public async Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume)
+  public async Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
+    Func<PrincipalId, ReplyBinding, bool>? authorize = null)
   {
     ArgumentNullException.ThrowIfNull(retrieve);
     ArgumentNullException.ThrowIfNull(consume);
@@ -82,7 +85,7 @@ public sealed class InboundInbox
       try
       {
         DecideStored(inboundDelivery);
-        Consume(inboundDelivery, consume);
+        Consume(inboundDelivery, consume, authorize);
       }
       catch (Exception exception) when (exception is not (OutOfMemoryException or AccessViolationException or StackOverflowException))
       {
@@ -133,7 +136,8 @@ public sealed class InboundInbox
       }
 
       string key = evidence.EffectKey ?? EffectKey(inboundDelivery, inboundMessage.MessageId);
-      Decision decision = inboundMessage.Decision with
+      (Decision decision, string? tokenKey) = Correlate(inboxRows, inboundMessage);
+      decision = decision with
       {
         Provenance = inboundDelivery.EventId is null ? Provenance.MailboxScan : Provenance.Webhook,
       };
@@ -154,6 +158,7 @@ public sealed class InboundInbox
       Save(inboxRows, evidence with
       {
         EffectKey = key,
+        TokenKey = tokenKey,
         Disposition = disposition,
         Retries = attempts,
         Text = inboundMessage.PlainText ?? "",
@@ -178,7 +183,8 @@ public sealed class InboundInbox
     return true;
   });
 
-  internal void Consume(InboundDelivery inboundDelivery, Action<InboxWork> consume) => InboxStore.Commit(inboxRows =>
+  internal void Consume(InboundDelivery inboundDelivery, Action<InboxWork> consume,
+    Func<PrincipalId, ReplyBinding, bool>? authorize = null) => InboxStore.Commit(inboxRows =>
   {
     if (inboxRows.Read<Evidence>(inboundDelivery.Key)?.EffectKey is not string key ||
         inboxRows.Read<InboxEffect>(key) is not { Disposition: Disposition disposition } inboxEffect ||
@@ -190,9 +196,47 @@ public sealed class InboundInbox
     Evidence[] copies = inboxRows.Find(effect: key).ToArray();
     if (inboxEffect.InboxState == InboxState.Decided)
     {
-      Evidence winnerEvidence = copies.Where(itemEvidence => itemEvidence.Disposition == disposition).MinBy(itemEvidence => itemEvidence.InboundDelivery.Key, StringComparer.Ordinal)!;
-      consume(new InboxWork(key, disposition, winnerEvidence.InboundDelivery, disposition == Disposition.UntrustedText ? winnerEvidence.Text : ""));
-      inboxRows.Write(key, inboxEffect with { InboxState = InboxState.Consumed, ExecutedDisposition = disposition });
+      Evidence winnerEvidence;
+      ReplyToken? replyToken;
+      while (true)
+      {
+        winnerEvidence = copies.Where(itemEvidence => itemEvidence.Disposition == disposition)
+          .MinBy(itemEvidence => itemEvidence.InboundDelivery.Key, StringComparer.Ordinal)!;
+        replyToken = winnerEvidence.TokenKey is string tokenKey ? inboxRows.Read<ReplyToken>(tokenKey) : null;
+        bool valid = winnerEvidence.TokenKey is null ||
+          (replyToken is { ConsumedBy: null } && replyToken.ExpiresAt > TimeProvider.GetUtcNow());
+        if (valid && (disposition != Disposition.NamedAction ||
+            (replyToken?.ReplyBinding is { Purpose: Purpose.NamedAction } replyBinding &&
+            authorize?.Invoke(replyBinding.PrincipalId, replyBinding) == true)))
+        {
+          break;
+        }
+
+        int index = Array.IndexOf(copies, winnerEvidence);
+        copies[index] = winnerEvidence with { Disposition = Disposition.Rejected, TokenKey = null };
+        disposition = ReconcileVerdicts(copies.Select(itemEvidence => itemEvidence.Disposition!.Value));
+        if (disposition == Disposition.VerdictPending)
+        {
+          inboxRows.Write(key, inboxEffect with { Disposition = disposition });
+          return false;
+        }
+      }
+
+      if (inboxEffect.ExecutedDisposition is not Disposition previousDisposition || Reconcile(previousDisposition, disposition).Run)
+      {
+        consume(new InboxWork(key, disposition, winnerEvidence.InboundDelivery,
+          disposition == Disposition.UntrustedText ? winnerEvidence.Text : "", replyToken?.ReplyBinding));
+        if (disposition == Disposition.NamedAction)
+        {
+          inboxRows.Write(winnerEvidence.TokenKey!, replyToken! with { ConsumedBy = key });
+        }
+      }
+      else
+      {
+        disposition = previousDisposition;
+      }
+
+      inboxRows.Write(key, inboxEffect with { InboxState = InboxState.Consumed, Disposition = disposition, ExecutedDisposition = disposition });
     }
 
     foreach (Evidence copyEvidence in copies.Where(itemEvidence => itemEvidence.InboundDelivery.EventId is not null && itemEvidence.Disposition != Disposition.VerdictPending))
@@ -207,7 +251,10 @@ public sealed class InboundInbox
     inboxRows.Write(evidence.InboundDelivery.Key, evidence, evidence.EffectKey,
       pending && evidence.InboundDelivery.EventId is null ? evidence.InboundDelivery.Source : null, pending);
 
-  private static string EffectKey(InboundDelivery inboundDelivery, string? messageId)
+  private static string EffectKey(InboundDelivery inboundDelivery, string? messageId) =>
+    CanonicalMessageId(messageId) is string id ? "inboundMessage:" + id : "inboundDelivery:" + inboundDelivery.Key;
+
+  private static string? CanonicalMessageId(string? messageId)
   {
     string id = messageId?.Trim() ?? "";
     if (id.StartsWith('<', StringComparison.Ordinal) && id.EndsWith('>', StringComparison.Ordinal))
@@ -221,10 +268,10 @@ public sealed class InboundInbox
         id.Split('@', '.').Any(string.IsNullOrEmpty) ||
         !string.Equals(MimeKit.Utils.MimeUtils.ParseMessageId("<" + id + ">"), id, StringComparison.Ordinal))
     {
-      return "inboundDelivery:" + inboundDelivery.Key;
+      return null;
     }
 
-    return "inboundMessage:" + id[..at] + "@" + id[(at + 1)..].ToLowerInvariant();
+    return id[..at] + "@" + id[(at + 1)..].ToLowerInvariant();
   }
 
   public MailboxCursor StartScan(string mailboxId, uint uidValidity)

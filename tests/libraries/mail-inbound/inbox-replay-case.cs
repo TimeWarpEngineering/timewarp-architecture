@@ -21,13 +21,9 @@ internal static class InboxReplayCase
       VerifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(principalId, address, DateTimeOffset.UnixEpoch.AddSeconds(1), "ceremony"),
       AlignedFromAddrSpec = address,
     };
-    Decision actionDecision = tokenlessDecision with
-    {
-      TokenState = InboundReplyTrust.TokenState.Authentic,
-      TokenPrincipalId = principalId,
-      TokenRecipientHash = InboundReplyTrust.RecipientHash(address),
-    };
     InboundInbox inboundInbox = restart();
+    EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(address, "Request", "Details", MailCategory.Transactional),
+      "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", principalId, DateTimeOffset.UtcNow.AddDays(1));
     string source = Guid.NewGuid().ToString("N");
     string id = source + "@Example.org";
     InboundDelivery hookInboundDelivery = InboundDelivery.Webhook(source, "event", "object");
@@ -63,11 +59,19 @@ internal static class InboxReplayCase
     inboundInbox.StartScan(source, 2).LastSeenUid.ShouldBe(0u);
     InboundDelivery actionInboundDelivery = InboundDelivery.Webhook(source, "action", "secondInboundDelivery");
     inboundInbox.Accept(actionInboundDelivery, true);
-    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(id, "ignored", actionDecision, [])), work.Add);
+    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(id, "ignored", tokenlessDecision, [],
+      emailMessage.ReplyTo!.Split('@')[0].ToUpperInvariant())), work.Add,
+      (actorPrincipalId, replyBinding) => actorPrincipalId == principalId && replyBinding.CorrelationId == "request");
     await inboundInbox.Replay(_ => throw new InvalidOperationException(), work.Add);
     work.Count.ShouldBe(3);
+    work[^1].ReplyBinding!.MessageId.ShouldBe(emailMessage.MessageId);
     work[^1].Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
     work[^1].UntrustedText.ShouldBeEmpty();
     inboundInbox.Effect(scanInboundDelivery)!.ExecutedDisposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+    inboundInbox = restart();
+    inboundInbox.Accept(InboundDelivery.Webhook(source, "again", "third"), true);
+    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage("again@" + id.Split('@')[1], "", tokenlessDecision, [],
+      LocalPartRewritten: true, InReplyTo: emailMessage.MessageId)), work.Add, (_, _) => true);
+    work[^1].Disposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
   }
 }

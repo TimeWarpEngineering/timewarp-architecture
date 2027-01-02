@@ -153,7 +153,7 @@ public static class InboundReplyTrust
     decision.VerifiedPrincipalEmail is VerifiedPrincipalEmail verifiedPrincipalEmail
     && AddrSpecsMatch(verifiedPrincipalEmail.AddrSpec, decision.AlignedFromAddrSpec);
 
-  private static bool TokenIsBound(Decision decision)
+  internal static bool TokenIsBound(Decision decision)
   {
     if (decision.VerifiedPrincipalEmail is not VerifiedPrincipalEmail verifiedPrincipalEmail)
     {
