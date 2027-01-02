@@ -217,6 +217,7 @@ public partial class Program : IAspNetProgram
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
 #endif
     MailModule.ConfigureServices(serviceCollection, configuration);
+    MailCapture.Register(serviceCollection, environmentName);
     serviceCollection.AddSingleton<IUnsubscribeEndpoint, UnsubscribeEndpoint>();
     serviceCollection.AddSingleton<TimeWarp.Architecture.Features.Admin.Mail.Application.MailTestStatus>();
     serviceCollection.AddHttpContextAccessor();
@@ -344,6 +345,7 @@ public partial class Program : IAspNetProgram
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
+    MailCapture.Map(webApplication);
 #if (tenancy)
     webApplication.UseTenantEndpoints();
 #endif
@@ -371,6 +373,7 @@ public partial class Program : IAspNetProgram
       return passkeySite is null ? Results.NotFound() : Results.Json(new { origins = passkeySite.ExactOrigins() });
     }).AllowAnonymous();
     MailEndpoints.Map(webApplication);
+
     BrandEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();

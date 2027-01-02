@@ -47,6 +47,7 @@ internal static class TemplateSmokeMatrix
     "source/libraries/timewarp-modules/timewarp-modules.csproj",
     "source/libraries/timewarp-identity/timewarp-identity.csproj",
     "source/libraries/timewarp-mail/timewarp-mail.csproj",
+    "source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj",
     "source/libraries/timewarp-402/timewarp-402.csproj",
   ];
 

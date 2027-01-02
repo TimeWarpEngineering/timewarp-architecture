@@ -17,6 +17,7 @@ global using FastEndpoints;
 global using FluentValidation;
 global using Microsoft.AspNetCore.Antiforgery;
 global using Microsoft.AspNetCore.Authentication;
+global using Microsoft.AspNetCore.Authentication.Cookies;
 global using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Components;

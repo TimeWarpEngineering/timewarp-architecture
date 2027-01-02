@@ -1,0 +1,126 @@
+@namespace TimeWarp.Architecture.Features.Developer
+@inherits BaseComponent
+
+@code {
+  public static Icon? NavIcon => new Icons.Regular.Size20.Mail();
+  public static string Title => "Mail Explorer";
+}
+
+<TimeWarpPage Title="@Title">
+  <div class="explorer twe-stack">
+    @if (Error is not null)
+    {
+      <p role="alert">@Error</p>
+    }
+    else if (View is null)
+    {
+      <p role="status">Checking capture…</p>
+    }
+    else if (!View.Enabled)
+    {
+      <p>Capture off. Use the Development sender in local Mail settings before testing. Live mail is never captured.</p>
+    }
+    else if (!View.Active)
+    {
+      <Section Title="Capture off">
+        <p>Start a private session to see new Admin mail tests and Feedback messages you trigger in this browser. Use demo data only.</p>
+        <p>Up to 32 messages for 20 minutes. Clear stops capture and removes the session. Existing logs and pickup files stay unchanged.</p>
+        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Start)))'>Start capture</FluentButton>
+      </Section>
+    }
+    else
+    {
+      <div class="bar">
+        <strong>Private capture · @View.Messages.Length/32</strong>
+        <FluentButton Appearance="ButtonAppearance.Primary" OnClick='@(() => { Choose(null); Composing = true; })'>Compose</FluentButton>
+        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Read)))'>Refresh</FluentButton>
+        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Clear)))'>Clear</FluentButton>
+      </div>
+      <small>Development only · Expires after 20 minutes. Simulations stay local. Accepted means the sender accepted the message. Delivery is unknown.</small>
+      @if (View.Notice is not null)
+      {
+        <p role="status">@View.Notice</p>
+      }
+      <div class="columns">
+        <aside>
+          <div class="bar">
+            <button aria-pressed="@(!Inbox ? "true" : "false")" @onclick="() => Folder(false)">Outbox (@View.Messages.Count(item => item.Parent is null))</button>
+            <button aria-pressed="@(Inbox ? "true" : "false")" @onclick="() => Folder(true)">Inbox (@View.Messages.Count(item => item.Parent.HasValue))</button>
+          </div>
+          @foreach (MailExplorer.Message row in View.Messages.Reverse().Where(item => item.Parent.HasValue == Inbox))
+          {
+            <button class="row" aria-pressed="@((row.Parent ?? row.Key) == Selected ? "true" : "false")" @onclick="() => Choose(row)">
+              <strong>@row.Subject</strong>
+              <small>@(Inbox ? row.From : row.To) · @row.Source</small>
+            </button>
+          }
+          @if (!View.Messages.Any(item => item.Parent.HasValue == Inbox))
+          {
+            <p>@(Inbox ? "No simulated replies yet." : "No messages captured yet.")</p>
+          }
+        </aside>
+        <div class="twe-stack">
+          @if (Composing || Selected.HasValue)
+          {
+            @foreach (MailExplorer.Message item in View.Messages.Where(item => Selected.HasValue && (item.Key == Selected || item.Parent == Selected)))
+            {
+              <article>
+                <small>@item.Source · @item.At.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture)</small>
+                <h3>@item.Subject</h3>
+                <div>From @item.From → @item.To</div>
+                <pre>@item.Text</pre>
+                <strong>@item.Outcome</strong>
+                <details>
+                  <summary>Thread headers and attachments</summary>
+                  <div>Message-ID: @item.MessageId</div>
+                  <div>Reply-To: @(item.ReplyTo ?? "—")</div>
+                  <div>In-Reply-To: @(item.InReplyTo ?? "—")</div>
+                  <div>References: @string.Join(" ", item.References)</div>
+                  <div>Attachments (@item.Attachments.Length): @string.Join(", ", item.Attachments)</div>
+                </details>
+                @if (item.Html is not null)
+                {
+                  <details>
+                    <summary>Safe HTML preview</summary>
+                    <iframe title="Mail preview" sandbox="" referrerpolicy="no-referrer" srcdoc="@(PreviewPolicy + item.Html)"></iframe>
+                  </details>
+                }
+                @if (item.Parent.HasValue)
+                {
+                  <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Replay, item.Key)))'>Replay event</FluentButton>
+                }
+                else
+                {
+                  <small>Simulation address · @item.SimulationAddress</small>
+                }
+              </article>
+            }
+            <article class="twe-stack">
+              <strong>@(Composing ? "Compose locally" : "Simulate reply")</strong>
+              <label>@(Composing ? "To" : "From")<input type="email" maxlength="254" @bind="Address" /></label>
+              @if (Composing)
+              {
+                <label>Subject<input maxlength="250" @bind="Subject" /></label>
+              }
+              <label>Message<textarea rows="3" maxlength="8192" @bind="Body"></textarea></label>
+              @if (!Composing)
+              {
+                <label><input type="checkbox" @bind="InvalidToken" /> Use invalid reply token</label>
+              }
+              <div class="bar">
+                <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new(Composing ? MailExplorer.Operation.Compose : MailExplorer.Operation.Reply, Selected ?? Guid.Empty, Address, Subject, Body, InvalidToken)))'>@(Composing ? "Add to Outbox" : "Simulate reply")</FluentButton>
+                <small>No delivery or forwarding</small>
+              </div>
+            </article>
+          }
+          else
+          {
+            <Section Title="Conversation">
+              <p>Compose a local message or send a test from <RouteLink Route="/Admin/Mail">Admin → Mail</RouteLink>, then refresh here. Select a message to inspect its replies.</p>
+            </Section>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</TimeWarpPage>

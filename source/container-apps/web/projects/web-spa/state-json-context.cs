@@ -49,6 +49,7 @@ namespace TimeWarp.Architecture.Web.Spa;
 [JsonSerializable(typeof(PrincipalState))]
 [JsonSerializable(typeof(TimeWarp.Architecture.Features.Admin.DirectorySync.DirectoryState))]
 [JsonSerializable(typeof(TimeWarp.Architecture.Features.Admin.Mail.MailState))]
+[JsonSerializable(typeof(TimeWarp.Architecture.Features.Developer.MailExplorerState))]
 [JsonSerializable(typeof(TimeWarp.Architecture.Features.Admin.Mail.ReadMail.Response), TypeInfoPropertyName = "ReadMailResponse")]
 [JsonSerializable(typeof(TimeWarp.Architecture.Features.Admin.Mail.SendTestMail.Response), TypeInfoPropertyName = "SendTestMailResponse")]
 [JsonSerializable(typeof(ProfileState))]

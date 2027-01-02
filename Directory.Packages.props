@@ -83,6 +83,7 @@
          consumers (generated apps always package-mode). -->
     <PackageVersion Include="TimeWarp.Identity" Version="$(TimeWarpPlatformVersion)" />
     <PackageVersion Include="TimeWarp.Mail" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Mail.Inbound" Version="$(TimeWarpPlatformVersion)" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed (task 104-035). Platform pin: see the Foundation comment. -->
     <PackageVersion Include="TimeWarp.402" Version="$(TimeWarpPlatformVersion)" />

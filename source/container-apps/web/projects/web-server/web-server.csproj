@@ -34,7 +34,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\libraries\timewarp-mail\timewarp-mail.csproj" Condition="'$(UseMailPackages)' != 'true'" />
+    <ProjectReference Include="..\..\..\..\libraries\timewarp-mail-inbound\timewarp-mail-inbound.csproj" Condition="'$(UseMailPackages)' != 'true'" />
     <PackageReference Include="TimeWarp.Mail" Condition="'$(UseMailPackages)' == 'true'" />
+    <PackageReference Include="TimeWarp.Mail.Inbound" Condition="'$(UseMailPackages)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>

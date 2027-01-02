@@ -49,6 +49,12 @@ public static class NavigationDestinations
     List<PageRegistryEntry> permitted = [];
     foreach (PageRegistryEntry pageRegistryEntry in pages)
     {
+      if (pageRegistryEntry.Url == MailExplorer.Route &&
+          !(await authorizationService.AuthorizeAsync(userClaimsPrincipal, null, new DevelopmentMail())).Succeeded)
+      {
+        continue;
+      }
+
       if (!deferAvailability && !IsAvailable(pageRegistryEntry, directoryAvailable: false) &&
           !(await authorizationService.AuthorizeAsync(userClaimsPrincipal, null, new DirectoryAvailable())).Succeeded)
       {

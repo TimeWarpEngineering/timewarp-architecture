@@ -167,6 +167,7 @@ internal sealed class TemplateSmokePackaging
             <package pattern="TimeWarp.Modules" />
             <package pattern="TimeWarp.Identity" />
             <package pattern="TimeWarp.Mail" />
+            <package pattern="TimeWarp.Mail.Inbound" />
             <package pattern="TimeWarp.402" />
           </packageSource>
           <packageSource key="nuget.org">
