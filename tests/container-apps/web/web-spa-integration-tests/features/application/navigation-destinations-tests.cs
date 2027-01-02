@@ -68,8 +68,9 @@ internal partial class Destinations_Should_
     string[] destinations = await AssertSameDestinationsAsync([.. PermissionIds.All], "Administrator");
     destinations.ShouldNotContain(MicrosoftAdministration.DirectoryRoute);
     string[] configured = await AssertSameDestinationsAsync([.. PermissionIds.All], "Configured administrator", directoryAvailable: true);
-    configured.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
-    destinations.ShouldBe([.. PageRegistry.All.Where(pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute).Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    IEnumerable<PageRegistryEntry> productionPages = PageRegistry.All.Where(static pageRegistryEntry => pageRegistryEntry.Url != MailExplorer.Route);
+    configured.ShouldBe([.. productionPages.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    destinations.ShouldBe([.. productionPages.Where(pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute).Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
   }
 
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Plain_User()

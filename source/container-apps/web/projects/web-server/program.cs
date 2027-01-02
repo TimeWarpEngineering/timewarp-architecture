@@ -298,7 +298,7 @@ public partial class Program : IAspNetProgram
         OpenApiAgentReviewerGuide.Register(openApiOptions);
       },
       openApiSessionCookie: OpenApiSessionCookieRegistration.Create(),
-      excludedWebRoutes: WebServerOpenApiExcludedRoutes.All,
+      excludedWebRoutes: WebServerOpenApiExcludedRoutes.ForEnvironment(environmentName),
       openApiDocumentInfo: WebServerOpenApiTags.DocumentInfo()
     );
   }

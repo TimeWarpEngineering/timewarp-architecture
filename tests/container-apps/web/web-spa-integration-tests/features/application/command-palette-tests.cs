@@ -47,7 +47,7 @@ internal partial class CommandPalette_Should_
       .ShouldBe(
         [
           .. PageRegistry.All
-            .Where(static pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute)
+            .Where(static pageRegistryEntry => pageRegistryEntry.Url != MicrosoftAdministration.DirectoryRoute && pageRegistryEntry.Url != MailExplorer.Route)
             .Select(static pageRegistryEntry => pageRegistryEntry.Url),
           .. DesignSystemParts.PageOrder.Select(static part => DesignSystemPartLookup.Url(part)),
         ],

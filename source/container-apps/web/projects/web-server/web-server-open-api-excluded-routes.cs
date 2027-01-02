@@ -47,7 +47,12 @@ internal static class WebServerOpenApiExcludedRoutes
   private const string AgentSkillReason =
     "Agent skill (text/markdown) generated from this host's contracts; its index digest is the SHA-256 of these bytes. Anonymous. Never 402.";
 
-  internal static readonly OpenApiExcludedRoute[] All =
+  internal static OpenApiExcludedRoute[] ForEnvironment(string? environmentName) =>
+    string.Equals(environmentName, Environments.Development, StringComparison.OrdinalIgnoreCase)
+      ? [.. All, new("POST", MailExplorer.SessionPath, "Development browser session for private mail capture and simulated replies.")]
+      : All;
+
+  private static readonly OpenApiExcludedRoute[] All =
   [
     new("POST", UnsubscribeEndpoint.Path, "Anonymous email opt-out form authorized by a protected recipient token."),
     new("GET", Program.WebAuthnRoute, "Anonymous WebAuthn related origins document on the relying party host."),

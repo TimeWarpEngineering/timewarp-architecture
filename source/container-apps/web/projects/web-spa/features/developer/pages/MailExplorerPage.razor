@@ -44,15 +44,15 @@
       <div class="columns">
         <aside>
           <div class="bar">
-            <button aria-pressed="@(!Inbox ? "true" : "false")" @onclick="() => Folder(false)">Outbox (@View.Messages.Count(item => item.Parent is null))</button>
-            <button aria-pressed="@(Inbox ? "true" : "false")" @onclick="() => Folder(true)">Inbox (@View.Messages.Count(item => item.Parent.HasValue))</button>
+            <FluentButton aria-pressed="@(!Inbox ? "true" : "false")" OnClick="() => Folder(false)">Outbox (@View.Messages.Count(item => item.Parent is null))</FluentButton>
+            <FluentButton aria-pressed="@(Inbox ? "true" : "false")" OnClick="() => Folder(true)">Inbox (@View.Messages.Count(item => item.Parent.HasValue))</FluentButton>
           </div>
           @foreach (MailExplorer.Message row in View.Messages.Reverse().Where(item => item.Parent.HasValue == Inbox))
           {
-            <button class="row" aria-pressed="@((row.Parent ?? row.Key) == Selected ? "true" : "false")" @onclick="() => Choose(row)">
-              <strong>@row.Subject</strong>
-              <small>@(Inbox ? row.From : row.To) · @row.Source</small>
-            </button>
+            <FluentButton Class="mail-row" aria-pressed="@((row.Parent ?? row.Key) == Selected ? "true" : "false")" OnClick="() => Choose(row)">
+              <span><strong>@row.Subject</strong>
+              <small>@(Inbox ? row.From : row.To) · @row.Source</small></span>
+            </FluentButton>
           }
           @if (!View.Messages.Any(item => item.Parent.HasValue == Inbox))
           {

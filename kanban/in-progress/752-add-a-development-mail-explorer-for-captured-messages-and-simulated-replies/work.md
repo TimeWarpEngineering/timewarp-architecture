@@ -1,4 +1,5 @@
 ## Session
+- CI fix pass 4 (2027-01-02). Rechecked the goal and each item below against task.md for PR 964.
 - Round 2 fixes for M10–M12 (2027-01-02). Rechecked the goal and all items below against task.md.
 - Round 1 fixes for M1–M9 (2027-01-02). Goal and checklist below remain unchanged.
 
@@ -40,7 +41,7 @@ Without PostgreSQL the feedback feature is unavailable. Admin test, local compos
 
 Added Developer → Mail Explorer for private Development mail tests and Feedback sends. The browser can inspect captured messages and simulate replies through a separate in-memory TimeWarp.Mail.Inbound inbox. The simulator shows the observed trust decision and duplicate handling without delivering mail or executing business actions. Capture is limited to 32 messages for 20 minutes per administrator browser session. Generated apps take the inbound package at the same platform version.
 
-[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-page.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Sandboxed HTML fixture](evidence/mail-explorer-html.png) · [Fresh capture](evidence/mail-explorer.png) · [Evidence index](evidence/readme.md)
+[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-feedback.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Sandboxed HTML fixture](evidence/mail-explorer-html.png) · [Fresh capture](evidence/mail-explorer.png) · [Evidence index](evidence/readme.md)
 
 ### How to validate
 
@@ -94,3 +95,16 @@ Added Developer → Mail Explorer for private Development mail tests and Feedbac
 - `./bin/dev run` and Playwright CLI passed with isolated Aspire ports, disposable PostgreSQL and a virtual passkey. Smoke — open Developer → Mail Explorer, start capture and refresh. Expect private capture at 0/32 and empty Inbox and Outbox. Restored the launch profile and stopped the app.
 - M11 — `./bin/dev template-smoke` passed after the ticket fix. SmokeDefault built, the generated CLI build passed, standalone files passed 6/6, 5/5 and 4/4, and the generated Jaribu suites passed 737/737 web, 14/14 API and 19/19 shared. SmokeNoPostgres built successfully.
 - `ganda repo audit --fix` passed with 49 checks passed, zero failures and five warnings covering build settings, gitignore scope, unresolved latest Mail and Mail.Inbound releases, workflow settings and 40 unmatched paths.
+
+### CI fix pass 4
+
+[Integration run 53312861294](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/53312861294/job/165108129690) failed four assertions. Replaced the folder and message buttons with FluentButton. The palette and navigation tests now expect the Development-only page to be absent without the Development handler. The server lists the browser session POST in its OpenAPI exclusions only in Development.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting the TWA0023 lambda parameter name.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/{command-palette,navigation-destinations,razor-raw-button-guard}-tests.cs tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed in one invocation. All four are project tests without a standalone runfile guard.
+  - `command-palette-tests.cs` passed.
+  - `navigation-destinations-tests.cs` passed.
+  - `razor-raw-button-guard-tests.cs` passed.
+  - `open-api-served-route-coverage-tests.cs` passed.
+- Smoke — Run `./bin/dev run` with disposable PostgreSQL, create a local administrator passkey, start capture, compose locally, switch to Inbox, return to Outbox and select the message. Expect an empty Inbox and a highlighted Outbox and message with the correct conversation. Playwright CLI passed on desktop and verified no horizontal overflow at 390 px. [Updated controls](evidence/mail-explorer-page.png). Restored the launch profile and stopped the app.
+- `ganda repo audit --fix` passed with 49 checks passed, zero failures and five warnings (build settings, gitignore scope, package pin currency, workflow settings and written paths).
