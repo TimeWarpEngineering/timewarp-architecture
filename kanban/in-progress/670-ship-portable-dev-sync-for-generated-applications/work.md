@@ -29,7 +29,7 @@ Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-po
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8
 ## Notes
 
 - The template carries a local NuGet tool feed. Both entry points resolve the same engine pin outside the instance. The template pack checks both pins against the engine project.
@@ -73,3 +73,4 @@ Generated applications can preview and apply a direct upgrade between explicit t
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 7beef7b82. Open: M1, M2 and M3 (bug), M4 to M7 (suggestion). Fix pass requested, so there is no disposition yet. Findings are in `review/round-1/`.
+- Round 2 (effort 2, roster: general) reviewed 7bd746ac8. M1 to M7 are fixed. Open: M8 (bug), the ledger row parser refuses Crunchit's real ledger. Fix pass requested, so there is no disposition yet. Findings are in `review/round-2/`.
