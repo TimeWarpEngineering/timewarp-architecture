@@ -1,0 +1,43 @@
+## Session
+
+- Implementation: Codex 489691 (2027-01-02)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T08:08:47Z
+
+## Goal (implementer restatement)
+
+Add the first HTTP inbound adapter. It is Resend receiving: a Svix-signed `email.received` webhook, then a retrieve call for the body and the server-computed `authentication` object. The package is optional. `web-server` does not reference it.
+The binding resolution is task 736, Decision 1. Locate `rfc/rfc.md` with `find kanban -type f -path '*/736-rfc-inbound-email-async-human-agent-reply-loop/rfc/rfc.md'` (exactly one match). Do not re-open it. SES, Postmark, Mailgun, Cloudflare, and Azure Communication Services stay unbuilt.
+736-001 for the inbox row and the ack-after-commit rule.
+- Add `TimeWarp.Mail.Inbound.Resend` as a packable project the template host does not reference. Typed `HttpClient` only. No Resend NuGet package, no AWS SDK, no Graph
+- Verify `svix-id`, `svix-timestamp`, and `svix-signature` over the raw body. A bad signature is `401` or `400` and writes no row
+- Commit a `RetrievePending` job for `(provider id, svix-id)` before `200`. The job is durable work, not a finished message. Restart retries an unfinished GET without another webhook. A repeat POST of the same id returns `200`, does not insert a second job, and does not depend on that POST to make progress
+- Read SPF, DKIM, and DMARC from the retrieve `authentication` object only. Do not search MIME `Authentication-Results`. Map `null`, `unknown`, and `processing_failed` to `Unavailable` for both DKIM and DMARC. `InboundReplyTrust` attributes only when aligned DKIM is `pass` and DMARC is `pass`. DMARC `gray`, `fail`, and `missing` are not pass. SPF-only DMARC is not pass
+- Parse the reply id from the address the provider accepted, not from header `To` and not from `received_for`
+- Exclude the project directory in the existing `(true)` template modifier. Do not add a symbol
+Resend receiving on a domain accepts every local part. Mail with no reply id is token `Absent` and the trust function rejects it on the webhook grade.
+
+## Notes
+
+The host registers InboundMailModule with PostgreSQL, ResendInboundModule and an IResendInboxHandler that looks up stored bindings and consumes inbox effects idempotently. Set ResendInbound:ApiKey, ResendInbound:WebhookSecret and a stable ResendInbound:ProviderId (default `resend`). Forward the unmodified POST bytes and three Svix headers to ResendInboundWebhook.Handle and return its status. The handler refuses volatile storage with 503. The worker runs at startup and every 30 seconds.
+
+The adapter accepts one unambiguous top-level `to` address in the [retrieve response](https://resend.com/docs/api-reference/emails/retrieve-received-email). Multiple addresses or an unrecognized local part supply no binding. The lookup receives the uppercase base32 id and parsed sender. An unknown id is Invalid. The host supplies the stored principal, recipient hash, purpose and verification credential. Trust remains in InboundReplyTrust. Test HTTP responses are local fixtures.
+
+## Results
+
+Added the optional TimeWarp.Mail.Inbound.Resend package. It verifies signed delivery bytes, commits a deduplicated retrieval job before acknowledging, and retries pending GETs on startup and subsequent passes. The typed client uses the receiving server's authentication verdicts and the accepted address for reply binding. The generated host stays independent of the adapter.
+
+### How to validate
+
+- Smoke by submitting a signed email.received event twice, restarting before retrieval, and serving a failed GET followed by a successful GET. Repeat with one byte changed under the original signature.
+- Expect two 200 responses and one pending job, then a single effect after retry without another POST. Expect 401 and no new row for changed bytes. A catch-all recipient and SPF alone cannot authorize a reply.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/libraries/mail-inbound/resend-inbound-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs tests/libraries/mail-adapters/mail-adapter-tests.cs tests/libraries/mail-inbound/inbox-recovery-tests.cs tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`
+  - `resend-inbound-tests.cs` passed raw-body verification, volatile-store refusal, verdict and address mapping, isolated retry and single consumption.
+  - `mail-adapter-tests.cs` passed outbound regression coverage for the shared Svix verifier.
+  - `inbox-recovery-tests.cs` passed replay and cursor recovery.
+  - `inbound-reply-trust-tests.cs` passed the trust and reconciliation checks.
+- The first conformance run reported PK010 because the PostgreSQL test lived in the inbox library namespace. Moved it to a test namespace and kept imports inside the templateRepository group. The two project tests below have no standalone guard. The dev CLI supports both by class. The architecture model is a helper compiled by its suite.
+- `undefined`
+  - `postgres-inbox-tests.cs` passed live PostgreSQL commit, duplicate POST, rejection and restart checks.
+  - `architecture-conformance-tests.cs` passed model and solution checks including `architecture-package-model.cs`.
+- `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings (build settings, gitignore scope, package pin currency for TimeWarp.Mail, workflow settings and written paths).
