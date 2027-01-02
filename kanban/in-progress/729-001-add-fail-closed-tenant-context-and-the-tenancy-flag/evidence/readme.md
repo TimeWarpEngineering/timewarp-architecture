@@ -1,0 +1,1 @@
+- evidence/app.png route / principal anonymous look at the platform shell, brand styling and routed Home content covers App, Routes
