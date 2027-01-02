@@ -140,6 +140,7 @@ public sealed partial class InboundInbox
     {
       TokenState = TokenState.Absent, Purpose = Purpose.None, TokenPrincipalId = null, TokenRecipientHash = null,
     };
+    decision = decision with { VerifiedPrincipalEmail = PrincipalEmailVerification.Resolve(inboxRows, decision) };
     string localPart = inboundMessage.DeliveredLocalPart ?? "";
     bool direct = localPart.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
     string? key;
@@ -177,6 +178,7 @@ public sealed partial class InboundInbox
       TokenState = TokenState.Authentic, Purpose = replyToken.ReplyBinding.Purpose,
       TokenPrincipalId = replyToken.ReplyBinding.PrincipalId, TokenRecipientHash = replyToken.RecipientHash,
     };
+    boundDecision = boundDecision with { VerifiedPrincipalEmail = PrincipalEmailVerification.Resolve(inboxRows, boundDecision) };
     if (!direct && !TokenIsBound(boundDecision))
     {
       return (decision, null);

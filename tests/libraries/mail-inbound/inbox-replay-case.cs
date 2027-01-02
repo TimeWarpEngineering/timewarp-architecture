@@ -18,10 +18,20 @@ internal static class InboxReplayCase
       DmarcVerdict = InboundReplyTrust.DmarcVerdict.Pass,
       TokenState = InboundReplyTrust.TokenState.Absent,
       Purpose = InboundReplyTrust.Purpose.NamedAction,
-      VerifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(principalId, address, DateTimeOffset.UnixEpoch.AddSeconds(1), "ceremony"),
       AlignedFromAddrSpec = address,
     };
     InboundInbox inboundInbox = restart();
+    CaptureEmailSender captureEmailSender = new();
+    PrincipalEmailVerification principalEmailVerification = new(inboundInbox.InboxStore, captureEmailSender, System.TimeProvider.System);
+    (await principalEmailVerification.RequestAsync(principalId, address)).ShouldBeTrue();
+    captureEmailSender.EmailMessage.To.ShouldBe(address);
+    string code = captureEmailSender.Code;
+    principalEmailVerification = new(restart().InboxStore, captureEmailSender, System.TimeProvider.System);
+    principalEmailVerification.Confirm(TimeWarp.Identity.PrincipalId.New(), code).ShouldBeFalse();
+    principalEmailVerification.Confirm(principalId, new string('Z', 32)).ShouldBeFalse();
+    inboundInbox.InboxStore.Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, tokenlessDecision)).ShouldBeNull();
+    principalEmailVerification.Confirm(principalId, code).ShouldBeTrue();
+    principalEmailVerification.Confirm(principalId, code).ShouldBeFalse();
     EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(address, "Request", "Details", MailCategory.Transactional),
       "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", principalId, DateTimeOffset.UtcNow.AddDays(1));
     string source = Guid.NewGuid().ToString("N");
@@ -75,5 +85,17 @@ internal static class InboxReplayCase
     await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage("again@" + id.Split('@')[1], "", tokenlessDecision, [],
       LocalPartRewritten: true, InReplyTo: parent)), work.Add, (_, _) => true);
     work[^1].Disposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
+  }
+
+  internal sealed class CaptureEmailSender : IEmailSender
+  {
+    internal EmailMessage EmailMessage { get; private set; } = null!;
+    internal string Code => EmailMessage.Body.Split('\n')[^1];
+
+    public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
+    {
+      EmailMessage = emailMessage;
+      return Task.FromResult(new EmailSendResult(EmailSendStatus.Accepted, null));
+    }
   }
 }
