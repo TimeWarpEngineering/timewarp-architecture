@@ -40,6 +40,8 @@ Round 1 fixes address M1 by adding the inbound Resend package to the expected re
 
 The merge with master at 81b04cfe0 retains SPF evidence and provider filtering alongside shared token correlation and authorization at consumption. Both test assemblies retain access to inbox internals.
 
+Round 2 M3 is fixed. The module setup instructions now direct hosts to issue replies through InboundInbox and describe the handler's roles in sender verification, authorization and idempotent effects. Runtime behavior is unchanged.
+
 ### How to validate
 
 - Smoke by submitting a signed email.received event twice, restarting before retrieval, and serving a failed GET followed by a successful GET. Repeat with one byte changed under the original signature.
@@ -67,3 +69,9 @@ The merge with master at 81b04cfe0 retains SPF evidence and provider filtering a
   - `inbound-reply-trust-tests.cs` passed verdict and reconciliation checks.
   - `postgres-inbox-tests.cs` passed in the project lane with durable webhook and restart coverage.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings covering build settings, gitignore scope, other live tasks, TimeWarp.Mail release lookup, workflow settings and written paths.
+
+#### Round 2 M3 validation
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/release-packages-tests.cs` passed all three classes in the project runner. This file has no standalone guard.
+- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. No files changed during the audit.

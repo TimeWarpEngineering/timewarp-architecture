@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Hosts register InboundMailModule with PostgreSQL and supply IResendInboxHandler for their
-// stored reply bindings and idempotent effects. ProviderId must stay stable across restarts.
+// Hosts register InboundMailModule with PostgreSQL and issue replies through InboundInbox.IssueReply.
+// They supply IResendInboxHandler to resolve verified sender credentials, authorize named actions
+// and apply effects idempotently. ProviderId must stay stable across restarts.
 #endregion
 
 namespace TimeWarp.Mail.Inbound.Resend;
