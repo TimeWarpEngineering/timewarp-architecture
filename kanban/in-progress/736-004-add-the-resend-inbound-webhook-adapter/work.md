@@ -27,6 +27,7 @@ Resend receiving on a domain accepts every local part. Mail with no reply id is 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 The conflict fix integrates provider-scoped replay with the shared inbox reply-token store and authorization callback.
@@ -95,6 +96,6 @@ CI run 53273908863 exposed two replay failures after #958 landed. The adapter no
 
 ### Review disposition
 
-- Outcome: clean after 3 rounds, with the general axis in each round.
+- Outcome: clean after 4 rounds, with the general axis in each round. Round 4 covered CI fix pass 4 and raised no new findings.
 - Final counts: 1 bug fixed (M1), 2 nits fixed (M2, M3), 0 open, 0 wontfix.
-- Records: `review/review-framework.md` and `review/round-3/merged.md`.
+- Records: `review/review-framework.md` and `review/round-4/merged.md`.
