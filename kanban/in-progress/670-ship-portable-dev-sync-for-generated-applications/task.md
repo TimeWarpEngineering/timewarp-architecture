@@ -16,11 +16,11 @@ Give maintainers of TimeWarp Architecture–generated applications a repeatable 
 
 ## Checklist
 
-- [ ] Ship the separate NuGet engine, generated entry point, and reproducible baseline metadata.
-- [ ] Implement deterministic regeneration, three-way merge, preview, explicit apply, and conflict recovery.
-- [ ] Implement protected-path and value handling, ledger reconciliation after verification, and explicit rebaseline.
-- [ ] Add end-to-end tests for a direct upgrade across skipped versions, prior selective ports, rename/delete/modify conflicts, protected app state, preview immutability, stale apply, retries, and missing baseline. Exercise the normal generated-app entry point without Ganda and with application restore/build broken.
-- [ ] Document upgrading, reviewing diffs, resolving conflicts, verifying and recording adoption, and onboarding existing apps.
+- [x] Ship the separate NuGet engine, generated entry point, and reproducible baseline metadata.
+- [x] Implement deterministic regeneration, three-way merge, preview, explicit apply, and conflict recovery.
+- [x] Implement protected-path and value handling, ledger reconciliation after verification, and explicit rebaseline.
+- [x] Add end-to-end tests for a direct upgrade across skipped versions, prior selective ports, rename/delete/modify conflicts, protected app state, preview immutability, stale apply, retries, and missing baseline. Exercise the normal generated-app entry point without Ganda and with application restore/build broken.
+- [x] Document upgrading, reviewing diffs, resolving conflicts, verifying and recording adoption, and onboarding existing apps.
 
 ## Session
 
