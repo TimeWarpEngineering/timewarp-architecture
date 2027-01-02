@@ -17,6 +17,9 @@ global using Microsoft.EntityFrameworkCore.Metadata.Builders;
 global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 global using System.Text.Json;
 #endif
+global using Azure.Storage.Blobs.Specialized;
+global using Azure.Storage.Blobs.Models;
+global using Azure.Storage.Blobs;
 global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using TimeWarp.Architecture.Authorization;
@@ -31,8 +34,6 @@ global using TimeWarp.Architecture.Features.AgentLinks.Application;
 global using TimeWarp.Architecture.Features.Identity.Application;
 global using TimeWarp.Architecture.Features.Profiles.Application;
 #if(postgres)
-global using Azure.Storage.Blobs.Models;
-global using Azure.Storage.Blobs;
 global using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 global using Microsoft.AspNetCore.DataProtection;
 global using Microsoft.EntityFrameworkCore.Design;
@@ -48,6 +49,7 @@ global using TimeWarp.Architecture.Features.Admin.Jobs;
 global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 global using TimeWarp.Architecture.Features.AgentLinks.Domain;
+global using TimeWarp.Architecture.Blobs;
 global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;

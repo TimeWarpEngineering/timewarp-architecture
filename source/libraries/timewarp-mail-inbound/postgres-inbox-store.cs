@@ -1,5 +1,5 @@
 #region Purpose
-// Persist independent delivery, effect and cursor rows without a host DbContext.
+// Persist delivery, effect, cursor, verification challenge and ceremony rows without a host DbContext.
 #endregion
 
 #region Design

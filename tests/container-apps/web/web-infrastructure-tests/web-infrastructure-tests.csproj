@@ -42,7 +42,10 @@
   <!--#if (templateRepository)-->
   <ItemGroup>
     <ProjectReference Include="../../../../source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj" />
+    <ProjectReference Include="../../../../source/libraries/timewarp-mail-inbound-resend/timewarp-mail-inbound-resend.csproj" />
     <Compile Include="../../../libraries/mail-inbound/inbox-replay-case.cs" />
+    <Using Include="TimeWarp.Mail.Inbound" />
+    <Using Include="TimeWarp.Mail.Inbound.Resend" />
   </ItemGroup>
   <!--#endif-->
 </Project>

@@ -53,7 +53,7 @@ why: task 729 review M4
 
 `AgentTokenGrant` may carry an organization id set at issuance. The handler sets the context from the grant. A grant without one fails tenant endpoints. A request header cannot widen the grant. The optional field may ship in packed `timewarp-identity`. The database column stays in the web feature excluded by `(!tenancy)`.
 
-A background payload carries the organization id. No queue exists yet (task 728). An empty context still fails closed. `FormDraftState` keys include the organization id before a draft is stored for a tenant page. `BrandThemeScript` may keep the shared light/dark mode. It does not persist a tenant seed into `fluentui-blazor:theme-settings`. One origin has one installed manifest. A verified host is the install that belongs to one organization.
+A background payload carries the organization id. The queue shipped in task 728. The copy made at enqueue is where that id lives (`tw-audit-trail`). An empty context still fails closed. `FormDraftState` keys include the organization id before a draft is stored for a tenant page. `BrandThemeScript` may keep the shared light/dark mode. It does not persist a tenant seed into `fluentui-blazor:theme-settings`. One origin has one installed manifest. A verified host is the install that belongs to one organization.
 
 ## Membership
 

@@ -52,7 +52,11 @@ public sealed record InboundDelivery
 }
 
 public sealed record InboundMessage(string? MessageId, string? PlainText, Decision Decision,
-  IReadOnlyList<string> KeptAttachments);
+  IReadOnlyList<string> KeptAttachments, string? DeliveredLocalPart = null, bool LocalPartRewritten = false,
+  string? InReplyTo = null, IReadOnlyList<string>? References = null)
+{
+  public string? Spf { get; init; }
+}
 
 public enum InboxState { RetrievePending, Stored, Decided, Consumed }
 
@@ -60,6 +64,12 @@ public sealed record MailboxCursor(uint UidValidity, uint LastSeenUid);
 
 public sealed record InboxEffect(string Key, InboxState InboxState, Disposition? Disposition, Disposition? ExecutedDisposition);
 
-public sealed record InboxWork(string EffectKey, Disposition Disposition, InboundDelivery InboundDelivery, string UntrustedText);
+public sealed record InboxWork(string EffectKey, Disposition Disposition, InboundDelivery InboundDelivery, string UntrustedText,
+  ReplyBinding? ReplyBinding = null)
+{
+  public string IdempotencyKey => Disposition == Disposition.NamedAction
+    ? $"namedAction:{ReplyBinding!.ActionKey}"
+    : $"{EffectKey}:{Disposition}";
+}
 
 public enum AttachmentOutcome { Durable, Dropped }

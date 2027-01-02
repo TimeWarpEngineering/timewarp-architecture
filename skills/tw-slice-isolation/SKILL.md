@@ -159,10 +159,12 @@ Living examples:
 
 ## Good / bad examples
 
+<!-- why: task 731-001 review M8, the blob port is keyed by slice -->
+
 | Bad | Why | Fix |
 |-----|-----|-----|
 | `…Features.Counters` type uses `WeatherForecastsState` | product → product | Share via Components/contracts, or reasoned `[CrossSliceReference]` |
-| A product slice calls `IFeedbackAttachmentBlobStore` | product → product | Call the blob port outside `Features` |
+| Another slice resolves Feedback's keyed `IBlobStore` | product → product | Register the shared port under the calling slice's own key |
 | Product page in grab-bag `…Pages` outside any slice | not removable with the capability | Namespace under `…Features.<Id>` |
 | Platform type reaches into `Counters` | platform ↛ product | Invert dependency (product → platform) or rare opt-out on platform type |
 | Mute TWA0009 globally / without reason | hides real coupling | Relocate or scoped opt-out |

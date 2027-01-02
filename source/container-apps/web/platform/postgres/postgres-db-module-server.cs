@@ -25,9 +25,7 @@
 // IPrincipalAgentScopeStore → EfPrincipalAgentScopeStore (task 466), IProfileStore → EfProfileStore
 // (task 148 D4), IProfileAvatarStore → EfProfileAvatarStore. Feedback has no in-memory store (task 522): IFeedbackStore → EfFeedbackStore and
 // IFeedbackAttachmentStore → EfFeedbackAttachmentStore replace FeedbackModule's
-// UnavailableFeedbackStorage, and IFeedbackAttachmentBlobStore → EfFeedbackAttachmentBlobStore
-// only when FeedbackAttachments:ConnectionString is empty (else FeedbackModule registered Azure;
-// task 352).
+// UnavailableFeedbackStorage. Durable metadata requires durable blob storage.
 // Payment state (task 608): IPaymentReferenceStore → EfPaymentReferenceStore and ICreditLedger →
 // EfCreditLedger, so every replica shares one consume-once set and one balance per principal.
 // WebServerPaymentServices runs after this module and TryAdds the in-memory singletons, so it
@@ -144,11 +142,15 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IFeedbackAttachmentStore>();
     serviceCollection.AddScoped<IFeedbackAttachmentStore, EfFeedbackAttachmentStore>();
 
-    if (!FeedbackModule.IsAzureConfigured(configuration))
+    var blobProvider = BlobProvider.Select(configuration, durableMetadata: true);
+    if (blobProvider.ConnectionString is null && blobProvider.Root is null)
     {
-      serviceCollection.RemoveAll<IFeedbackAttachmentBlobStore>();
-      serviceCollection.AddScoped<IFeedbackAttachmentBlobStore, EfFeedbackAttachmentBlobStore>();
+      serviceCollection.RemoveAllKeyed<IBlobStore>(FeedbackAttachmentContent.Slice);
+      serviceCollection.AddKeyedScoped<IBlobStore>(FeedbackAttachmentContent.Slice, static (serviceProvider, _) =>
+        new PostgresBlobStore(serviceProvider.GetRequiredService<PostgresDbContext>(), FeedbackAttachmentContent.Slice, TimeProvider.System));
     }
+
+    serviceCollection.AddHostedService<FeedbackBlobStartupCheck>();
 
     serviceCollection.RemoveAll<IAgentHumanLinkStore>();
     serviceCollection.AddScoped<IAgentHumanLinkStore, EfAgentHumanLinkStore>();

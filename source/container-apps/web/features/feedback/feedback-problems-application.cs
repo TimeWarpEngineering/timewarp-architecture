@@ -62,6 +62,27 @@ internal static class FeedbackProblems
     Detail = "The file type is not an allowed attachment."
   };
 
+  public static SharedProblemDetails NameConflict() => new()
+  {
+    Title = "Attachment name conflict",
+    Status = 409,
+    Detail = "The generated storage name is already in use. Retry the upload."
+  };
+
+  public static SharedProblemDetails ScanRejected() => new()
+  {
+    Title = "Attachment rejected",
+    Status = 422,
+    Detail = "The content scanner rejected this file."
+  };
+
+  public static SharedProblemDetails ScanFailed() => new()
+  {
+    Title = "Attachment scanner unavailable",
+    Status = 503,
+    Detail = "The content scan could not finish. Try again later."
+  };
+
   public static SharedProblemDetails InvalidFileName() => new()
   {
     Title = "Invalid file name",

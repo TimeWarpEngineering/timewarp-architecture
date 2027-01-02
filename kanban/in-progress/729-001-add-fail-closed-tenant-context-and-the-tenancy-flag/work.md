@@ -43,6 +43,11 @@ Added opt-in tenant resolution for documents, marked API and gRPC endpoints, val
 
 ### How to validate
 
+- Verify fix against `origin/master` at `6a86364bb` retained the updated tenancy guidance, the new audit trail entry and the latest task results and evidence index.
+- Smoke with `./bin/dev build` on the combined tree passed with 0 warnings and 0 errors. No test files changed in the resolution or were named by verify. No test covers the guide table.
+- Compare the two rows in `AGENTS.md` with their respective parents and check both skill paths. Expect the task parent’s `tw-tenancy` row and master’s `tw-audit-trail` row with both skills present. Passed.
+- On the combined tree, `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and unmatched paths.
+
 - Smoke with `./bin/dev build`. The fix pass passed with 0 warnings and 0 errors after correcting diagnostic names and imports.
 - Run `./bin/dev test` with the following four paths in one invocation. All four passed. The first three are project tests without a standalone JARIBU_MULTI guard. The CLI ran them by class and ran the fourth as a runfile.
   - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/fast-endpoint-source-generator-authorization-tests.cs` passed 7/7. Expect tenant metadata only for marked contracts, alongside policy configuration.

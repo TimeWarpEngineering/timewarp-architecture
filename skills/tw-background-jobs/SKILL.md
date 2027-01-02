@@ -174,6 +174,9 @@ List by status, show the next run, retry a `dead` row (`pending`, attempt 0, `ne
 
 - `skills/tw-deploy/references/azure-container-apps-neon.md` — pooler knobs and scale-to-zero
 - `tw-aggregate-pattern` — job rows are not aggregates
+- `tw-audit-trail` — this table is not the business audit trail. Retention deletes it. A handler that commits a business change writes that trail from the caller copied onto the payload at enqueue. Scheduled dispatch writes `jobs.schedules.id` into that payload; the new job id is not the audit causation.
+
+why: task 749 review round 1 M5 (2027-01-02)
 - `PostgresDbContext` Design — the directory advisory lock
 - `AcaNeonCompute` Design — no poll of 5 minutes or less; the discovery read is 15 minutes
 

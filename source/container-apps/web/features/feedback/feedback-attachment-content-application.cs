@@ -4,7 +4,7 @@
 
 #region Design
 // FluentValidation must not read the stream: a non-seekable body can be read once.
-// The handler calls ReadAsync, then stores the bytes. Oversize is 413, an empty body is
+// The shared store calls Matches before publishing. Oversize is 413, an empty body is
 // 400, and a type outside the allow-list or a body that does not match that type is 415.
 // text/plain rejects a leading NUL and a body that starts with html, script, or svg markup.
 #endregion
@@ -13,50 +13,17 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 
 public static class FeedbackAttachmentContent
 {
-  public static async Task<OneOf<byte[], SharedProblemDetails>> ReadAsync(
-    Stream contentStream,
-    string? contentType,
-    CancellationToken cancellationToken = default)
+  public const string Slice = "feedback";
+
+  public static BlobName Name(string storageKey)
   {
-    ArgumentNullException.ThrowIfNull(contentStream);
-    string? canonical = FeedbackAttachmentRules.CanonicalContentType(contentType);
-    if (canonical is null)
+    ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
+    return storageKey.Split('/') switch
     {
-      return FeedbackProblems.UnsupportedMedia();
-    }
-
-    await using MemoryStream memoryStream = new();
-    byte[] buffer = new byte[81920];
-    long total = 0;
-    while (true)
-    {
-      int read = await contentStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-      if (read == 0)
-      {
-        break;
-      }
-
-      total += read;
-      if (total > FeedbackAttachmentRules.MaxBytes)
-      {
-        return FeedbackProblems.TooLarge();
-      }
-
-      await memoryStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-    }
-
-    if (total == 0)
-    {
-      return FeedbackProblems.EmptyFile();
-    }
-
-    byte[] bytes = memoryStream.ToArray();
-    if (!Matches(canonical, bytes))
-    {
-      return FeedbackProblems.UnsupportedMedia();
-    }
-
-    return bytes;
+      [string scope, string name] => BlobName.Create(scope, name),
+      [Slice, string scope, string name] => BlobName.Create(scope, name),
+      _ => throw new ArgumentException("Invalid Feedback storage key.", nameof(storageKey)),
+    };
   }
 
   public static bool Matches(string contentType, ReadOnlySpan<byte> body)

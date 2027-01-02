@@ -1,6 +1,6 @@
 #region Purpose
-// Guards the template repository's release packages: the packable set is the 16 packages
-// (source/ plus the template pack) at the one source/Directory.Build.props version, which master runs
+// Guards the template repository's release packages: the expected packages
+// (source/ plus the template pack) must share the one source/Directory.Build.props version, which master runs
 // publish Packages-* and how (pack-only, carry forward), which runs pack and verify the set (a pull
 // request that changes it, task 618), and the workflow.yml shape that promotes them.
 #endregion
@@ -33,7 +33,7 @@ internal partial class CandidateProjectPaths_Given_
     return Task.CompletedTask;
   }
 
-  public static async Task Repository_Should_PackTheSixteenPackages()
+  public static async Task Repository_Should_PackTheExpectedPackages()
   {
     string root = Repository.Root();
     string version = SourceVersion(File.ReadAllText(Path.Combine(root, SourceBuildProps)));
@@ -69,6 +69,7 @@ internal partial class CandidateProjectPaths_Given_
         "TimeWarp.Identity",
         "TimeWarp.Mail",
         "TimeWarp.Mail.Inbound",
+        "TimeWarp.Mail.Inbound.Resend",
         "TimeWarp.Mail.Resend",
         "TimeWarp.Mail.Smtp",
         "TimeWarp.Modules",

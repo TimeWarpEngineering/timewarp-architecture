@@ -36,6 +36,21 @@ internal class Postgres_save_retry
     lostReplyInterceptor.Commits.ShouldBe(1);
   }
 
+  public static async Task Blob_put_returns_the_original_receipt_after_a_lost_reply()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    var blobName = BlobName.Create("owner", "lost");
+    await LoseReplyAsync(connection, async postgresDbContext =>
+    {
+      PostgresBlobStore postgresBlobStore = new(postgresDbContext, "feedback", System.TimeProvider.System);
+      await using MemoryStream memoryStream = new([1]);
+      (await postgresBlobStore.PutAsync(blobName, memoryStream, new BlobPutPolicy(1, "text/plain", static (_, _) => true)))
+        .ShouldBeOfType<BlobPutResult.Accepted>();
+    });
+    await using PostgresDbContext readPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.SingleAsync()).StorageKey.ShouldBe("feedback/owner/lost");
+  }
+
   public static async Task Feedback_is_filed_once()
   {
     string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
@@ -126,11 +141,11 @@ internal class Postgres_save_retry
     string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
     PrincipalId ownerPrincipalId = PrincipalId.New();
     await using PostgresDbContext readPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
-    EfFeedbackAttachmentBlobStore efFeedbackAttachmentBlobStore = new(readPostgresDbContext);
+    PostgresBlobStore postgresBlobStore = new(readPostgresDbContext, "feedback", System.TimeProvider.System);
     await LoseReplyAsync(connection, async postgresDbContext =>
     {
       UploadFeedbackAttachment.Handler handler = new(new UploadPrincipalAccessor(ownerPrincipalId),
-        new EfFeedbackAttachmentStore(postgresDbContext), efFeedbackAttachmentBlobStore,
+        new EfFeedbackAttachmentStore(postgresDbContext), postgresBlobStore,
         NullLogger<UploadFeedbackAttachment.Handler>.Instance);
       await using MemoryStream contentMemoryStream = new("hello"u8.ToArray());
       (await handler.Handle(new TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment.Command
@@ -140,7 +155,7 @@ internal class Postgres_save_retry
     });
 
     FeedbackAttachment feedbackAttachment = await readPostgresDbContext.FeedbackAttachmentsDbSet.SingleAsync();
-    (await efFeedbackAttachmentBlobStore.ExistsAsync(feedbackAttachment.StorageKey)).ShouldBeTrue();
+    (await postgresBlobStore.ExistsAsync(FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey))).ShouldBeTrue();
     FeedbackItem feedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "Title", "Body", DateTimeOffset.UtcNow);
     await new EfFeedbackStore(readPostgresDbContext).AddAsync(feedbackItem);
     await LoseReplyAsync(connection, async postgresDbContext =>

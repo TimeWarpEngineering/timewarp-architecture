@@ -18,7 +18,7 @@ internal static class FeedbackAttachmentBytesModel
       .Class("FeedbackAttachmentBytes", static bytesClassBuilder => bytesClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "feedback_attachment_bytes", Schema: "feedback"))
         .Attribute("StorageKey", "string", static keyAttributeBuilder => keyAttributeBuilder
-          .Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 80))
+          .Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 162))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
         .Attribute("Content", "byte[]", static contentAttributeBuilder => contentAttributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly())))
       .Build();

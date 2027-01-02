@@ -22,7 +22,10 @@ namespace TimeWarp.Architecture.Features.Feedback
   using IAppVersionAccessor = TimeWarp.Architecture.Versioning.IAppVersionAccessor;
   using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
   using IEmailSender = TimeWarp.Mail.IEmailSender;
-  using IFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentBlobStore;
+  using BlobName = TimeWarp.Architecture.Blobs.BlobName;
+  using BlobPutPolicy = TimeWarp.Architecture.Blobs.BlobPutPolicy;
+  using BlobPutResult = TimeWarp.Architecture.Blobs.BlobPutResult;
+  using IBlobStore = TimeWarp.Architecture.Blobs.IBlobStore;
   using IFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentStore;
   using IPermissionEvaluator = TimeWarp.Architecture.Authorization.IPermissionEvaluator;
   using IProfileEmailLookup = TimeWarp.Architecture.Abstractions.IProfileEmailLookup;
@@ -48,7 +51,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     public AttachmentGrantingPermissionEvaluator AttachmentGrantingPermissionEvaluator { get; } = new();
     public AttachmentHeldAgentCallers AttachmentHeldAgentCallers { get; } = new();
     public PrincipalId OwnerPrincipalId { get; } = PrincipalId.New();
-    public IFeedbackAttachmentBlobStore? UploadFeedbackAttachmentBlobStore { get; set; }
+    public IBlobStore? UploadFeedbackAttachmentBlobStore { get; set; }
 
     public async Task<FeedbackItemId> FileItemAsync()
     {
@@ -277,52 +280,25 @@ namespace TimeWarp.Architecture.Features.Feedback
       InnerFeedbackAttachmentStore.RemoveAsync(feedbackAttachmentId, cancellationToken);
   }
 
-  internal sealed class UndeletableBlobStore : IFeedbackAttachmentBlobStore
+  internal sealed class UndeletableBlobStore : IBlobStore
   {
-    private readonly IFeedbackAttachmentBlobStore InnerFeedbackAttachmentBlobStore;
+    private readonly IBlobStore InnerFeedbackAttachmentBlobStore;
 
-    public UndeletableBlobStore(IFeedbackAttachmentBlobStore innerFeedbackAttachmentBlobStore) => InnerFeedbackAttachmentBlobStore = innerFeedbackAttachmentBlobStore;
+    public UndeletableBlobStore(IBlobStore innerFeedbackAttachmentBlobStore) => InnerFeedbackAttachmentBlobStore = innerFeedbackAttachmentBlobStore;
 
-    public Task PutAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default) =>
-      InnerFeedbackAttachmentBlobStore.PutAsync(key, content, contentType, cancellationToken);
+    public string Slice => "feedback";
 
-    public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default) =>
+    public Task<BlobPutResult> PutAsync(BlobName key, Stream content, BlobPutPolicy policy, CancellationToken cancellationToken = default) =>
+      InnerFeedbackAttachmentBlobStore.PutAsync(key, content, policy, cancellationToken);
+
+    public Task<Stream?> OpenReadAsync(BlobName key, CancellationToken cancellationToken = default) =>
       InnerFeedbackAttachmentBlobStore.OpenReadAsync(key, cancellationToken);
 
-    public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default) =>
+    public Task<bool> ExistsAsync(BlobName key, CancellationToken cancellationToken = default) =>
       InnerFeedbackAttachmentBlobStore.ExistsAsync(key, cancellationToken);
 
-    public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
+    public Task DeleteAsync(BlobName key, CancellationToken cancellationToken = default) =>
       throw new IOException("blob delete failed");
-  }
-
-  internal sealed class AttachmentSizedStream : Stream
-  {
-    private long Remaining;
-
-    public AttachmentSizedStream(long length) => Remaining = length;
-
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-      if (Remaining == 0)
-      {
-        return 0;
-      }
-
-      int take = (int)Math.Min(count, Remaining);
-      Remaining -= take;
-      return take;
-    }
   }
 
   internal sealed class AttachmentHeldAgentCallers : IAgentPermissionScopeSource

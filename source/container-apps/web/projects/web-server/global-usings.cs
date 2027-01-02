@@ -64,6 +64,7 @@ global using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 global using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
 global using TimeWarp.Architecture.Features.Admin.Roles.Application;
 global using TimeWarp.Architecture.Features.AgentLinks.Application;
+global using TimeWarp.Architecture.Blobs;
 global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Settings.Infrastructure;

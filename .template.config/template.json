@@ -65,6 +65,7 @@
             "source/libraries/timewarp-identity/**",
             "source/libraries/timewarp-mail/**",
             "source/libraries/timewarp-mail-inbound/**",
+            "source/libraries/timewarp-mail-inbound-resend/**",
             "tests/libraries/mail-inbound/**",
             "tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs",
             "source/libraries/timewarp-mail-resend/**",

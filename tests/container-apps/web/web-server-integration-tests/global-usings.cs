@@ -104,6 +104,7 @@ global using Microsoft.EntityFrameworkCore.Migrations;
 global using Microsoft.EntityFrameworkCore;
 global using Npgsql;
 global using System.Collections.Concurrent;
+global using TimeWarp.Architecture.Blobs;
 global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Feedback;

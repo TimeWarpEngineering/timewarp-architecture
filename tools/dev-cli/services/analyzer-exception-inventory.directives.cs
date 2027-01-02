@@ -306,6 +306,7 @@ internal static partial class AnalyzerExceptionInventory
     "source/libraries/timewarp-identity",
     "source/libraries/timewarp-mail",
     "source/libraries/timewarp-mail-inbound",
+    "source/libraries/timewarp-mail-inbound-resend",
     "source/libraries/timewarp-mail-resend",
     "source/libraries/timewarp-mail-smtp",
     "source/libraries/timewarp-402",

@@ -7,7 +7,7 @@
 // held in memory ). This test makes the same state on purpose. It files an item
 // over its own Postgres database (PostgresWebHost) with a pasted image the body shows inline and a
 // text file the body does not mention, so the file is listed under the body. It then deletes both
-// files' bytes through the host's IFeedbackAttachmentBlobStore, leaving the rows, as the restart
+// files' bytes through the host's IBlobStore, leaving the rows, as the restart
 // did. The first passkey account claims Administrator, so the same browser opens both the filer
 // permalink and /Admin/Feedback/{id}. On each page the inline image and the listed file render
 // MissingFile, no img or link requests a download, and the page logs no render exception. The
@@ -116,12 +116,12 @@ internal class FeedbackMissingFile_Given_Wasm
   {
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IFeedbackAttachmentStore rowsFeedbackAttachmentStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentStore>();
-    IFeedbackAttachmentBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
+    IBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredKeyedService<IBlobStore>(FeedbackAttachmentContent.Slice);
     IReadOnlyList<FeedbackAttachment> linked = await rowsFeedbackAttachmentStore.ListByItemAsync(feedbackItemId);
     foreach (FeedbackAttachment feedbackAttachment in linked)
     {
-      await bytesFeedbackAttachmentBlobStore.DeleteAsync(feedbackAttachment.StorageKey);
-      (await bytesFeedbackAttachmentBlobStore.ExistsAsync(feedbackAttachment.StorageKey)).ShouldBeFalse();
+      await bytesFeedbackAttachmentBlobStore.DeleteAsync(FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey));
+      (await bytesFeedbackAttachmentBlobStore.ExistsAsync(FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey))).ShouldBeFalse();
     }
 
     return linked.Count;
