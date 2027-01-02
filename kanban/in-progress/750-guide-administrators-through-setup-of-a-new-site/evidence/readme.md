@@ -1,0 +1,5 @@
+- evidence/settings-page.png route /Settings principal first administrator look at the site setup entry above credentials, covers SettingsPage
+- evidence/setup-page.png route /Admin/Setup principal first administrator look at the site name, progress, required decisions and explicit Ask consequence, covers SetupPage
+- evidence/setup-phone.png route /Admin/Setup principal administrator look at the resumed access step at 390 pixels wide
+- evidence/setup-finished.png route /Admin/Setup principal administrator look at the saved review after reload with no required actions
+- evidence/setup-drift.png route /Admin/Setup principal administrator look at the AI step reopened after enabling Ask without a target
