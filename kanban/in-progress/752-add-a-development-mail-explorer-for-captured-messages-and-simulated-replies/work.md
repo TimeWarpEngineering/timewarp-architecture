@@ -23,6 +23,7 @@ Build this independently of 750. Keep Setup changes and Admin Mail configuration
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10, M11, M12
+- Round 3: Done
 ## Notes
 
 Task 751 can link to `/Developer/MailExplorer` under Developer. A real administrator browser session and the Development sender are required. Start capture first, trigger a send in that browser, then return and refresh. Capture reads no pickup directory. Clear removes the private in-memory capture and preserves sign-in, leaving any independently configured logs and pickup files alone.
@@ -53,6 +54,12 @@ Added Developer → Mail Explorer for private Development mail tests and Feedbac
    Expect — Rejected, followed by an empty new session. The 390 × 844 layout had no horizontal overflow.
 5. Smoke — With PostgreSQL, save a profile email, then file Feedback with Email me a copy. In Feedback review send a reply, change status to UnderReview and then Planned. Reopen the Explorer.
    Expect — Exactly three messages. The receipt, reply and Planned notification appeared. UnderReview sent nothing.
+
+### Review disposition
+
+- Clean after three rounds (effort 2, general reviewer). All 12 findings are fixed: 5 bugs, 5 suggestions and 2 nits. None open, none wontfix.
+- Round 3 reviewed the M10–M12 fix pass at e2c1fa424 and raised nothing new. The goal restatement matches the task.
+- Records: `review/review-framework.md` and `review/round-1/` to `review/round-3/` (`merged.md` and `verdict.json` in each).
 
 ### Gate record
 
