@@ -73,7 +73,7 @@ internal sealed class MailCapture(IHttpContextAccessor httpContextAccessor) : ID
 
     AuthenticateResult authenticateResult = await httpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme).ConfigureAwait(false);
     if (!authenticateResult.Succeeded) return null;
-    if (authenticateResult.Properties?.Items[SessionProperty] is not string session)
+    if (authenticateResult.Properties?.GetString(SessionProperty) is not string session)
     {
       if (httpContext.Request.Cookies[IdentitySessionDefaults.CookieName] is not string cookie) return null;
       session = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(cookie)));

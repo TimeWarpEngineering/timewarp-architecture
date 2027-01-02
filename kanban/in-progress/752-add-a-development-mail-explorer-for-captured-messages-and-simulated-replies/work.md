@@ -1,4 +1,5 @@
 ## Session
+- Round 2 fixes for M10–M12 (2027-01-02). Rechecked the goal and all items below against task.md.
 - Round 1 fixes for M1–M9 (2027-01-02). Goal and checklist below remain unchanged.
 
 - Implementation: task 752 (2027-01-02)
@@ -37,7 +38,7 @@ Without PostgreSQL the feedback feature is unavailable. Admin test, local compos
 
 Added Developer → Mail Explorer for private Development mail tests and Feedback sends. The browser can inspect captured messages and simulate replies through a separate in-memory TimeWarp.Mail.Inbound inbox. The simulator shows the observed trust decision and duplicate handling without delivering mail or executing business actions. Capture is limited to 32 messages for 20 minutes per administrator browser session. Generated apps take the inbound package at the same platform version.
 
-[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-page.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Sandboxed HTML fixture](evidence/mail-explorer-html.png) · [Evidence index](evidence/readme.md)
+[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-page.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Sandboxed HTML fixture](evidence/mail-explorer-html.png) · [Fresh capture](evidence/mail-explorer.png) · [Evidence index](evidence/readme.md)
 
 ### How to validate
 
@@ -75,3 +76,13 @@ Added Developer → Mail Explorer for private Development mail tests and Feedbac
   - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/mail/mail-explorer-tests.cs` passed all four on retry after the first run found numeric operations rejected by the server. The browser now sends enum names. Covered the real named client, repeated Start, two administrators, member and anonymous denial, missing and cross-site fetch metadata, organization header, unknown operation, Clear, Production page 404 and absent POST registration.
 - `./bin/dev run` with disposable PostgreSQL and Playwright CLI passed the Admin mail round trip, duplicate replay, phone invalid token, Clear and all three expected Feedback sends. Restored the launch settings and stopped the app.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and six warnings. The report notes build and workflow settings, gitignore scope, unresolved Mail package versions, unmatched paths and the live task 750 kitchen.
+
+### Round 2 fixes and validation
+
+- M10 — Read the optional sign-in identifier with GetString. A missing identifier now reaches the cookie digest fallback. Renewal can still end capture for an older ticket.
+- M12 — Corrected the browser module's Purpose to describe same-origin requests with the sign-in cookie and fetch metadata in both render modes.
+- `./bin/dev build` passed with zero errors and warnings after moving the cookie authentication import to the test project's global imports (TW0007).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/mail/mail-explorer-tests.cs` passed all five tests (project file without a standalone guard). Smoke — remove the identifier at test sign-in and repeat the server circuit scenario. Expect Start, capture, administrator isolation and Clear to work with both ticket formats.
+- `./bin/dev run` and Playwright CLI passed with isolated Aspire ports, disposable PostgreSQL and a virtual passkey. Smoke — open Developer → Mail Explorer, start capture and refresh. Expect private capture at 0/32 and empty Inbox and Outbox. Restored the launch profile and stopped the app.
+- M11 — `./bin/dev template-smoke` passed after the ticket fix. SmokeDefault built, the generated CLI build passed, standalone files passed 6/6, 5/5 and 4/4, and the generated Jaribu suites passed 737/737 web, 14/14 API and 19/19 shared. SmokeNoPostgres built successfully.
+- `ganda repo audit --fix` passed with 49 checks passed, zero failures and five warnings covering build settings, gitignore scope, unresolved latest Mail and Mail.Inbound releases, workflow settings and 40 unmatched paths.

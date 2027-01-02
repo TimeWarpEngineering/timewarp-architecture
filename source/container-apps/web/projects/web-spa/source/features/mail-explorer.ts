@@ -1,5 +1,5 @@
 // #region Purpose
-// Keep capture cookies on the browser origin in both server and WebAssembly render modes.
+// Use a same-origin browser request so the sign-in cookie and fetch metadata reach the server in both render modes.
 // #endregion
 export async function exchange(path: string, request: unknown): Promise<unknown> {
   const response = await fetch(path, {

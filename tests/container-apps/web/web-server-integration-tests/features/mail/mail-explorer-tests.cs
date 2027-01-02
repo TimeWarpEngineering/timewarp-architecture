@@ -32,9 +32,24 @@ internal class MailExplorer_Given_
     sessionHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
-  public static async Task Capture_Should_Follow_The_Server_Circuit_And_Isolate_Administrators()
+  public static Task Capture_Should_Follow_The_Server_Circuit_And_Isolate_Administrators() =>
+    CheckCaptureAsync();
+
+  public static Task Capture_Should_Work_With_Tickets_Issued_Before_Mail_Explorer() =>
+    CheckCaptureAsync(serviceCollection => serviceCollection.PostConfigure<CookieAuthenticationOptions>(
+      IdentitySessionDefaults.Scheme, cookieAuthenticationOptions =>
+      {
+        Func<CookieSigningInContext, Task> signingIn = cookieAuthenticationOptions.Events.OnSigningIn;
+        cookieAuthenticationOptions.Events.OnSigningIn = async cookieSigningInContext =>
+        {
+          await signingIn(cookieSigningInContext);
+          cookieSigningInContext.Properties.Items.Remove("MailExplorer.Session").ShouldBeTrue();
+        };
+      }));
+
+  private static async Task CheckCaptureAsync(Action<IServiceCollection>? configureWeb = null)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: WebTestServerApplication.HttpOnlyServiceEndpoints);
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(configureWeb, WebTestServerApplication.HttpOnlyServiceEndpoints);
     WebTestServerApplication webTestServerApplication = hostGraph.WebTestServerApplication!;
     IServiceProvider serviceProvider = webTestServerApplication.WebApplicationHost.ServiceProvider;
     (string cookie, PrincipalId ownerPrincipalId) = await MintIdentitySessionCookie(webTestServerApplication);
