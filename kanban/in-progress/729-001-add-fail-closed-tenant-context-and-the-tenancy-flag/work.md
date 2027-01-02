@@ -2,6 +2,10 @@
 
 2027-01-02 · Codex implementer · uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T09:10:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 63d97204-203a-4fa5-804d-c8713b513cf9, max-turns 120, artifacts verdict.json — 2027-01-02T09:15:17Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T09:35:50Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T09:43:41Z
+- Conflict: verify found origin/master (6a86364bb) conflicting in AGENTS.md; implement merges that commit and resolves (try 1 of 2) — 2027-01-02T09:35:54Z
 
 ## Goal (implementer restatement)
 
@@ -20,7 +24,15 @@ Add the opt-in `tenancy` template symbol and a fail-closed tenant context, and r
 - A background payload carries the organization id. Do not add a queue (task 728). One origin has one installed manifest. A verified host is the install that belongs to one organization
 View As stays task 730. Membership rows and the platform-role boundary are task 729-002. The PostgreSQL membership discovery function is task 729-003.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
+
+- Fix pass 2 addressed M1 through M6. Session and antiforgery cookies use the origin root even when issued below a slug. The login challenge, RouteLink, NavMenu and the client ChangeRoute pipeline keep the document base.
+- Put `[EndpointTenant]` on the outer `[ApiEndpoint]` contract alongside the normal authorization attribute. The generator emits the same tenant metadata as a hand-written endpoint. Omitting tenancy from the host leaves the emitted marker type unavailable, so a marked contract cannot silently compile without enforcement.
+- The HTTP fixture marks existing generated identity endpoints in the test host only. It exercises their normal policies, cookie authentication and real DPoP handlers. The generator test independently checks the emitted metadata. The guide points to the skill for availability, and the theme Design region describes which pages write storage.
 
 - Mark a tenant endpoint with `TenantEndpointAttribute`. The membership port checks the authenticated principal and a single `X-Organization-Id` header. The default implementation denies membership and resolves no hosts or slugs. gRPC needs an authenticated principal before membership can succeed.
 - Both authentication handlers bind the validated grant after proof checks. An unbound grant cannot fall back to membership. A conflicting header returns 403.
@@ -29,14 +41,29 @@ View As stays task 730. Membership rows and the platform-role boundary are task 
 
 ## Results
 
-Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. The template defaults to single tenancy. Organization and membership stores, database changes and tenant branding remain separate tasks.
+Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. Generated contracts opt in with `[EndpointTenant]`. Tenant links and login redirects keep the document base while session and antiforgery cookies cover the origin. The template defaults to single tenancy. Organization and membership stores, database changes and tenant branding remain separate tasks.
 
 ### How to validate
 
-- Smoke with `./bin/dev build`. Passed with 0 warnings and 0 errors.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/tenancy-tests.cs` passed 3/3 through the project filter. This file is a project test, without a standalone JARIBU_MULTI guard. Expect matching selectors to render scoped URLs, mismatches to return 404, and absent membership or unbound grants to deny access.
+- Verify fix against `origin/master` at `6a86364bb` retained the updated tenancy guidance, the new audit trail entry and the latest task results and evidence index.
+- Smoke with `./bin/dev build` on the combined tree passed with 0 warnings and 0 errors. No test files changed in the resolution or were named by verify. No test covers the guide table.
+- Compare the two rows in `AGENTS.md` with their respective parents and check both skill paths. Expect the task parent’s `tw-tenancy` row and master’s `tw-audit-trail` row with both skills present. Passed.
+- On the combined tree, `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and unmatched paths.
+
+- Smoke with `./bin/dev build`. The fix pass passed with 0 warnings and 0 errors after correcting diagnostic names and imports.
+- Run `./bin/dev test` with the following four paths in one invocation. All four passed. The first three are project tests without a standalone JARIBU_MULTI guard. The CLI ran them by class and ran the fourth as a runfile.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/fast-endpoint-source-generator-authorization-tests.cs` passed 7/7. Expect tenant metadata only for marked contracts, alongside policy configuration.
+  - `tests/container-apps/web/web-server-integration-tests/tenancy-tests.cs` passed 5/5, including a focused rerun after adding the cookie membership assertions. Expect root cookies, a tenant login challenge after sign-out, 403 for nonmembers, 200 for members and 403 for unbound or conflicting grants on both hosts.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` passed 11/11. Expect the menu and route actions to retain /o/alpha/ exactly once and preserve the query and fragment.
+  - `source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs` passed 4/4. Expect the platform identity endpoint to keep its bearer policy.
+- `./bin/dev run --launch-profile tenancy729` with temporary local ports and Playwright CLI showed the [Site map menu and links](evidence/nav-menu.png). Clicking Home navigated to / as expected. The live directory is empty, so the tenant cases use the integration fixture.
+- The initial implementation also ran the following template and shell checks before this fix pass.
 - `./bin/dev check-version` passed. Source is 2.0.0-beta.56.
 - `./bin/dev lint-skills` passed.
 - `./bin/dev template-smoke --matrix` passed all nine variants. Expect SmokeDefault to omit the tenant middleware and SmokeTenancy to register it on all three servers. Both generated skill copies describe the false default and explicit opt-in.
 - `./bin/dev run --launch-profile tenancy729` with temporary local ports and Playwright CLI showed the [anonymous platform shell](evidence/app.png) at `/`. Expect the home page to render and `/o/unknown/` to return 404, as observed.
-- `ganda repo audit --fix` passed 49 checks with 0 failures. Five warnings covered build settings, gitignore scope, TimeWarp.Mail version lookup, workflow settings and unmatched paths.
+- Fix pass 2 `ganda repo audit --fix` passed 49 checks with 0 failures. Five warnings covered build settings, gitignore scope, TimeWarp.Mail version lookup, workflow settings and unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster general, head c78920d61): 2 bugs, 3 suggestions and 1 nit, all open. Disposition pending a fix pass. Findings are in `review/round-1/`.
