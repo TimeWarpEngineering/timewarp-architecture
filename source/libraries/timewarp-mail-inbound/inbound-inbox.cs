@@ -14,7 +14,7 @@ namespace TimeWarp.Mail.Inbound;
 
 public sealed class InboundInbox
 {
-  private readonly InboxStore InboxStore;
+  internal InboxStore InboxStore { get; }
   private const int RetryLimit = 3;
 
   public InboundInbox() : this(new MemoryInboxStore()) { }
@@ -136,6 +136,7 @@ public sealed class InboundInbox
       Decision decision = inboundMessage.Decision with
       {
         Provenance = inboundDelivery.EventId is null ? Provenance.MailboxScan : Provenance.Webhook,
+        VerifiedPrincipalEmail = PrincipalEmailVerification.Resolve(inboxRows, inboundMessage.Decision),
       };
       Disposition disposition = Decide(decision);
       int attempts = evidence.EffectKey is null ? 0 : retries + 1;

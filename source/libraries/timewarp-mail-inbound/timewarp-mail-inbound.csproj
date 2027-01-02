@@ -7,6 +7,7 @@
     <DefineConstants>$(DefineConstants);postgres</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../timewarp-mail/timewarp-mail.csproj" />
     <ProjectReference Include="../timewarp-modules/timewarp-modules.csproj" />
     <ProjectReference Include="../timewarp-identity/timewarp-identity.csproj" />
     <PackageReference Include="MimeKit.Core" />

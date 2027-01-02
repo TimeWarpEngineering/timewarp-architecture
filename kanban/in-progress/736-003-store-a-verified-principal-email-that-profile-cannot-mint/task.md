@@ -10,11 +10,11 @@ The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find k
 
 ## Checklist
 
-- [ ] Persist a verification ceremony (principal id, address, timestamp, ceremony id). Call `VerifiedPrincipalEmail.VerificationBoundary.Issue` only after that ceremony succeeds. Do not add a public constructor that takes an address and a timestamp. The credential carries the same `PrincipalId` as the ceremony
-- [ ] `Profile.SetEmail` does not call `Issue` and gains no verified-at field. Directory sync that calls `SetEmail` is not verification
-- [ ] The ceremony is an in-app confirmation of the address. A matching `From:` header is not the ceremony
-- [ ] Inbound trust reads this store. It does not compare `Profile.Email`
-- [ ] `SmokeNoPostgres` keeps an in-memory ceremony list that dies with the process. Durable rows sit behind the existing `#if postgres` gate
+- [x] Persist a verification ceremony (principal id, address, timestamp, ceremony id). Call `VerifiedPrincipalEmail.VerificationBoundary.Issue` only after that ceremony succeeds. Do not add a public constructor that takes an address and a timestamp. The credential carries the same `PrincipalId` as the ceremony
+- [x] `Profile.SetEmail` does not call `Issue` and gains no verified-at field. Directory sync that calls `SetEmail` is not verification
+- [x] The ceremony is an in-app confirmation of the address. A matching `From:` header is not the ceremony
+- [x] Inbound trust reads this store. It does not compare `Profile.Email`
+- [x] `SmokeNoPostgres` keeps an in-memory ceremony list that dies with the process. Durable rows sit behind the existing `#if postgres` gate
 
 ## Notes
 

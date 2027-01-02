@@ -18,7 +18,6 @@ internal static class InboxReplayCase
       DmarcVerdict = InboundReplyTrust.DmarcVerdict.Pass,
       TokenState = InboundReplyTrust.TokenState.Absent,
       Purpose = InboundReplyTrust.Purpose.NamedAction,
-      VerifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(principalId, address, DateTimeOffset.UnixEpoch.AddSeconds(1), "ceremony"),
       AlignedFromAddrSpec = address,
     };
     Decision actionDecision = tokenlessDecision with
@@ -28,6 +27,17 @@ internal static class InboxReplayCase
       TokenRecipientHash = InboundReplyTrust.RecipientHash(address),
     };
     InboundInbox inboundInbox = restart();
+    CaptureEmailSender captureEmailSender = new();
+    PrincipalEmailVerification principalEmailVerification = new(inboundInbox.InboxStore, captureEmailSender, System.TimeProvider.System);
+    (await principalEmailVerification.RequestAsync(principalId, address)).ShouldBeTrue();
+    captureEmailSender.EmailMessage.To.ShouldBe(address);
+    string code = captureEmailSender.Code;
+    principalEmailVerification = new(restart().InboxStore, captureEmailSender, System.TimeProvider.System);
+    principalEmailVerification.Confirm(TimeWarp.Identity.PrincipalId.New(), code).ShouldBeFalse();
+    principalEmailVerification.Confirm(principalId, new string('Z', 32)).ShouldBeFalse();
+    inboundInbox.InboxStore.Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, actionDecision)).ShouldBeNull();
+    principalEmailVerification.Confirm(principalId, code).ShouldBeTrue();
+    principalEmailVerification.Confirm(principalId, code).ShouldBeFalse();
     string source = Guid.NewGuid().ToString("N");
     string id = source + "@Example.org";
     InboundDelivery hookInboundDelivery = InboundDelivery.Webhook(source, "event", "object");
@@ -69,5 +79,17 @@ internal static class InboxReplayCase
     work[^1].Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
     work[^1].UntrustedText.ShouldBeEmpty();
     inboundInbox.Effect(scanInboundDelivery)!.ExecutedDisposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+  }
+
+  internal sealed class CaptureEmailSender : IEmailSender
+  {
+    internal EmailMessage EmailMessage { get; private set; } = null!;
+    internal string Code => EmailMessage.Body.Split('\n')[^1];
+
+    public Task<EmailSendResult> SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
+    {
+      EmailMessage = emailMessage;
+      return Task.FromResult(new EmailSendResult(EmailSendStatus.Accepted, null));
+    }
   }
 }
