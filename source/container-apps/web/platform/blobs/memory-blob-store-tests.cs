@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
+#:project $(SourceDirectory)container-apps/web/projects/web-infrastructure/web-infrastructure.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
@@ -32,6 +33,48 @@ internal class MemoryBlobStore_Given_
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MemoryBlobStore_Given_>();
+
+  public static async Task FileStore_Should_PublishOnlyAcceptedBytesAndKeepTombstonesAcrossRestarts()
+  {
+    DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+    try
+    {
+      FileBlobStore fileBlobStore = new("feedback", System.TimeProvider.System, directoryInfo.FullName);
+      var blobName = BlobName.Create("owner", "file");
+      byte[] png = [0x89, 0x50, 0x4E, 0x47];
+      await Should.ThrowAsync<ArgumentException>(() => fileBlobStore.ExistsAsync(default));
+      BlobPutPolicy blobPutPolicy = new(4, "image/png", Png, new VisibilityScanner(fileBlobStore, blobName));
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), blobPutPolicy))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.ScanRejected);
+      Directory.EnumerateFiles(directoryInfo.FullName, "*", SearchOption.AllDirectories).ShouldBeEmpty();
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4))).ShouldBeOfType<BlobPutResult.Accepted>();
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+      await fileBlobStore.DeleteAsync(blobName);
+      FileBlobStore restartedFileBlobStore = new("feedback", System.TimeProvider.System, directoryInfo.FullName);
+      (await restartedFileBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+      (await restartedFileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+
+      var legacyBlobName = BlobName.Create($"{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+      Directory.CreateDirectory(Path.Combine(directoryInfo.FullName, legacyBlobName.Scope));
+      await File.WriteAllBytesAsync(Path.Combine(directoryInfo.FullName, legacyBlobName.Scope, legacyBlobName.Name), png);
+      (await fileBlobStore.ExistsAsync(legacyBlobName)).ShouldBeTrue();
+      await fileBlobStore.DeleteAsync(legacyBlobName);
+      (await fileBlobStore.PutAsync(legacyBlobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+    }
+    finally
+    {
+      directoryInfo.Delete(recursive: true);
+    }
+  }
+
+  private sealed class VisibilityScanner(IBlobStore blobStore, BlobName blobName) : IBlobContentScanner
+  {
+    public async ValueTask<bool> AcceptAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
+      await blobStore.ExistsAsync(blobName, cancellationToken);
+  }
 
   public static async Task MatchingPng_Should_RoundTripAndRejectASecondPut()
   {
@@ -80,7 +123,16 @@ internal class MemoryBlobStore_Given_
     BlobPutPolicy throwingBlobPutPolicy = new(8, "image/png", Png, new ThrowingScanner());
     BlobPutResult failedBlobPutResult = await memoryBlobStore.PutAsync(blobName, new MemoryStream(png), throwingBlobPutPolicy);
     failedBlobPutResult.ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.ScanFailed);
+    BlobPutPolicy canceledBlobPutPolicy = new(8, "image/png", Png, new CancelingScanner());
+    await Should.ThrowAsync<OperationCanceledException>(() =>
+      memoryBlobStore.PutAsync(blobName, new MemoryStream(png), canceledBlobPutPolicy));
     (await memoryBlobStore.ExistsAsync(blobName)).ShouldBeFalse();
+  }
+
+  private sealed class CancelingScanner : IBlobContentScanner
+  {
+    public ValueTask<bool> AcceptAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
+      throw new OperationCanceledException(cancellationToken);
   }
 
   public static async Task DefaultName_Should_BeRejectedByPutReadExistsAndDelete()

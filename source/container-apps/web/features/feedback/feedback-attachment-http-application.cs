@@ -23,7 +23,8 @@ public static class FeedbackAttachmentHttp
     FeedbackAttachmentRules.CanonicalContentType(contentType) ?? MediaTypeNames.Application.Octet;
 
   public static bool IsInline(string? contentType) =>
-    SafeContentType(contentType).StartsWith("image/", StringComparison.Ordinal);
+    SafeContentType(contentType) is FeedbackAttachmentRules.Png or FeedbackAttachmentRules.Jpeg
+      or FeedbackAttachmentRules.Gif or FeedbackAttachmentRules.Webp;
 
   public static string ContentDisposition(string fileName, string? contentType)
   {

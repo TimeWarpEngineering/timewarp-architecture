@@ -1,14 +1,14 @@
 #region Purpose
-// Proves feedback attachment byte-store selection: Azure, then Postgres, else no storage at all.
+// Proves feedback attachment byte-store selection: explicit providers, conflicts and durable fallback.
 #endregion
 
 #region Design
 // Runs the two modules in Program's order (FeedbackModule, then PostgresDbModule)
-// against in-memory configuration and resolves IFeedbackAttachmentBlobStore from a scope.
+// against in-memory configuration and resolves IBlobStore from a scope.
 // With neither connection string the port is
 // UnavailableFeedbackStorage, which keeps nothing. Nothing connects: PostgresDbContext and BlobContainerClient are only
 // constructed. Host-free — no HostGraph. Template-excluded when postgres is off, because
-// PostgresDbModule and EfFeedbackAttachmentBlobStore are.
+// PostgresDbModule and PostgresBlobStore are.
 #endregion
 
 namespace FeedbackAttachmentBlobMode_;
@@ -37,31 +37,45 @@ internal class Selection_Given_
 
     serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackStore)).ShouldBe(1);
     serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackAttachmentStore)).ShouldBe(1);
-    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackAttachmentBlobStore)).ShouldBe(1);
+    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IBlobStore)).ShouldBe(1);
     return Task.CompletedTask;
   }
 
   public static Task PostgresOnly_Should_UsePostgres()
   {
-    Resolve(PostgresConnection, azure: null).ShouldBeOfType<EfFeedbackAttachmentBlobStore>();
+    Resolve(PostgresConnection, azure: null).ShouldBeOfType<PostgresBlobStore>();
     return Task.CompletedTask;
   }
 
   public static Task AzureAndPostgres_Should_UseAzure()
   {
-    Resolve(PostgresConnection, AzureConnection).ShouldBeOfType<AzureFeedbackAttachmentBlobStore>();
+    Resolve(PostgresConnection, AzureConnection).ShouldBeOfType<AzureBlobStore>();
     return Task.CompletedTask;
   }
 
   public static Task AzureOnly_Should_UseAzure()
   {
-    Resolve(postgres: null, AzureConnection).ShouldBeOfType<AzureFeedbackAttachmentBlobStore>();
+    Resolve(postgres: null, AzureConnection).ShouldBeOfType<AzureBlobStore>();
     return Task.CompletedTask;
   }
 
-  private static IFeedbackAttachmentBlobStore Resolve(string? postgres, string? azure)
+  public static Task Configuration_Should_RequireOneCompatibleProvider()
+  {
+    Resolve(null, null, provider: "Memory").ShouldBeOfType<MemoryBlobStore>();
+    Resolve(PostgresConnection, null, root: Path.GetTempPath()).ShouldBeOfType<FileBlobStore>();
+    Resolve(PostgresConnection, null, connection: AzureConnection).ShouldBeOfType<AzureBlobStore>();
+    Should.Throw<InvalidOperationException>(() => Resolve(PostgresConnection, null, provider: "Memory"));
+    Should.Throw<InvalidOperationException>(() => Resolve(null, AzureConnection, root: Path.GetTempPath()));
+    Should.Throw<InvalidOperationException>(() => Resolve(null, null, root: Path.GetTempPath(), provider: "Memory"));
+    return Task.CompletedTask;
+  }
+
+  private static IBlobStore Resolve(string? postgres, string? azure, string? root = null, string? provider = null, string? connection = null)
   {
     IConfiguration configuration = Configuration(postgres, azure);
+    configuration["BlobStore:Root"] = root;
+    configuration["BlobStore:Provider"] = provider;
+    configuration["BlobStore:ConnectionString"] = connection;
     ServiceCollection serviceCollection = new();
     serviceCollection.AddLogging();
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
@@ -69,7 +83,7 @@ internal class Selection_Given_
 
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     using IServiceScope serviceScope = serviceProvider.CreateScope();
-    return serviceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
+    return serviceScope.ServiceProvider.GetRequiredService<IBlobStore>();
   }
 
   private static IConfiguration Configuration(string? postgres, string? azure) =>

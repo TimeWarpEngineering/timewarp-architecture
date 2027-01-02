@@ -18,16 +18,16 @@ public sealed class RemoveFeedbackAttachment
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
+    private readonly IBlobStore BlobStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore)
+      IBlobStore blobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackAttachmentStore = feedbackAttachmentStore;
-      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
+      BlobStore = blobStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -55,9 +55,9 @@ public sealed class RemoveFeedbackAttachment
         return FeedbackProblems.AlreadyFiled();
       }
 
-      string storageKey = feedbackAttachment.StorageKey;
+      BlobName blobName = FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey);
       await FeedbackAttachmentStore.RemoveAsync(feedbackAttachment.Id, cancellationToken).ConfigureAwait(false);
-      await FeedbackAttachmentBlobStore.DeleteAsync(storageKey, cancellationToken).ConfigureAwait(false);
+      await BlobStore.DeleteAsync(blobName, cancellationToken).ConfigureAwait(false);
       return new Response(feedbackAttachmentId: feedbackAttachment.Id);
     }
   }

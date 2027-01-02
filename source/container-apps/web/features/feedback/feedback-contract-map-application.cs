@@ -68,7 +68,7 @@ internal static class FeedbackContractMap
 
   public static async Task<List<GetFeedbackContract.Attachment>> AttachmentsAsync(
     IFeedbackAttachmentStore feedbackAttachmentStore,
-    IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
+    IBlobStore blobStore,
     FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken)
   {
@@ -79,8 +79,8 @@ internal static class FeedbackContractMap
     foreach (FeedbackAttachment feedbackAttachment in stored)
     {
       AttachmentProjection attachmentProjection = Project(feedbackAttachment);
-      bool isFilePresent = await feedbackAttachmentBlobStore
-        .ExistsAsync(feedbackAttachment.StorageKey, cancellationToken)
+      bool isFilePresent = await blobStore
+        .ExistsAsync(FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey), cancellationToken)
         .ConfigureAwait(false);
       attachments.Add(new GetFeedbackContract.Attachment(
         feedbackAttachmentId: attachmentProjection.FeedbackAttachmentId,
@@ -107,12 +107,12 @@ internal static class FeedbackContractMap
   public static async Task<FeedbackAdminView> AdminViewAsync(
     FeedbackItem feedbackItem,
     IFeedbackAttachmentStore feedbackAttachmentStore,
-    IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
+    IBlobStore blobStore,
     IProfileEmailLookup profileEmailLookup,
     FeedbackOwnerNames feedbackOwnerNames,
     CancellationToken cancellationToken)
   {
-    List<GetFeedbackContract.Attachment> attachments = await AttachmentsAsync(feedbackAttachmentStore, feedbackAttachmentBlobStore, feedbackItem.Id, cancellationToken)
+    List<GetFeedbackContract.Attachment> attachments = await AttachmentsAsync(feedbackAttachmentStore, blobStore, feedbackItem.Id, cancellationToken)
       .ConfigureAwait(false);
     string? email = await profileEmailLookup
       .FindEmailAsync(feedbackItem.OwnerPrincipalId, cancellationToken)

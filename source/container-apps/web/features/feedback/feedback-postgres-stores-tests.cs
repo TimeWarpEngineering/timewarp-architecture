@@ -26,18 +26,21 @@ namespace TimeWarp.Architecture.Features.Feedback
 {
   using static Microsoft.EntityFrameworkCore.NpgsqlDbContextOptionsBuilderExtensions;
   using static Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions;
-  using EfFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackAttachmentBlobStore;
   using EfFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackAttachmentStore;
   using EfFeedbackStore = TimeWarp.Architecture.Features.Feedback.Infrastructure.EfFeedbackStore;
   using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
   using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
   using FeedbackListFilter = TimeWarp.Architecture.Features.Feedback.Application.FeedbackListFilter;
   using FeedbackPage = TimeWarp.Architecture.Features.Feedback.Application.FeedbackPage;
-  using IFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentBlobStore;
+  using BlobName = TimeWarp.Architecture.Blobs.BlobName;
+  using BlobPutPolicy = TimeWarp.Architecture.Blobs.BlobPutPolicy;
+  using BlobPutResult = TimeWarp.Architecture.Blobs.BlobPutResult;
+  using IBlobStore = TimeWarp.Architecture.Blobs.IBlobStore;
   using IFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentStore;
   using IFeedbackStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackStore;
   using NpgsqlConnection = Npgsql.NpgsqlConnection;
   using NpgsqlConnectionStringBuilder = Npgsql.NpgsqlConnectionStringBuilder;
+  using PostgresBlobStore = TimeWarp.Architecture.Blobs.PostgresBlobStore;
   using PostgresDbContext = TimeWarp.Architecture.Persistence.PostgresDbContext;
   using PostgresRetryPolicy = TimeWarp.Architecture.Persistence.PostgresRetryPolicy;
   using PostgresTestAvailability = TimeWarp.Architecture.Testing.PostgresTestAvailability;
@@ -229,34 +232,41 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-  internal sealed class PostgresFeedbackAttachmentBlobTestStore(FeedbackTestStores feedbackTestStores) : IFeedbackAttachmentBlobStore
+  internal sealed class PostgresFeedbackAttachmentBlobTestStore(FeedbackTestStores feedbackTestStores) : IBlobStore
   {
-    public async Task PutAsync(
-      string key,
-      byte[] content,
-      string contentType,
+    public Task<BlobPutResult> PutAsync(string key, byte[] content, string contentType) =>
+      PutAsync(Application.FeedbackAttachmentContent.Name(key), new MemoryStream(content),
+        new BlobPutPolicy(content.Length, contentType, static (_, _) => true));
+
+    public Task DeleteAsync(string key) => DeleteAsync(Application.FeedbackAttachmentContent.Name(key));
+
+    public Task<Stream?> OpenReadAsync(string key) => OpenReadAsync(Application.FeedbackAttachmentContent.Name(key));
+
+    public string Slice => "feedback";
+
+    public async Task<BlobPutResult> PutAsync(BlobName key, Stream content, BlobPutPolicy policy,
       CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentBlobStore(postgresDbContext).PutAsync(key, content, contentType, cancellationToken).ConfigureAwait(false);
+      return await new PostgresBlobStore(postgresDbContext, Slice, System.TimeProvider.System).PutAsync(key, content, policy, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
+    public async Task<Stream?> OpenReadAsync(BlobName key, CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentBlobStore(postgresDbContext).OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
+      return await new PostgresBlobStore(postgresDbContext, Slice, System.TimeProvider.System).OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+    public async Task<bool> ExistsAsync(BlobName key, CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentBlobStore(postgresDbContext).ExistsAsync(key, cancellationToken).ConfigureAwait(false);
+      return await new PostgresBlobStore(postgresDbContext, Slice, System.TimeProvider.System).ExistsAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(BlobName key, CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentBlobStore(postgresDbContext).DeleteAsync(key, cancellationToken).ConfigureAwait(false);
+      await new PostgresBlobStore(postgresDbContext, Slice, System.TimeProvider.System).DeleteAsync(key, cancellationToken).ConfigureAwait(false);
     }
   }
 }

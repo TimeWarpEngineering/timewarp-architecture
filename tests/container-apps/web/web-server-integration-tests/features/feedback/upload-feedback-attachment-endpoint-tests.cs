@@ -112,6 +112,18 @@ internal class Accepts_
     httpRequestMessage.Headers.TryAddWithoutValidation("Cookie", SessionCookie);
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
     byte[] responseBody = await httpResponseMessage.Content.ReadAsByteArrayAsync();
+    if (httpResponseMessage.IsSuccessStatusCode)
+    {
+      using JsonDocument jsonDocument = JsonDocument.Parse(responseBody);
+      using HttpRequestMessage downloadHttpRequestMessage = new(HttpMethod.Get, jsonDocument.RootElement.GetProperty("downloadPath").GetString());
+      downloadHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", SessionCookie);
+      using HttpResponseMessage downloadHttpResponseMessage = await httpClient.SendAsync(downloadHttpRequestMessage);
+      downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      downloadHttpResponseMessage.Content.Headers.ContentDisposition!.DispositionType.ShouldBe(
+        contentMediaTypeHeaderValue.MediaType == FeedbackAttachmentRules.Png ? "inline" : "attachment");
+      downloadHttpResponseMessage.Headers.GetValues("X-Content-Type-Options").Single().ShouldBe("nosniff");
+    }
+
     return (httpResponseMessage.StatusCode, responseBody);
   }
 }

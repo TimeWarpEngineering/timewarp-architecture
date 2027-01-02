@@ -49,6 +49,7 @@ global using TimeWarp.Multiavatar;
 global using TimeWarp.X402;
 #if(postgres)
 global using System.Net.Mime;
+global using TimeWarp.Architecture.Blobs;
 global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Versioning;
 #endif

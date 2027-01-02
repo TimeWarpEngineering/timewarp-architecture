@@ -16,7 +16,7 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttachmentStore, IFeedbackAttachmentBlobStore
+public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttachmentStore, IBlobStore
 {
   private const string Unavailable =
     "Feedback storage is not available on this host. Configure a Postgres connection string.";
@@ -117,34 +117,31 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.CompletedTask;
   }
 
-  public Task PutAsync(
-    string key,
-    byte[] content,
-    string contentType,
-    CancellationToken cancellationToken = default)
+  public string Slice => "feedback";
+
+  public Task<BlobPutResult> PutAsync(BlobName blobName, Stream contentStream, BlobPutPolicy blobPutPolicy, CancellationToken cancellationToken = default)
   {
-    ArgumentException.ThrowIfNullOrWhiteSpace(key);
-    ArgumentNullException.ThrowIfNull(content);
+    BlobName.ThrowIfUninitialized(blobName);
     throw new InvalidOperationException(Unavailable);
   }
 
-  public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
+  public Task<Stream?> OpenReadAsync(BlobName blobName, CancellationToken cancellationToken = default)
   {
-    ArgumentException.ThrowIfNullOrWhiteSpace(key);
+    BlobName.ThrowIfUninitialized(blobName);
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult<Stream?>(null);
   }
 
-  public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+  public Task<bool> ExistsAsync(BlobName blobName, CancellationToken cancellationToken = default)
   {
-    ArgumentException.ThrowIfNullOrWhiteSpace(key);
+    BlobName.ThrowIfUninitialized(blobName);
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(false);
   }
 
-  public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+  public Task DeleteAsync(BlobName blobName, CancellationToken cancellationToken = default)
   {
-    ArgumentException.ThrowIfNullOrWhiteSpace(key);
+    BlobName.ThrowIfUninitialized(blobName);
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
   }
