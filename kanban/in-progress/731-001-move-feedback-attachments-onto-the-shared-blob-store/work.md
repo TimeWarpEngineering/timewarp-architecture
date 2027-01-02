@@ -65,7 +65,9 @@ Smoke upload a text file and a PNG, download both, then remove an unlinked uploa
 - `./bin/dev lint-skills` passed all 19 skills after shortening the deployment section.
 - `ganda repo audit --fix` passed 48 checks with zero failures and six warnings. No files changed.
 - Review disposition for round 1. Addressed M1 through M9 in the fix pass. See the session notes above.
+- Review disposition after round 2 (effort 2, general axis): accepted-exceptions with zero open. Fixed 4 bugs, 4 suggestions and 1 nit (M1 to M9). Two nits are `wontfix`: M10 (a provider switch in the same release as the upgrade is not refused for an Azure host) and M11 (the startup marker insert has no retry). Rationale is in `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+- Round 2: Done
