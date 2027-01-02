@@ -3,16 +3,20 @@
 #endregion
 
 #region Design
+// Steps builds the walkthrough in display order. Add a SetupStep only when its feature applies
+// to the current wiring and settings. Give it a stable bookmark id, title, live status, guidance,
+// editor page path and link text. Optional allows Skip while no decision targets that page.
+// The SPA checks each destination against the page registry and the administrator's permissions.
 // Items are computed from the site-settings row and from AuthenticationWiring (whether Microsoft
 // 365 is wired, and the home tenant). Nothing here is a stored to-do. An id in
 // AuthenticationSetupIntendedItemIds hides its row only while that row's condition is still true.
 // IntendedStillInEffect drops every other id, so a condition that goes away and later returns
 // shows the row again. Adding a row is one entry in Catalog (id, sentence, page path, anchor,
 // dismissable, condition, an optional Describe when the sentence names a value, and an optional
-// Intend when "This is intended" changes a setting instead of storing the id). The Setup page renders the evaluated list and does not switch on the
+// Intend for a setting change with a DecisionLabel naming its effect). The page does not switch on the
 // id. PagePath is the route of the admin page that holds the control and Anchor is that
 // control's element id, so a later row can point at another admin page (task 615).
-// Dismissable says whether "This is intended" may hide the row. A row that is not dismissable is
+// Dismissable says whether the decision may hide the row. A row that is not dismissable is
 // a validation row: it stays until its condition clears, MarkIntended refuses it (NotDismissable,
 // 400), and IntendedStillInEffect drops a stored id for it. The choice rows below are
 // dismissable and point at AuthenticationPage. Their sentences name who can get in and do not
@@ -50,7 +54,7 @@
 // site chat target (IAssistantChatTargetCheck, the notion of configured Ask uses without a
 // person's own key). Required is left out because there the site target is never used and each
 // person's own key is the setup, so "can't answer anyone" would be false. Its sentence says what a
-// visitor sees. It is dismissable, but "This is intended" does not use the intended store: the
+// visitor sees. It is dismissable, but "Turn off Ask for everyone" does not use the intended store: the
 // entry carries Intend, and MarkIntended runs it in place of storing the id. Intend turns the
 // assistant off, which is what a site that does not want Ask means. The row then stays hidden
 // because its condition reads AssistantEnabled, and turning the assistant back on from Admin → AI

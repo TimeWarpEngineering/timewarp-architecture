@@ -8,6 +8,8 @@
   Purpose: Guide site setup using the server's current settings and decision catalog.
   Design: The browser remembers navigation only. Re-read on entry, after a decision and
   before Finish. Keep every open decision reachable while reviewing any step.
+  The server already checks feature availability, including directory wiring. Apply page
+  policies without racing the separate sign-in methods fetch during a browser reload.
 *@
 
 @code {
@@ -19,7 +21,6 @@
 
   private const string Review = "review";
   private string? Principal;
-  private bool CanUseMail;
   private bool Loaded;
   private bool Failed;
   private bool ReviewChanged;
@@ -43,7 +44,6 @@
     {
       var user = (await AuthenticationStateTask).User;
       Principal = user.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
-      CanUseMail = user.HasClaim(PermissionIds.ClaimType, PermissionIds.AdminAccess);
     }
     if (Principal is not null) await NoSubSiteSettingsState.SetupProgress(Principal, null);
     await RefreshAsync();
@@ -67,9 +67,10 @@
     Failed = !Loaded;
     if (Snapshot is not { } snapshot) return;
 
-    Steps = snapshot.SetupSteps.Where(step =>
-      (step.PagePath != "/Admin/Mail" || CanUseMail) &&
-      PageRegistry.All.Any(entry => entry.Url == step.PagePath)).ToList();
+    IReadOnlyList<PageRegistryEntry> permitted = AuthenticationStateTask is null
+      ? []
+      : await NavigationDestinations.ForAsync((await AuthenticationStateTask).User, AuthorizationService, PageRegistry.All, deferAvailability: true);
+    Steps = snapshot.SetupSteps.Where(step => permitted.Any(entry => entry.Url == step.PagePath)).ToList();
     Steps.Add(new(Review, "Review and finish", "Check the saved choices below",
       "Finish records this review in this browser. You can return to any step. It does not change site settings or certify manual tests.", "", ""));
     if (Bookmark?.Finished is not null && (snapshot.SetupChecklist.Count != 0 || Bookmark.Finished != Revision))
@@ -125,7 +126,7 @@
       </header>
       <Card>
         <div class="twe-stack">
-          <h2 tabindex="-1" @ref="Heading" data-qa="SetupStep">@(finished ? "Setup finished" : Current.Title)</h2>
+          <h2 class="twe-type-section-title" tabindex="-1" @ref="Heading" data-qa="SetupStep">@(finished ? "Setup finished" : Current.Title)</h2>
           <strong>@Current.Status</strong>
           <p>@Current.Guidance</p>
           @if (!review)
@@ -173,8 +174,7 @@
           }
         </div>
       </Card>
-      <Card data-qa="SetupChecklist" aria-label="Setup checklist">
-        <h3>Required actions</h3>
+      <Card Title="Required actions" data-qa="SetupChecklist" aria-label="Setup checklist">
         @if (snapshot.SetupChecklist.Count == 0)
         {
           <p data-qa="SetupChecklistEmpty">Nothing is waiting.</p>

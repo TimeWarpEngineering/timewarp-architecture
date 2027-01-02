@@ -35,7 +35,6 @@
 
 .setup {
   max-width: 52rem;
-  margin-inline: auto;
   overflow-wrap: anywhere;
 }
 
@@ -44,6 +43,7 @@
 }
 
 .setup progress {
+  accent-color: var(--twe-primary);
   width: 100%;
 }
 
