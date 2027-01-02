@@ -55,6 +55,11 @@ Administrators can start or resume site setup from Settings and the Admin menu. 
 - During verification, a reload initially dropped Directory sync until Recheck. The server computes its applicability from Microsoft availability and directory configuration. Setup now uses that result immediately and applies every registered page policy through NavigationDestinations without waiting for the browser’s separate sign-in method list. The policy test covers this case alongside denied Mail and Roles and an absent editor.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including the unresolved TimeWarp.Mail latest release.
 
+#### Review disposition
+
+- Disposition: clean after 2 rounds (effort 2, roster: general). M1–M8 are fixed: 1 bug, 4 suggestions and 3 nits. Nothing is open or wontfix, and round 2 raised no new findings.
+- Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
+
 ## Revision notes
 
 - Round 1 addressed M1–M8. The changes cover page policies, heading hierarchy, alignment, progress color, navigation and Finish tests, step documentation, the Ask outcome and refreshed evidence.
@@ -62,3 +67,4 @@ Administrators can start or resume site setup from Settings and the Admin menu. 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
+- Round 2: Done
