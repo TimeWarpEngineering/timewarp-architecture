@@ -20,10 +20,10 @@ Reconcile Architecture 468 §2.6 item 4 (authorization audit design), 678 (retai
 
 ## Checklist
 
-- [ ] Write `rfc/rfc.md` under this task using `tw-rfc-ballot`. Provide a source-linked evidence matrix, scenario traces, decision options, trade-offs, author recommendations and explicit non-goals. Separate invariants from open choices.
-- [ ] Collect independent ballots including a reviewer challenging the preferred design. Verify factual claims, tally each decision and record dissent, rationale and unresolved owner decisions.
-- [ ] Fold accepted design decisions into authoritative Architecture guidance on this task. Record any deferrals. Reserve implementation children only for concrete work using `ganda kanban reserve --parent 749 --title "..."`. Use strict task IDs in dependency lists.
-- [ ] Record the tally, adopted guidance, rollout order, acceptance tests and risks in `work.md`. Keep this run to research, decisions and design guidance. Leave runtime implementation, migrations and changes to Financial for subsequent tasks.
+- [x] Write `rfc/rfc.md` under this task using `tw-rfc-ballot`. Provide a source-linked evidence matrix, scenario traces, decision options, trade-offs, author recommendations and explicit non-goals. Separate invariants from open choices.
+- [x] Collect independent ballots including a reviewer challenging the preferred design. Verify factual claims, tally each decision and record dissent, rationale and unresolved owner decisions.
+- [x] Fold accepted design decisions into authoritative Architecture guidance on this task. Record any deferrals. Reserve implementation children only for concrete work using `ganda kanban reserve --parent 749 --title "..."`. Use strict task IDs in dependency lists.
+- [x] Record the tally, adopted guidance, rollout order, acceptance tests and risks in `work.md`. Keep this run to research, decisions and design guidance. Leave runtime implementation, migrations and changes to Financial for subsequent tasks.
 
 ## Session
 
