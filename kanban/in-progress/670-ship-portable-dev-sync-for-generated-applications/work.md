@@ -6,8 +6,11 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T01:00:25Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session bc6dbb16-ff49-4d2d-bd04-ea4721f5f753, max-turns 120, artifacts verdict.json — 2027-01-02T01:05:19Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T01:33:01Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T01:44:16Z
 
 ## Goal (implementer restatement)
+
+Round 2 M8. Keep selective ports available before and between syncs. Leave unrelated ledger rows untouched and report deferred items by disposition.
 
 Fix pass for round 1 covers protected changes already adopted, source literal detection, ledger baselines, unsupported parameters, engine version reuse, evidence history and command discovery.
 
@@ -29,7 +32,7 @@ Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-po
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8
 ## Notes
 
 - The template carries a local NuGet tool feed. Both entry points resolve the same engine pin outside the instance. The template pack checks both pins against the engine project.
@@ -44,9 +47,13 @@ Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-po
 - M5. Bump the engine and both launchers to 1.0.1. The template pack checks for changes under sync since the nearest release tag. Template smoke uses full history because shallow clones and source archives can lack that tag.
 - M7. Link sync.md from the shipped CLI skill and ledger guide. Explain argument forwarding in the CLI Design region and diagnose a missing .sync before starting NuGet.
 
+### Round 2 fix
+
+- M8. Port, status and diff share a ledger reader. It keeps escaped pipes inside cells and checks the cell count only on the target row. Port preserves unrelated rows and names the line when a target is ambiguous. No release tag contains the engine yet, so the version remains 1.0.1.
+
 ## Results
 
-Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. The shipped sync.md covers recovery and existing-app onboarding.
+Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. Notes containing pipes no longer block unrelated ports, and only the Disposition column determines which tasks appear as deferred. The shipped sync.md covers recovery and existing-app onboarding.
 
 ### How to validate
 
@@ -70,6 +77,16 @@ Generated applications can preview and apply a direct upgrade between explicit t
 - `./bin/dev lint-skills` passed all 19 skills and both eval files.
 - `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
 
+### Validation after round 2
+
+- Smoke the packaged launcher against a ledger with an escaped pipe in the selected title, a conditional expression in another note and a ported task mentioning deferred work.
+- Expect a malformed target to fail on line 7 without writing, a corrected port to preserve unrelated rows byte for byte, and status and diff to report only task 216 as deferred.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `dotnet pack timewarp-templates/source/timewarp-architecture-template/*.csproj -c Release -o artifacts/sync-round-2` produced the beta.56 template with the updated engine.
+- `python3 timewarp-templates/sync-tests.py artifacts/sync-round-2/TimeWarp.Architecture.[0-9]*.nupkg` passed. This Python integration fixture runs directly outside Jaribu.
+- `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings on build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 7beef7b82. Open: M1, M2 and M3 (bug), M4 to M7 (suggestion). Fix pass requested, so there is no disposition yet. Findings are in `review/round-1/`.
+- Round 2 (effort 2, roster: general) reviewed 7bd746ac8. M1 to M7 are fixed. Open: M8 (bug), the ledger row parser refuses Crunchit's real ledger. Fix pass requested, so there is no disposition yet. Findings are in `review/round-2/`.
