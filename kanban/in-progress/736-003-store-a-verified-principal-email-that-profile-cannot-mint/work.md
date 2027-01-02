@@ -26,6 +26,7 @@ The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find k
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 The host passes its signed-in principal to both operations and configures IEmailSender. RequestAsync sends a random code to the requested mailbox. Confirm checks that code within 15 minutes and consumes it atomically. A tokenless shared mailbox with more than one verified principal fails closed. The optional inbound library is excluded from generated app source. Its module selects process-local memory without a PostgreSQL connection and reuses the gated PostgreSQL inbox rows otherwise.
@@ -38,7 +39,7 @@ Reply correlation now resolves the stored credential before checking rewritten r
 
 The package model allows MailInbound to use Mail for verification codes (M1). The module and PostgreSQL store now document the sender requirement and the verification rows (M2).
 
-Review disposition: clean after two rounds with one general reviewer (effort 2, then 1). One bug (M1) and one nit (M2) were raised. Both are fixed, with none open and none accepted as exceptions. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+Review disposition: accepted-exceptions after three rounds with one general reviewer (effort 2, then 1, then 1). One bug (M1) and two nits (M2, M3) were raised. M1 and M2 are fixed, M3 is wontfix, and none are open. M3: the merge left two `MailInbound -> Mail` entries in `architecture-package-model.cs`, one from 736-002 and one from this task. Both reasons are true and the model still validates, so the reviewer did not hold the walk for it. Delete one entry the next time that list is edited. The record is in `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ### How to validate
 
