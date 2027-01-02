@@ -8,7 +8,7 @@ when_to_use: audit trail, audit log, who changed this, on behalf of, historical 
 
 Accepted design from task 749. The debate record is `rfc/rfc.md` under that task. This skill is the rule.
 
-The table and the port are not in the template yet. They land in 749-001. Role and scope replaces land in 749-002. The caller copied onto a job at enqueue lands in 749-003. Until those children merge, do not invent a second log, a `SaveChanges` interceptor, a capture trigger, or an event-sourced aggregate to stand in for them.
+The table and the port are not in the template yet. They land in 749-001. Role and scope replaces land in 749-002. The caller copied onto a job at enqueue, and the schedule id copied at dispatch, land in 749-003. Until those children merge, do not invent a second log, a `SaveChanges` interceptor, a capture trigger, or an event-sourced aggregate to stand in for them.
 
 Accounting rules stay in the application. This skill records that a change committed, who did it, and which version it was. It does not decide whether a journal balances.
 
@@ -26,7 +26,7 @@ Accounting rules stay in the application. This skill records that a change commi
 2. The row stores the principal ids of that moment. Display calls `ResolveSuccessorsAsync`. A merge does not rewrite the row (`IPrincipalStore`).
 3. Actor and subject both come from the pair `HttpCurrentPrincipalAccessor` resolved, or from the copy taken onto a job at enqueue. They do not come from the request body, and they do not come from the interface default on `GetCurrentCallerAsync`, which forces the actor equal to the subject.
 4. When `DelegationId` is null, the subject equals the actor. A null subject does not mean that. `account_locks` is the older shape and is not copied.
-5. A null actor is only a named platform schedule. `causation_id` is that schedule id. A business post must not use a null actor.
+5. A null actor is only a named platform schedule. The subject is null on that row as well. `causation_id` is `jobs.schedules.id`, the id dispatch wrote into the payload. It is not the new `jobs.jobs.id`. A business post must not use a null actor.
 6. The trail stores no API key, password, token, passkey, credential handle, or protected-secret payload. Before/after is an allow-listed shape. Unknown names are rejected. Values are not scanned for strings that "look like" secrets.
 7. The template does not delete or update audit rows, and it does not prune them. On PostgreSQL a `BEFORE UPDATE OR DELETE` trigger raises. `REVOKE` does not stop the table owner, and today's login is that owner. The trigger is the control. It is not a capture trigger. The in-memory port has no update or delete method.
 8. No new template symbol. `postgres` is the switch. `SmokeNoPostgres` still builds.
@@ -47,8 +47,8 @@ A lost commit reply is `PostgresSave`'s check when `PostgresSave` owns the trans
 
 | Column | Rule |
 |---|---|
-| `event_id` | Database identity on PostgreSQL. A process counter in memory. |
-| `occurred_at` | PostgreSQL `now()`. In memory, `TimeProvider`. That order dies with the process. |
+| `event_id` | Database identity on PostgreSQL, allocated at insert. A process counter in memory. Allocation order is not commit order. |
+| `occurred_at` | PostgreSQL `now()`, which is `transaction_timestamp()`: the start of the transaction, not the commit. In memory, `TimeProvider`. |
 | `actor_principal_id` | The resolved actor, or the enqueue copy. Null only for a named platform schedule. |
 | `subject_principal_id` | The resolved subject. Equal to the actor when there is no delegation. |
 | `delegation_id` | The resolved delegation, or null. |
@@ -58,10 +58,34 @@ A lost commit reply is `PostgresSave`'s check when `PostgresSave` owns the trans
 | `target_version` | The aggregate version after the bump. Omitted for a join row and for a refusal that did not load a version. |
 | `outcome` | `committed` or `refused`. |
 | `reason` | Bounded text. Required only when the product marks that action. Financial post and reverse are not required until Financial says so. Period reopen is the example that is. |
-| `causation_id` | Job id or schedule id when that is what caused the row. Otherwise null. |
-| `correlation_id` | Omitted. web-server does not ship a request correlation id. The analytics client token is not this column. |
+| `causation_id` | Null when the request committed this row itself. The job id when the effect came from `EnqueueAsync`. `jobs.schedules.id` when the effect came from scheduled dispatch. |
+| `correlation_id` | Required. 32 lowercase hex characters. The server assigns it. See Correlation. |
 | `links` | Allow-listed references the command already holds: peer entry id, document reference, content hash, rule revision. Not a copy of the business amounts. |
 | `before`, `after` | Only when the domain overwrites and does not keep the previous value. Role ids, permission ids, and agent scopes are this case. Journal lines are not. |
+
+## Order and as-of
+
+`event_id` is allocated when the row is inserted, which can be before the transaction commits. `occurred_at` is fixed at the start of that transaction. Two transactions can allocate and start in one order and commit in the other. Sorting the table by either column is not the order of effects. `clock_timestamp()` is not added to stand in for a commit time.
+
+On one aggregate root, `Version` is a concurrency token (`AggregateVersionConvention` in `aggregate-version-convention.cs`). Overlapping transactions that both modify that root do not both commit. The loser raises `DbUpdateConcurrencyException`, the transaction rolls back, and no audit row from that loser remains. `PostgresSave` does not retry that exception. The order of committed effects on that root is ascending `target_version` for that `target_type` and `target_id`.
+
+As-of a clock time is not supported. As-of an aggregate is the committed row for that target whose `target_version` is the greatest one less than or equal to the requested version. Other targets are not included because their `occurred_at` is earlier. Scenario 3's close and lock of one fiscal period are two committed versions of that period. The reader orders them by `target_version`.
+
+A join row has no version. `principals.set-roles` goes through `TrySetRoleIdsAsync`, which takes `LOCK TABLE identity.principal_roles IN SHARE ROW EXCLUSIVE MODE` until commit (`principal-write-guard-infrastructure.cs`, `LockRoleWritesAsync`). Those replaces do not overlap. As-of that principal is the latest committed replace of that principal. `SetRoleIdsAsync` does not take that lock. An audited replace of a version-less target uses a lock held until commit in the same transaction as the audit row. A version-less write with no such lock has no supported order.
+
+That lock orders the writers who take it. It does not make `event_id` the commit order of two aggregates that never took it.
+
+In memory the port holds one lock (`MemoryMergeBoundary`). A process counter and `TimeProvider` die with the process. The reverse-commit case is PostgreSQL. The in-memory port does not claim commit order.
+
+## Correlation
+
+`correlation_id` groups the audit rows of one server transaction with the later worker rows of jobs that transaction enqueued. `causation_id` names the job or the schedule that caused one row. A retry does not change either value. The worker does not mint a new correlation id when it runs.
+
+The source is the trace id on `Activity.Current` when that activity is non-null at the committing call. web-server calls `AddServiceDefaults` (`program.cs`), and `ConfigureOpenTelemetry` adds ASP.NET Core tracing (`service-defaults-extensions.cs`, `AddAspNetCoreInstrumentation`). The audit column stores a copy of that trace id, taken at commit and at enqueue. Nothing reads it back from an exporter. A sampled or expired span does not unlink the rows.
+
+When `Activity.Current` is null, the server mints one `ActivityTraceId` for that transaction, or for that schedule dispatch, and reuses it for every audit row and every job payload written there. The mint does not query a trace store. The first writer in the transaction stores the value where enqueue and the audit insert both read it.
+
+The request body, a field the caller set on the job, and the analytics `CorrelationId` (the client token on `AnalyticsState`) are not sources. Inbound `traceparent` is whatever that instrumentation already applied to `Activity.Current`. This column does not read a second client header.
 
 ## Refusals
 
@@ -71,15 +95,25 @@ Committed account locks stay on `identity.account_locks`. Do not copy them here.
 
 ## Read and retention
 
-`admin.audit.read` is the deployment permission, seeded to Administrator. Export uses the same permission and writes an audit row. The template never prunes.
+`admin.audit.read` is the deployment permission, seeded to Administrator. It authorizes history, search, and export of audit rows. The template never prunes.
 
-When tenancy ships, a tenant-scoped query filters `organization_id` to that organization. Do not add a policy whose expression is `organization_id IS NULL OR organization_id = setting`. That shows deployment-global grants to every tenant. A permissive extra policy is OR'd with the tenant policy (`tw-tenancy`). Null organization stays off the tenant role. `admin.audit.read` is not that role.
+History returns the rows for one target. Search matches audit columns only: action, actor, subject, target, outcome, and correlation. Search does not return journal lines, document bytes, or rule lines. Export returns the same rows the caller can already read, and the export writes its own committed audit row.
+
+As-of reconstruction is the fourth operation. It requires `admin.audit.read` for the audit row and its links, and the domain read permission for each joined record in that record's tenant. The links are entry ids, a document reference, a content hash, and a rule revision id. Audit read does not grant the journal entry, the source document, or the rule revision. A caller with audit read and without the domain read receives the pointers and not the lines or the document content. A caller with the domain read and without audit read does not receive the actor, the subject, or the links from `audit.events`.
+
+The tenant boundary is the same for history, search, export, and the audit half of reconstruction. A tenant-scoped principal sees rows whose `organization_id` is the authorized organization. A null `organization_id` is deployment-global and is not in that result. Another organization's rows are not in that result. A deployment principal with `admin.audit.read` reads deployment-global rows, and reads a tenant's rows only when the request is authorized for that organization. Joined domain records use the domain's own tenant filter. An audit pointer does not authorize reading another tenant's entry.
+
+Do not add a policy whose expression is `organization_id IS NULL OR organization_id = setting`. That shows deployment-global grants to every tenant. A permissive extra policy is OR'd with the tenant policy (`tw-tenancy`). Null organization stays off the tenant role. `admin.audit.read` is not that role.
+
+A denied read writes nothing. A missing permission is not a `refused` audit row.
 
 Open, and not decided here: whether anyone may shorten a category, whether books history may ever be shortened, how a stored `reason` meets an erasure demand (do not meet it by updating the row), whether a tenant owner can read without `admin.audit.read`, and who would verify a later hash chain. Do not add the chain until someone is named.
 
 ## Jobs
 
-Enqueue copies actor, subject, delegation, organization id when the target is tenant-owned, and the job id onto the payload, inside the caller's open transaction. The worker reads that copy. It does not read `ICurrentPrincipalAccessor`. No job queue exists without Postgres. `JobStore` throws when there is no connection or no transaction.
+`EnqueueAsync` copies actor, subject, delegation, organization id when the target is tenant-owned, the server correlation id, and the job id onto the payload, inside the caller's open transaction. Any caller-supplied correlation value on the request is overwritten. The worker reads that copy. It does not read `ICurrentPrincipalAccessor`, and it does not replace the correlation id with the worker's current activity. The request's own audit row stores that same correlation id and a null `causation_id`. The worker's committed row stores the job id as `causation_id`. After the job row is pruned, the two audit rows still share `correlation_id`. No job queue exists without Postgres. `JobStore` throws when there is no connection or no transaction.
+
+`AdvanceScheduleAsync` copies `jobs.schedules.payload` and inserts a new `jobs.jobs.id` (`job-store-infrastructure.cs`). `JobLease` returns that job id as `Key` and the payload, and it has no schedule id. The insert writes `jobs.schedules.id` into the payload, overwriting any schedule id already stored there, and writes the new job id the same way. It clears the actor and sets `organization_id` null. The schedule table has no organization column, so a scheduled row is deployment-global. It mints the correlation id at that dispatch and stores it on the payload. A retry of the same job reuses that payload. The worker's audit row has a null actor, `causation_id` equal to the schedule id, and that correlation id. The business write stays idempotent on the job id. A later occurrence of the same schedule has a new job id, the same schedule id, and a new correlation id.
 
 ## What already has a history
 
@@ -102,6 +136,10 @@ Financial 019 may persist the current posting rule and replace its lines. It mus
 
 The books reconstruct a reversal from the original entry, the reversing entry, and audit rows that link those ids, the document reference, the content hash, and the rule revision. The original lines stay on the original entry. The state change to reversed is the domain's correction. The audit row does not copy the amounts.
 
+Financial 019's acceptance check, in the Financial repository: no persisted event references the mutable posting-rule aggregate whose lines `RuleAmounts` reads. Storing no events passes. A foreign key that only blocks delete of that aggregate does not pass.
+
+The pilot stays in Financial. It is not a child of 749. Persist immutable revision A. Post an entry under A and keep the source-document reference and content hash. Replace the current rule so its live lines are B. Reconstruct the original from the original entry, revision A's lines, and that content hash. Reverse the original with those A lines and that hash. The reverse audit row cites both entry ids, revision A, and the hash. B is not the revision the reverse uses.
+
 ## In memory
 
 The port exists when no `DbContext` is registered. Rows live in the process. Say so at the call site. `MemoryMergeBoundary.WriteAsync` is a lock, not a transaction. A test that throws before `Record` sees no audit row. Do not claim the in-memory role dictionary rolls back.
@@ -115,5 +153,9 @@ The port exists when no `DbContext` is registered. Rows live in the process. Say
 - An unknown before/after name is rejected and the business transaction rolls back with it.
 - A job retry after a committed effect does not write a second `committed` row.
 - `SmokeNoPostgres` builds. The in-memory port records only after `Record`, and a new process does not see the row.
+- Two PostgreSQL transactions on two aggregates overlap. The one that inserts first has the lower `event_id` and the earlier `occurred_at`, and it commits second. Those columns are not the commit order. As-of each aggregate uses `target_version`. An overlapping write of the same aggregate leaves no audit row (749-001).
+- A request commits one audit row and enqueues one job. Both carry the server correlation id. The request row's `causation_id` is null. The worker row's `causation_id` is the job id. A body value and the analytics token are different and are not stored. Deleting the job row leaves the two audit rows sharing `correlation_id` (749-003).
+- Without `admin.audit.read`, history, search, as-of, and export are denied and no row is written. With audit read and without the domain read, as-of returns the pointers and withholds the journal lines and the source document. A principal authorized for organization A receives none of organization B's audit rows or domain records, and receives no row whose `organization_id` is null (749-001).
+- A schedule payload that names some other schedule id is dispatched with `jobs.schedules.id` in the payload and a new job id. Those ids differ. The committed row has a null actor and `causation_id` equal to the schedule id. A second run of that job writes no second committed row. A later occurrence keeps the schedule id and mints a new correlation id (749-003).
 
-why: task 749 (2027-01-02).
+why: task 749 review round 1 M1–M6 (2027-01-02).

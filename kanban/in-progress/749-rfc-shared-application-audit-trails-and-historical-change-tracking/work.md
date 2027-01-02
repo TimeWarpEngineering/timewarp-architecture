@@ -31,6 +31,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Fix pass 2: addressed M1–M6 in the resolution, `skills/tw-audit-trail/SKILL.md`, 749-001, 749-002, and 749-003. The review folder was not edited.
 
 ## Notes
 
@@ -49,7 +50,7 @@ Children, each with `Lands-with: 749`:
 
 - 749-001 adds the port, the table, the raise trigger, and `admin.audit.read`.
 - 749-002 records the four role and scope replaces. Depends on 749-001.
-- 749-003 copies the resolved caller onto the job payload at enqueue. Depends on 749-001.
+- 749-003 copies the resolved caller and the server correlation id onto the job payload at enqueue, and writes `jobs.schedules.id` onto the payload at scheduled dispatch. Depends on 749-001.
 
 No Financial child. Accounting and the immutable posting-rule revision stay in Financial.
 
@@ -57,11 +58,13 @@ No Financial child. Accounting and the immutable posting-rule revision stay in F
 
 Three reviewers balloted the five decisions and all chose the author's letters: capture E (hybrid), consistency A (append-only pointers), attribution A (actor and subject always), access A (`admin.audit.read`, the template never prunes), and adoption A (smallest port, no new flag). The adopted refinements put the audit insert inside the save that already commits, after the tracker clear and the version bump. The row stores both principal ids from the resolved caller or from the enqueue copy, keeps ids at the time of the event, and stores before/after only for overwrites. A `BEFORE UPDATE OR DELETE` trigger raises, because the table owner is not stopped by `REVOKE`. Financial 019 may persist the current posting rule and must not point an event at that mutable aggregate. The rule is `skills/tw-audit-trail/SKILL.md`. The table, the four role and scope replaces, and the enqueue copy are 749-001, 749-002, and 749-003.
 
+Review round 1 corrected six points in that rule. Commit order is the aggregate's `target_version`, or the latest committed replace when the write holds a lock until commit. `event_id` and PostgreSQL `now()` are not that order. `correlation_id` is required: the server copies `Activity.Current.TraceId`, or mints one id for the transaction, onto the audit row and the job payload, and `causation_id` stays the job id or `jobs.schedules.id`. History, search, and export use `admin.audit.read`. As-of reconstruction also needs the domain read for each joined record, and a tenant sees only its own `organization_id`. Financial 019's check is that no persisted event references the mutable rule. The pilot, still in Financial, posts under revision A, replaces the current rule with B, and reconstructs and reverses using A and the source-document hash. Scheduled dispatch writes the schedule id into the payload. The smoke lookup finds the task folder by name.
+
 Rollout: this task lands the skill. 749-001 lands the port and the table. 749-002 and 749-003 follow that port. Financial 019 proceeds in its own repo without waiting on the table, and adds an immutable rule revision when it persists events.
 
-Acceptance tests live on the children and in the skill: one transaction for the change and the row, a thrown save leaves no row, a `PostgresSave` lost reply leaves one row, a delegated role replace stores both principals and the old and new role ids with no `target_version`, a refused self-escalation does not change assignments, an unknown before/after name rolls back with the business write, a job retry after a committed effect does not write a second committed row, and `SmokeNoPostgres` builds.
+Acceptance tests live on the children and in the skill: one transaction for the change and the row, a thrown save leaves no row, a `PostgresSave` lost reply leaves one row, a delegated role replace stores both principals and the old and new role ids with no `target_version`, a refused self-escalation does not change assignments, an unknown before/after name rolls back with the business write, a job retry after a committed effect does not write a second committed row, overlapping transactions that commit in reverse insert order, a request and its worker row sharing `correlation_id` after the job row is gone, denied and cross-tenant reads, a scheduled dispatch whose causation is the schedule id, and `SmokeNoPostgres` builds.
 
-Risks: the in-memory port dies with the process and `MemoryMergeBoundary` is a lock, so a no-Postgres test must not claim a rollback. `EfProfileStore.RemoveAsync`, the directory snapshot upsert, and the mail-preference insert still have no trail and no child. A tenant policy of `organization_id IS NULL OR organization_id = setting` would leak deployment-global grants. Open owner questions, left open: who may shorten retention, how a stored reason meets an erasure demand without an update, whether a tenant owner can read without `admin.audit.read`, who would verify a later hash chain, and which Financial books actions require a reason.
+Risks: the in-memory port dies with the process and `MemoryMergeBoundary` is a lock, so a no-Postgres test must not claim a rollback or a reverse commit. `EfProfileStore.RemoveAsync`, the directory snapshot upsert, and the mail-preference insert still have no trail and no child. A tenant policy of `organization_id IS NULL OR organization_id = setting` would leak deployment-global grants. Open owner questions, left open: who may shorten retention, how a stored reason meets an erasure demand without an update, whether a tenant owner can read without `admin.audit.read`, who would verify a later hash chain, and which Financial books actions require a reason. Inbound `traceparent` is whatever ASP.NET Core instrumentation already put on `Activity.Current`. The audit column copies that trace id. It does not read a second client header.
 
 ### Review disposition
 
@@ -73,25 +76,32 @@ Round 1, general, effort 2. Fix pass requested for four open bugs (M1–M4) and 
 
 ```bash
 test -f skills/tw-audit-trail/SKILL.md
-test -f kanban/to-do/749-rfc-shared-application-audit-trails-and-historical-change-tracking/rfc/rfc.md
-grep -n 'Lands-with: 749' kanban/to-do/749-001-add-the-shared-audit-event-port-and-table/task.md kanban/to-do/749-002-record-role-and-scope-replaces-on-the-audit-trail/task.md kanban/to-do/749-003-copy-the-caller-onto-a-durable-job-at-enqueue/task.md
-grep -n '749-001' kanban/to-do/749-002-record-role-and-scope-replaces-on-the-audit-trail/task.md kanban/to-do/749-003-copy-the-caller-onto-a-durable-job-at-enqueue/task.md
+rfc=$(find kanban -type f -path '*/749-rfc-shared-application-audit-trails-and-historical-change-tracking/rfc/rfc.md' -print -quit)
+test -n "$rfc" && test -f "$rfc"
+grep -F '**Host:**' "$rfc" | grep -v 'kanban/to-do'
+for folder in 749-001-add-the-shared-audit-event-port-and-table 749-002-record-role-and-scope-replaces-on-the-audit-trail 749-003-copy-the-caller-onto-a-durable-job-at-enqueue; do
+  task=$(find kanban -type f -path "*/${folder}/task.md" -print -quit)
+  test -n "$task" && test -f "$task"
+  grep -F 'Lands-with: 749' "$task"
+done
+grep -F '749-001' "$(find kanban -type f -path '*/749-002-record-role-and-scope-replaces-on-the-audit-trail/task.md' -print -quit)"
+grep -F '749-001' "$(find kanban -type f -path '*/749-003-copy-the-caller-onto-a-durable-job-at-enqueue/task.md' -print -quit)"
 ```
 
 **Expect**
 
-- `skills/tw-audit-trail/SKILL.md` names `audit.events`, `admin.audit.read`, the raise trigger, and children 749-001, 749-002, and 749-003.
-- `rfc/rfc.md` tally is 3–0 on E / A / A / A / A, and Resolution records the refinements.
-- Each child `task.md` contains `Lands-with: 749`. 749-002 and 749-003 list `749-001` under Depends on. 749-001 has no Depends on heading.
+- `skills/tw-audit-trail/SKILL.md` names `audit.events`, `admin.audit.read`, the raise trigger, `correlation_id`, `target_version` as the aggregate order, and children 749-001, 749-002, and 749-003.
+- `rfc/rfc.md` tally is 3–0 on E / A / A / A / A. Resolution records ordering, correlation, the four read operations, the 019 check, the Financial pilot, and scheduled dispatch. The Host line names the task folder and does not pin `kanban/to-do`.
+- Each child `task.md` contains `Lands-with: 749`. 749-002 and 749-003 list `749-001` under Depends on. 749-001 has no Depends on heading. The find command still passes after a column move.
 - `AGENTS.md` has a Where-to-look row for `tw-audit-trail`.
 
 **Automated gate**
 
-- `./bin/dev lint-skills` — exit 0. Client-name scan passed. vally 0.19.0 linted 20 skills, 20 passed, including `tw-audit-trail`. Eval specs for `tw-architecture-start` and `tw-web-api-contracts` passed.
-- `./bin/dev build` — exit 0. `dev build: PASS 0 Error(s), 0 Warning(s) in 385.0s`. Full log: `artifacts/dev-logs/build.log`.
-- `ganda repo audit --fix` — exit 0. 47 passed, 0 failed, 6 warnings. The warnings are the existing build-settings, gitignore-scope, package-pin-currency, workflow-settings, and written-paths checks, plus an info line for task 736-004. `--fix` changed no file.
+- `./bin/dev build` — exit 0. `dev build: PASS 0 Error(s), 0 Warning(s) in 104.0s`. Full log: `artifacts/dev-logs/build.log`. Stdout copy: `artifacts/dev-logs/build-fix-2.log`.
+- `./bin/dev lint-skills` — exit 0. Client-name scan passed. vally 0.19.0 linted 20 skills, 20 passed, including `tw-audit-trail` and `tw-background-jobs`. Eval specs for `tw-architecture-start` and `tw-web-api-contracts` passed. Log: `artifacts/dev-logs/lint-skills-fix-2.log`.
+- `ganda repo audit --fix` — exit 0. 47 passed, 0 failed, 6 warnings. The warnings are the existing build-settings, gitignore-scope, package-pin-currency, workflow-settings, and written-paths checks, plus an info line for tasks 731-001 and 736-004. `--fix` changed no file. Log: `artifacts/dev-logs/audit-fix-2.log`.
 
-No product C# file changed, so there is no test file to pass to `./bin/dev test`.
+No product C# file changed, so there is no test file to pass to `./bin/dev test`. The smoke script above exited 0 (`SMOKE_OK`). The Host line names the task folder and does not contain a column path.
 
 **Not in scope:** a running audit table, a migration, a Financial posting-rule revision, and tasks 730 and 737.
 
@@ -99,10 +109,28 @@ No product C# file changed, so there is no test file to pass to `./bin/dev test`
 
 - **Proved:** none.
 - **Trusted assumptions:** Financial task 016's model on the open PR branch, Financial task 019's card, and `gh pr view 60` showing that pull request open. If that branch changed after the read, the posting-rule line numbers in `rfc/rfc.md` can be stale. Architecture task kitchens 468, 678, 114, 728, 729, 730, and 737 were read as the board held them on 2027-01-02.
-- **Empirical checks:** file reads of the principal accessor, the role store, `PostgresSave`, `AggregateDbContext.SaveChanges`, the job enqueue insert, the tenancy skill, and the Financial model on the 016 branch. `./bin/dev lint-skills` passed (20 skills). `./bin/dev build` passed with 0 errors and 0 warnings. `ganda repo audit --fix` passed with 0 failed checks and changed no file.
+- **Empirical checks:** file reads of the principal accessor, the role store, `PostgresSave`, `AggregateDbContext.SaveChanges`, `AggregateVersionConvention`, `AdvanceScheduleAsync`, `JobLease`, `AddServiceDefaults`, and `ConfigureOpenTelemetry`. The location-independent smoke script exited 0. `./bin/dev build` passed with 0 errors and 0 warnings in 104.0s. `./bin/dev lint-skills` passed (20 skills). `ganda repo audit --fix` passed with 0 failed checks and changed no file.
 - **Out of scope:** runtime behavior of `audit.events`, migrations, and changes in the Financial repository.
 
+
+## Checklist additions
+
+On 749-001: reverse-commit ordering, and denied, domain-withheld, and cross-tenant reads for history, search, as-of reconstruction, and export. `correlation_id` is a required column.
+
+On 749-002: `principals.set-roles` stays on `TrySetRoleIdsAsync`, whose table lock is held until commit. As-of that principal is the latest committed replace.
+
+On 749-003: server correlation copied at enqueue, request-to-worker correlation after the job row is deleted, and scheduled dispatch whose `causation_id` is `jobs.schedules.id` and not the new job id.
+
+## Refactor proposal
+
+None.
+
+## Spec corrections
+
+None. Decision 3 already required correlation, and Decision 4 already named history, search, as-of reconstruction, and export. The resolution had dropped the column and left search and reconstruction unspecified. Restoring them keeps the task's goal. The Financial pilot stays specified here and implemented in Financial.
 
 ## Learnings
 
 Round 1 identified a misread in the Decision 4 restatement. It condensed the access requirement to “permissions” and the guidance addressed general read and export without saying how search and as-of reconstruction are authorized. Keep all four operations explicit, including access to the domain records used in reconstruction.
+
+`event_id` and `now()` looked like an order and are not one. Identity is allocated at insert. `now()` is transaction start. Two open transactions can commit in the other direction. The supported order is `target_version` on one aggregate, or the latest committed replace when the write holds its lock until commit.
