@@ -1,0 +1,36 @@
+## Session
+
+- Implementation: Codex, 2027-01-02, task 736-003
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:43:34Z
+
+## Goal (implementer restatement)
+
+Store a verified principal email that profile cannot mint
+Add the only production caller of `VerifiedPrincipalEmail.VerificationBoundary.Issue`. A profile address the user typed is not that caller. Until this store exists, `InboundReplyTrust` full-pass dispositions stay unreachable in production. `Issue` is internal and the credential constructor is private. This store compiles into `TimeWarp.Mail.Inbound`, the same assembly as `VerifiedPrincipalEmail` (736-001). It does not compile into the web application assembly. Do not make `Issue` public. Do not grant the web application `InternalsVisibleTo`. The compilation check on 736-001 proves this caller can issue a credential and an ordinary host feature cannot.
+The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find kanban -type f -path '*/736-rfc-inbound-email-async-human-agent-reply-loop/rfc/rfc.md'` (exactly one match). Do not re-open it.
+- Persist a verification ceremony (principal id, address, timestamp, ceremony id). Call `VerifiedPrincipalEmail.VerificationBoundary.Issue` only after that ceremony succeeds. Do not add a public constructor that takes an address and a timestamp. The credential carries the same `PrincipalId` as the ceremony
+- `Profile.SetEmail` does not call `Issue` and gains no verified-at field. Directory sync that calls `SetEmail` is not verification
+- The ceremony is an in-app confirmation of the address. A matching `From:` header is not the ceremony
+- Inbound trust reads this store. It does not compare `Profile.Email`
+- `SmokeNoPostgres` keeps an in-memory ceremony list that dies with the process. Durable rows sit behind the existing `#if postgres` gate
+`BrowserConfirmation` from `InboundReplyTrust` is an in-app step for the principal on the reply-token row. It is not mail sent to the header `From`, and it does not by itself mark the address verified.
+
+## Notes
+
+The host passes its signed-in principal to both operations and configures IEmailSender. RequestAsync sends a random code to the requested mailbox. Confirm checks that code within 15 minutes and consumes it atomically. A tokenless shared mailbox with more than one verified principal fails closed. The optional inbound library is excluded from generated app source. Its module selects process-local memory without a PostgreSQL connection and reuses the gated PostgreSQL inbox rows otherwise.
+
+## Results
+
+Inbound mail now resolves sender credentials from confirmed address records in the inbox transaction. A one-time code entered in the app binds the address to the principal and records the confirmation time and ceremony ID. Profile edits, directory sync, and browser confirmation leave these records untouched.
+
+### How to validate
+
+- Smoke by requesting an address confirmation, submitting a wrong code, then submitting the mailed code twice for the same signed-in principal. Replay an aligned mailbox delivery and a matching authenticated reply.
+- Expect only the first correct submission to succeed. Before confirmation, a matching sender cannot authorize an action. After confirmation the mailbox can produce UntrustedText and a fully bound reply can produce NamedAction.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting type-stem names and qualifying System.TimeProvider.
+- `./bin/dev test tests/libraries/mail-inbound/{inbound-reply-trust-tests,issuance-boundary-tests,inbox-recovery-tests}.cs` passed in one invocation.
+  - `inbound-reply-trust-tests.cs` passed, including challenge replacement, expiry, ambiguous attribution, and memory isolation.
+  - `issuance-boundary-tests.cs` passed, including the web application compilation refusal.
+  - `inbox-recovery-tests.cs` passed.
+  - `inbox-replay-case.cs` has no standalone JARIBU_MULTI guard. The trust runfile exercised it in memory. CI runs its PostgreSQL restart path through PostgresInbox_Given_.
+- `ganda repo audit --fix` passed 49 checks with zero failures and five warnings covering build settings, gitignore scope, TimeWarp.Mail version discovery, workflow settings and unmatched paths.
