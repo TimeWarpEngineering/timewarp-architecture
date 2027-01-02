@@ -2,6 +2,7 @@
 
 - Implementation: Codex, 2027-01-02, task 736-003
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:43:34Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e6a84a5c-2b80-44df-b28e-84e27f43d350, max-turns 120, artifacts verdict.json — 2027-01-02T07:51:48Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@ The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find k
 - Inbound trust reads this store. It does not compare `Profile.Email`
 - `SmokeNoPostgres` keeps an in-memory ceremony list that dies with the process. Durable rows sit behind the existing `#if postgres` gate
 `BrowserConfirmation` from `InboundReplyTrust` is an in-app step for the principal on the reply-token row. It is not mail sent to the header `From`, and it does not by itself mark the address verified.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
