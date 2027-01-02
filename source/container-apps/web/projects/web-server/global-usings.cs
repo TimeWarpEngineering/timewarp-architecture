@@ -126,6 +126,7 @@ global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Mail;
 global using TimeWarp.Mail;
+global using TimeWarp.Mail.Inbound;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Versioning;
 global using TimeWarp.Architecture.Web.Spa;

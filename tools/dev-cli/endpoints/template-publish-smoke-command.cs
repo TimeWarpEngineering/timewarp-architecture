@@ -68,6 +68,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
     "TimeWarp.Modules",
     "TimeWarp.Identity",
     "TimeWarp.Mail",
+    "TimeWarp.Mail.Inbound",
   ];
 
   private static readonly (string Name, string[] ExtraArgs)[] SmokeMatrix =
@@ -215,6 +216,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
             <PackageVersion Include="TimeWarp.Modules" Version="{expected}" />
             <PackageVersion Include="TimeWarp.Identity" Version="{expected}" />
             <PackageVersion Include="TimeWarp.Mail" Version="{expected}" />
+            <PackageVersion Include="TimeWarp.Mail.Inbound" Version="{expected}" />
             <PackageVersion Include="SomeOther.Package" Version="1.0.0" />
           </ItemGroup>
         </Project>

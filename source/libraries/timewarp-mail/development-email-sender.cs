@@ -15,15 +15,26 @@
 
 namespace TimeWarp.Mail;
 
+public interface IDevelopmentMailCapture
+{
+  Task CaptureAsync(EmailMessage emailMessage, string from, EmailSendResult emailSendResult);
+}
+
 public sealed partial class DevelopmentEmailSender : IEmailSender
 {
   private const string FromAddress = "no-reply@localhost";
 
   private readonly ILogger<DevelopmentEmailSender> Logger;
   private readonly MailOptions MailOptions;
+  private readonly IDevelopmentMailCapture? DevelopmentMailCapture;
 
   public DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger, IOptions<MailOptions> options)
+    : this(logger, options, null) { }
+
+  public DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger, IOptions<MailOptions> options,
+    IDevelopmentMailCapture? developmentMailCapture)
   {
+    DevelopmentMailCapture = developmentMailCapture;
     ArgumentNullException.ThrowIfNull(options);
     Logger = logger;
     MailOptions = options.Value;
@@ -38,13 +49,17 @@ public sealed partial class DevelopmentEmailSender : IEmailSender
     LogMail(Logger, emailMessage.To, emailMessage.Subject);
     LogMailBody(Logger, emailMessage.Body);
 
-    if (string.IsNullOrWhiteSpace(MailOptions.PickupDirectory))
+    if (!string.IsNullOrWhiteSpace(MailOptions.PickupDirectory))
     {
-      return emailSendResult;
+      await EmailFileWriter.WriteAsync(MailOptions.PickupDirectory, emailMessage, messageId, FromAddress, cancellationToken)
+        .ConfigureAwait(false);
     }
 
-    await EmailFileWriter.WriteAsync(MailOptions.PickupDirectory, emailMessage, messageId, FromAddress, cancellationToken)
-      .ConfigureAwait(false);
+    if (DevelopmentMailCapture is not null)
+    {
+      await DevelopmentMailCapture.CaptureAsync(emailMessage, FromAddress, emailSendResult).ConfigureAwait(false);
+    }
+
     return emailSendResult;
   }
 

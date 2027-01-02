@@ -172,6 +172,11 @@ public static class Program
 
     serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
     serviceCollection.AddScoped<IAuthorizationHandler, DirectoryAvailabilityHandler>();
+    if (string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase))
+    {
+      serviceCollection.AddSingleton<IAuthorizationHandler, DevelopmentMailHandler>();
+    }
+
     serviceCollection.AddFluentUIComponents();
     serviceCollection.AddScoped<IConfirmationService, DialogConfirmationService>();
     serviceCollection.AddSingleton(TimeProvider.System);
