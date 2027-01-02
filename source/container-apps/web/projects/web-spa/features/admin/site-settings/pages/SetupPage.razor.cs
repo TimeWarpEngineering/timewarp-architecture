@@ -12,7 +12,7 @@
 
 namespace TimeWarp.Architecture.Features.Admin.SiteSettings;
 
-[Page("/Admin/Setup", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Setup checklist: open configuration and validation for this instance, each linked to the control that changes it.", AgentActions = [typeof(SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action)])]
+[Page("/Admin/Setup", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Guide site setup, resume a step or review the current configuration.", AgentActions = [typeof(SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action)])]
 [Nav(NavGroup.Admin, Order = 0)]
 [Authorize(Policy = PermissionIds.SettingsWrite)]
 [CrossSliceReference(typeof(SiteSettingsState), "Admin Setup reads the checklist on the Settings slice site-settings singleton and marks rows intended.")]

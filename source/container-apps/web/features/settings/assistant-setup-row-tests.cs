@@ -47,6 +47,19 @@ namespace TimeWarp.Architecture.Features.Settings
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AssistantSetupRowGiven>();
 
+    public static Task WalkthroughShouldAdaptToAvailableDirectoryAndCurrentAssistant()
+    {
+      var siteSettings = SiteSettings.Create();
+      List<SetupStep> steps = AuthenticationSetupChecklist.Steps(siteSettings, new(false, null), false);
+      steps.Select(setupStep => setupStep.Id).ShouldBe(["administrator", "identity", "access", "email", "assistant"]);
+      steps.Single(setupStep => setupStep.Id == "email").PagePath.ShouldBe("/Admin/Mail");
+      siteSettings.SetAssistantEnabled(false);
+      steps = AuthenticationSetupChecklist.Steps(siteSettings, new(true, Guid.NewGuid()), true);
+      steps[^1].Id.ShouldBe("directory");
+      steps.Single(setupStep => setupStep.Id == "assistant").Status.ShouldBe("Off");
+      return Task.CompletedTask;
+    }
+
     public static async Task MicrosoftInstructionsShouldUseOnlyTrustedOriginsAndRequireApproval()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await StoreWith(SiteSettings.Create());
@@ -168,6 +181,7 @@ namespace TimeWarp.Architecture.Features.Settings
       rows[0].Text.ShouldBe("The Ask assistant isn't set up, so it can't answer anyone.");
       rows[0].PagePath.ShouldBe("/Admin/AI");
       rows[0].Anchor.ShouldBe(AuthenticationSetupChecklist.AssistantSettingsAnchor);
+      rows[0].DecisionLabel.ShouldBe("Turn off Ask for everyone");
       rows[0].Dismissable.ShouldBeTrue();
     }
 

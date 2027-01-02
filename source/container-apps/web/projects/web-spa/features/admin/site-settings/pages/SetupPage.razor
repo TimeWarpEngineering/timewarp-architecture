@@ -1,85 +1,220 @@
 @namespace TimeWarp.Architecture.Features.Admin.SiteSettings
 @inherits BaseComponent
 @using TimeWarp.Architecture.Features.Settings
+@using TimeWarp.Architecture.Services
+@using Microsoft.AspNetCore.Components.Authorization
 
 @*
-  Purpose: Admin setup checklist: each state a new instance's administrator should decide or fix, linked to its control.
-
-  Design: Task 615. The rows are the server's GetSiteSettings.SetupChecklist; the page does not
-  know the catalog and does not switch on the id. Each sentence is a SetupChecklistPoint built
-  from the item's PagePath and Anchor, so a row can point at any admin page. "This is intended"
-  renders only when the item is Dismissable and dispatches MarkAuthenticationSetupIntended; a row
-  that is not dismissable stays until its condition clears. The Microsoft 365 link always
-  appears above the checklist, even before the first fetch. The checklist stays hidden until
-  settings arrive. An empty checklist shows "Nothing is waiting." with no row buttons. The page
-  does not repeat the settings editors, does not redirect, and is not a wizard. The fetch matches AuthenticationPage:
-  OnInitializedAsync when interactive, and OnAfterRenderAsync when no snapshot arrived.
+  Purpose: Guide site setup using the server's current settings and decision catalog.
+  Design: The browser remembers navigation only. Re-read on entry, after a decision and
+  before Finish. Keep every open decision reachable while reviewing any step.
+  The server already checks feature availability, including directory wiring. Apply page
+  policies without racing the separate sign-in methods fetch during a browser reload.
 *@
 
 @code {
   public static string Title => "Setup";
   public static Icon? NavIcon => new Icons.Regular.Size20.TaskListLtr();
 
+  [Inject] private IOptions<BrandOptions> BrandOptionsAccessor { get; set; } = null!;
+  [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+  private const string Review = "review";
+  private string? Principal;
+  private bool Loaded;
+  private bool Failed;
+  private bool ReviewChanged;
+  private bool FocusStep;
+  private ElementReference Heading;
   private bool IsBusy => ActionTrackingState.IsActive;
+  private string SiteName => BrandOptionsAccessor.Value.ProductName;
+  private SiteSettingsState.Bookmark? Bookmark => SiteSettingsState.SetupBookmark;
+  private string[] Skipped => Bookmark?.Skipped ?? [];
+  private List<SetupStep> Steps = [];
+  private int Index => Math.Max(0, Steps.FindIndex(step => step.Id == Bookmark?.Step));
+  private SetupStep Current => Steps[Index];
+  private GetSiteSettings.Response? Snapshot => Loaded ? SiteSettingsState.SiteSettingsResponse : null;
+  private string Revision => $"{Snapshot?.Version}|{SiteName}|{string.Join('|', Steps.Select(step => step.Id + step.Status))}|{Snapshot?.MicrosoftStatus}";
 
   protected override async Task OnInitializedAsync()
   {
     await base.OnInitializedAsync();
-    if (RendererInfo.IsInteractive)
+    if (!RendererInfo.IsInteractive) return;
+    if (AuthenticationStateTask is not null)
     {
-      await NoSubSiteSettingsState.FetchSiteSettings();
+      var user = (await AuthenticationStateTask).User;
+      Principal = user.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
     }
+    if (Principal is not null) await NoSubSiteSettingsState.SetupProgress(Principal, null);
+    await RefreshAsync();
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    if (firstRender && RendererInfo.IsInteractive && !SiteSettingsState.HasSnapshot)
+    if (FocusStep && Snapshot is not null)
     {
-      await NoSubSiteSettingsState.FetchSiteSettings();
-      await InvokeAsync(StateHasChanged);
+      FocusStep = false;
+      await Heading.FocusAsync();
     }
+  }
+
+  private async Task RefreshAsync()
+  {
+    ReviewChanged = false;
+    Loaded = await ApiDispatch<SiteSettingsState.FetchSiteSettingsActionSet.Action>.Run(
+      () => NoSubSiteSettingsState.FetchSiteSettings()) == ApiOutcome.Succeeded;
+    Failed = !Loaded;
+    if (Snapshot is not { } snapshot) return;
+
+    IReadOnlyList<PageRegistryEntry> permitted = AuthenticationStateTask is null
+      ? []
+      : await NavigationDestinations.ForAsync((await AuthenticationStateTask).User, AuthorizationService, PageRegistry.All, deferAvailability: true);
+    Steps = snapshot.SetupSteps.Where(step => permitted.Any(entry => entry.Url == step.PagePath)).ToList();
+    Steps.Add(new(Review, "Review and finish", "Check the saved choices below",
+      "Finish records this review in this browser. You can return to any step. It does not change site settings or certify manual tests.", "", ""));
+    if (Bookmark?.Finished is not null && (snapshot.SetupChecklist.Count != 0 || Bookmark.Finished != Revision))
+    {
+      int affected = Steps.FindIndex(step => HasDecision(step));
+      await MoveAsync(affected < 0 ? Steps.Count - 1 : affected);
+    }
+  }
+
+  private bool HasDecision(SetupStep step) =>
+    Snapshot?.SetupChecklist.Any(item => item.PagePath == step.PagePath) == true;
+
+  private async Task MoveAsync(int index, bool skip = false, bool finish = false)
+  {
+    string[] skipped = skip ? [.. Skipped.Append(Current.Id).Distinct()] :
+      index == Index + 1 ? [.. Skipped.Where(id => id != Current.Id)] : Skipped;
+    ReviewChanged = false;
+    FocusStep = true;
+    if (Principal is not null)
+      await NoSubSiteSettingsState.SetupProgress(Principal, new(Steps[index].Id, skipped, finish ? Revision : null));
+  }
+
+  private async Task FinishAsync()
+  {
+    string reviewed = Revision;
+    await RefreshAsync();
+    ReviewChanged = Loaded && reviewed != Revision;
+    if (Snapshot is { SetupChecklist.Count: 0 } && !ReviewChanged)
+      await MoveAsync(Steps.Count - 1, finish: true);
   }
 
   private async Task MarkIntendedAsync(string itemId)
   {
     await NoSubSiteSettingsState.MarkAuthenticationSetupIntended(
       new MarkAuthenticationSetupIntended.Command { ItemId = itemId });
+    await RefreshAsync();
   }
 }
 
 <TimeWarpPage Title="Setup">
-  <div class="twe-stack">
-    <Card><RouteLink Route="/admin/microsoft-365" data-qa="OpenEntraGuide">Set up or upgrade Microsoft 365 sign-in</RouteLink></Card>
-    @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
+  <div class="twe-stack setup">
+    @if (Snapshot is { } snapshot)
     {
-      <Card data-qa="SetupChecklist" aria-label="Setup checklist">
-        @if (settingsResponse.SetupChecklist.Count == 0)
+      bool review = Current.Id == Review;
+      bool finished = Bookmark?.Finished == Revision && snapshot.SetupChecklist.Count == 0;
+      <header>
+        <strong>@SiteName</strong>
+        <div class="setup__line">
+          <span>Step @(Index + 1) of @Steps.Count</span>
+          <span role="status">@snapshot.SetupChecklist.Count required @(snapshot.SetupChecklist.Count == 1 ? "action" : "actions") remaining</span>
+        </div>
+        <progress aria-label="Setup step" value="@(Index + 1)" max="@Steps.Count"></progress>
+      </header>
+      <Card>
+        <div class="twe-stack">
+          <h2 class="twe-type-section-title" tabindex="-1" @ref="Heading" data-qa="SetupStep">@(finished ? "Setup finished" : Current.Title)</h2>
+          <strong>@Current.Status</strong>
+          <p>@Current.Guidance</p>
+          @if (!review)
+          {
+            <RouteLink Route="@Current.PagePath">@Current.LinkText</RouteLink>
+            <p>Save your edits before leaving the editor. Return to Admin → Setup to check the saved result.</p>
+          }
+          @if (review)
+          {
+            @foreach (SetupStep step in Steps.Take(Steps.Count - 1))
+            {
+              <div class="setup__line">
+                <FluentButton Appearance="ButtonAppearance.Outline" Disabled="@IsBusy"
+                              OnClick="@(() => MoveAsync(Steps.IndexOf(step)))">@step.Title</FluentButton>
+                <span>@step.Status @(HasDecision(step) ? "· Action required" : Skipped.Contains(step.Id) ? "· Skipped" : "")</span>
+              </div>
+            }
+          }
+          <div class="setup__actions">
+            @if (Index > 0)
+            {
+              <FluentButton Disabled="@IsBusy" OnClick="@(() => MoveAsync(Index - 1))">Back</FluentButton>
+            }
+            @if (!review)
+            {
+              @if (Current.Optional && !HasDecision(Current))
+              {
+                <FluentButton Disabled="@IsBusy" OnClick="@(() => MoveAsync(Index + 1, skip: true))">Skip</FluentButton>
+              }
+              <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="@(() => MoveAsync(Index + 1))">Next</FluentButton>
+            }
+            else if (!finished)
+            {
+              <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@(IsBusy || snapshot.SetupChecklist.Count != 0)" OnClick="@FinishAsync">Finish</FluentButton>
+            }
+            <FluentButton Disabled="@IsBusy" OnClick="@RefreshAsync">Recheck</FluentButton>
+          </div>
+          @if (ReviewChanged)
+          {
+            <p role="alert">Settings changed during review. Check the updated choices before finishing.</p>
+          }
+          @if (SiteSettingsState.BookmarkUnavailable)
+          {
+            <p role="alert">This browser could not save your place. Check site storage before leaving.</p>
+          }
+        </div>
+      </Card>
+      <Card Title="Required actions" data-qa="SetupChecklist" aria-label="Setup checklist">
+        @if (snapshot.SetupChecklist.Count == 0)
         {
-          <p class="setup-checklist__empty twe-type-body" data-qa="SetupChecklistEmpty">Nothing is waiting.</p>
+          <p data-qa="SetupChecklistEmpty">Nothing is waiting.</p>
         }
         else
         {
           <ul class="setup-checklist__list">
-            @foreach (AuthenticationSetupChecklistItem item in settingsResponse.SetupChecklist)
+            @foreach (AuthenticationSetupChecklistItem item in snapshot.SetupChecklist.OrderByDescending(item => item.PagePath == Current.PagePath))
             {
               <li class="setup-checklist__item" data-qa="SetupChecklistItem" data-setup-item="@item.Id">
                 <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@item.PagePath" />
                 @if (item.Dismissable)
                 {
-                  <FluentButton Type="ButtonType.Button"
-                                Appearance="ButtonAppearance.Outline"
-                                Disabled="@IsBusy"
-                                OnClick="@(() => MarkIntendedAsync(item.Id))"
-                                data-qa="SetupChecklistIntended">
-                    This is intended
+                  <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" Disabled="@IsBusy"
+                                OnClick="@(() => MarkIntendedAsync(item.Id))" data-qa="SetupChecklistIntended">
+                    @item.DecisionLabel
                   </FluentButton>
+                }
+                else
+                {
+                  <strong>Fix before finishing</strong>
                 }
               </li>
             }
           </ul>
         }
       </Card>
+      <div class="setup__line">
+        <RouteLink Route="/admin/microsoft-365" data-qa="OpenEntraGuide">Set up or upgrade Microsoft 365 sign-in</RouteLink>
+        <span>@snapshot.MicrosoftStatus</span>
+      </div>
+    }
+    else if (Failed)
+    {
+      <p role="alert">Could not verify the current site settings.</p>
+      <FluentButton OnClick="@RefreshAsync">Retry</FluentButton>
+    }
+    else
+    {
+      <p role="status">Checking site settings…</p>
     }
   </div>
 </TimeWarpPage>

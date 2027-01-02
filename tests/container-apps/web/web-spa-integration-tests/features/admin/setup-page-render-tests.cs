@@ -1,9 +1,11 @@
 #region Purpose
-// Admin → Setup renders the server's setup checklist: one linked sentence per row, "This is intended"
-// only on a dismissable row, and "Nothing is waiting." when the list is empty.
+// Exercise the administrator walkthrough, its decision controls and the saved review.
 #endregion
 
 #region Design
+// A settings writer uses fake browser storage across scopes. Recreate the page to check resume
+// after Skip and reopening the affected step after Finish. Script changed versions, required rows
+// and failed reads to exercise the review guards and Retry. Inspect the shell outcome after a mark.
 // Task 615. Same host as authentication-page-draft-tests: the shared InteractiveHtmlRenderer reports an
 // interactive renderer, so SetupPage runs its fetch against a scripted IWebServerApiService. The
 // rows are built here, not by the server catalog, so a row that is not dismissable can be shown
@@ -47,6 +49,125 @@ internal class SetupPage_Should_
     PageRegistry.ActionScopes.Single(static pageActionScope => pageActionScope.PageType == typeof(AuthenticationPage)).ActionTypes
       .ShouldNotContain(typeof(SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action));
     return Task.CompletedTask;
+  }
+
+  public static async Task Show_Only_Registered_And_Permitted_Steps()
+  {
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      SettingsResponse = Settings(4, [],
+      [
+        new("local", "Local feature", "Ready to check", "Check this instance.", "/Admin/Authentication", "Open local editor", Optional: true),
+        new("email", "Email delivery", "Manual", "Test mail.", "/Admin/Mail", "Test delivery"),
+        new("directory", "Directory sync", "Ready", "Check sync.", "/admin/directory-sync", "Open directory"),
+        new("roles", "Roles", "Manual", "Check roles.", "/Admin/Roles", "Manage roles"),
+        new("absent", "Missing feature", "Unavailable", "No such editor.", "/Admin/Absent", "Open missing editor")
+      ])
+    };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+
+    string html = await RenderAsync(spaTestScope);
+
+    html.ShouldContain("Step 1 of 3");
+    html.ShouldContain("<h2 class=\"twe-type-section-title\"");
+    html.ShouldContain("Local feature");
+    html.ShouldContain("Ready to check");
+    html.ShouldContain("Open local editor");
+    html.ShouldContain("Skip");
+    html.ShouldNotContain("Test delivery");
+    html.ShouldNotContain("Open missing editor");
+    string directory = await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "MoveAsync", 1, false, false));
+    directory.ShouldContain("Open directory");
+  }
+
+  private static List<SetupStep> Walkthrough =>
+  [
+    new("access", "Access", "Ready", "Check access.", "/Admin/Authentication", "Manage access", Optional: true),
+    new("ai", "Assistant", "Ready", "Check Ask.", "/Admin/AI", "Manage Ask")
+  ];
+
+  public static async Task Resume_After_Skip_And_Remove_The_Skip_After_Back_And_Next()
+  {
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(1, [], Walkthrough) };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using (SpaTestScope firstSpaTestScope = SpaTestScope.Create(setupSpa))
+    {
+      await RenderAsync(firstSpaTestScope, setupPage => InvokeAsync(setupPage, "MoveAsync", 1, true, false));
+    }
+
+    using SpaTestScope resumedSpaTestScope = SpaTestScope.Create(setupSpa);
+    (await RenderAsync(resumedSpaTestScope)).ShouldContain("Step 2 of 3");
+    resumedSpaTestScope.Store.GetState<SiteSettingsState>().SetupBookmark!.Skipped.ShouldBe(["access"]);
+    (await RenderAsync(resumedSpaTestScope, setupPage => InvokeAsync(setupPage, "MoveAsync", 0, false, false))).ShouldContain("Step 1 of 3");
+    (await RenderAsync(resumedSpaTestScope, setupPage => InvokeAsync(setupPage, "MoveAsync", 1, false, false))).ShouldContain("Step 2 of 3");
+    resumedSpaTestScope.Store.GetState<SiteSettingsState>().SetupBookmark!.Skipped.ShouldBeEmpty();
+    scriptedWebServer.MarkedItemIds.ShouldBeEmpty();
+  }
+
+  public static async Task Refuse_Finish_With_An_Open_Requirement()
+  {
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(1, [ValidationAuthenticationSetupChecklistItem]) };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+    string html = await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "FinishAsync"));
+    html.ShouldContain("1 required action remaining");
+    html.ShouldContain("Fix before finishing");
+    html.ShouldNotContain("Setup finished");
+    spaTestScope.Store.GetState<SiteSettingsState>().SetupBookmark?.Finished.ShouldBeNull();
+  }
+
+  public static async Task Require_A_Fresh_Review_And_Reopen_The_Affected_Step_After_Finish()
+  {
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(1, [], Walkthrough) };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+    await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "MoveAsync", 2, false, false));
+    string changed = await RenderAsync(spaTestScope, setupPage =>
+    {
+      scriptedWebServer.SettingsResponse = Settings(2, [], Walkthrough);
+      return InvokeAsync(setupPage, "FinishAsync");
+    });
+    changed.ShouldContain("Settings changed during review");
+    spaTestScope.Store.GetState<SiteSettingsState>().SetupBookmark!.Finished.ShouldBeNull();
+    (await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "FinishAsync"))).ShouldContain("Setup finished");
+    (await RenderAsync(spaTestScope)).ShouldContain("Setup finished");
+
+    scriptedWebServer.SettingsResponse = Settings(2, [ValidationAuthenticationSetupChecklistItem], Walkthrough);
+    string reopened = await RenderAsync(spaTestScope);
+    reopened.ShouldContain("Step 2 of 3");
+    reopened.ShouldContain("Manage Ask");
+    spaTestScope.Store.GetState<SiteSettingsState>().SetupBookmark!.Finished.ShouldBeNull();
+  }
+
+  public static async Task Offer_Retry_When_The_Settings_Read_Fails()
+  {
+    ScriptedWebServer scriptedWebServer = new();
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+    string html = await RenderAsync(spaTestScope);
+    html.ShouldContain("Could not verify the current site settings.");
+    html.ShouldContain("Retry");
+    html.ShouldNotContain("Finish");
+    string retried = await RenderAsync(spaTestScope, setupPage =>
+    {
+      scriptedWebServer.SettingsResponse = Settings(1, [], Walkthrough);
+      return InvokeAsync(setupPage, "RefreshAsync");
+    });
+    retried.ShouldContain("Step 1 of 3");
+  }
+
+  public static async Task Report_Only_The_Passkey_Choice_When_Ask_Was_Already_Off()
+  {
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      SettingsResponse = Settings(1, [PasskeyAuthenticationSetupChecklistItem], assistantEnabled: false),
+      MarkedResponse = new MarkAuthenticationSetupIntended.Response(2, [], assistantEnabled: false)
+    };
+    using SetupSpa setupSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
+    await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "MarkIntendedAsync", PasskeyAuthenticationSetupChecklistItem.Id));
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldContain(notificationMessage => notificationMessage.Title == "Choice recorded.");
   }
 
   public static async Task Render_Each_Row_With_A_Link_To_Its_Control()
@@ -106,7 +227,7 @@ internal class SetupPage_Should_
     using SetupSpa setupSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
 
-    string html = await RenderAsync(spaTestScope, setupPage => InvokeMarkAsync(setupPage, PasskeyAuthenticationSetupChecklistItem.Id));
+    string html = await RenderAsync(spaTestScope, setupPage => InvokeAsync(setupPage, "MarkIntendedAsync", PasskeyAuthenticationSetupChecklistItem.Id));
 
     scriptedWebServer.MarkedItemIds.ShouldBe([PasskeyAuthenticationSetupChecklistItem.Id]);
     html.ShouldNotContain("data-setup-item=\"new-passkey-accounts-open\"");
@@ -117,7 +238,7 @@ internal class SetupPage_Should_
     storedResponse.SetupChecklist.ShouldBeEmpty();
   }
 
-  private static GetSiteSettings.Response Settings(long version, List<AuthenticationSetupChecklistItem> checklist) =>
+  private static GetSiteSettings.Response Settings(long version, List<AuthenticationSetupChecklistItem> checklist, List<SetupStep>? steps = null, bool assistantEnabled = true) =>
     new(
       configurationHomeTenantId: null,
       microsoft365Wired: false,
@@ -125,14 +246,15 @@ internal class SetupPage_Should_
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: "Akili",
+      assistantEnabled: assistantEnabled,
       version: version,
-      setupChecklist: checklist);
+      setupChecklist: checklist) { SetupSteps = steps ?? [] };
 
-  private static async Task InvokeMarkAsync(SetupPage setupPage, string itemId)
+  private static async Task InvokeAsync(SetupPage setupPage, string method, params object[] arguments)
   {
-    MethodInfo methodInfo = setupPage.GetType().GetMethod("MarkIntendedAsync", BindingFlags.Instance | BindingFlags.NonPublic)
-      ?? throw new InvalidOperationException("MarkIntendedAsync");
-    Task task = (Task?)methodInfo.Invoke(setupPage, [itemId]) ?? throw new InvalidOperationException("MarkIntendedAsync");
+    MethodInfo methodInfo = setupPage.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)
+      ?? throw new InvalidOperationException(method);
+    Task task = (Task?)methodInfo.Invoke(setupPage, arguments) ?? throw new InvalidOperationException(method);
     await task;
     MethodInfo renderMethodInfo = typeof(ComponentBase).GetMethod("StateHasChanged", BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException("StateHasChanged");
@@ -205,8 +327,20 @@ internal class SetupPage_Should_
 
     private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ClaimsIdentity claimsIdentity = new(
+      [
+        new Claim(ClaimTypes.Name, "admin"),
+        new Claim(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType, "admin-id"),
+        new Claim(PermissionIds.ClaimType, PermissionIds.SettingsWrite)
+      ], authenticationType: "test");
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      ILocalStorageService localStorageService = A.Fake<ILocalStorageService>();
+      SiteSettingsState.Bookmark? savedBookmark = null;
+      A.CallTo(() => localStorageService.SetItemAsync("setup.v1.admin-id", A<SiteSettingsState.Bookmark>._, A<CancellationToken>._))
+        .Invokes(fakeObjectCall => savedBookmark = fakeObjectCall.GetArgument<SiteSettingsState.Bookmark>(1));
+      A.CallTo(() => localStorageService.GetItemAsync<SiteSettingsState.Bookmark>("setup.v1.admin-id", A<CancellationToken>._))
+        .ReturnsLazily(() => ValueTask.FromResult(savedBookmark));
+      serviceCollection.AddSingleton(localStorageService);
       serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
       return serviceCollection.BuildServiceProvider();
     }
@@ -236,6 +370,7 @@ internal class SetupPage_Should_
       {
         MarkedItemIds.Add(command.ItemId);
         outcome = MarkedResponse;
+        if (MarkedResponse is not null) SettingsResponse = Settings(MarkedResponse.Version, MarkedResponse.SetupChecklist, assistantEnabled: MarkedResponse.AssistantEnabled);
       }
 
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch

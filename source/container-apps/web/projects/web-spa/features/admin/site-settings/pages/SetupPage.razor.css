@@ -1,6 +1,3 @@
-.setup-checklist__empty {
-  margin: 0;
-}
 
 .setup-checklist__list {
   display: flex;
@@ -34,4 +31,30 @@
 .setup-checklist__item ::deep > fluent-button:not(:defined) {
   display: inline-block;
   min-height: var(--twe-space-6);
+}
+
+.setup {
+  max-width: 52rem;
+  overflow-wrap: anywhere;
+}
+
+.setup h2, .setup p {
+  margin: 0;
+}
+
+.setup progress {
+  accent-color: var(--twe-primary);
+  width: 100%;
+}
+
+.setup__actions, .setup__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--twe-space-3);
+}
+
+.setup__line {
+  justify-content: space-between;
+  margin-block: var(--twe-space-2);
 }

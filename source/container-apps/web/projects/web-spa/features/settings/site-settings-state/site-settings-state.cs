@@ -54,6 +54,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   private void ClearProtectedSnapshot()
   {
     SiteSettingsResponse = null;
+    SetupBookmark = null;
+    BookmarkUnavailable = false;
     AssistantNameSaveFailed = false;
     AssistantEnabledSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
@@ -112,6 +114,10 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       footerLinks ?? currentResponse.FooterLinks
     )
     {
+      SetupSteps = currentResponse.SetupSteps,
+      MicrosoftInstructions = currentResponse.MicrosoftInstructions,
+      MicrosoftStatus = currentResponse.MicrosoftStatus,
+      SignInOrigin = currentResponse.SignInOrigin,
       RegistrationClient = currentResponse.RegistrationClient,
       RegistrationConfirmed = registrationConfirmed ?? currentResponse.RegistrationConfirmed
     };
