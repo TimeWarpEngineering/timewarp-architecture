@@ -2,6 +2,8 @@
 
 - Implementation: task 750 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T13:56:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a7394fd3-0877-448d-a15b-359d03923c65, max-turns 120, artifacts verdict.json — 2027-01-02T14:00:41Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T14:21:47Z
 
 ## Goal (implementer restatement)
 
@@ -22,7 +24,7 @@ No database migration or provider change is required. Retain the site-settings r
 
 ## Results
 
-Administrators can start or resume site setup from Settings and the Admin menu. The server describes the steps from live site settings and sign-in wiring. Setup links to the existing editors, explains deployment choices, and names the effect of turning off Ask. The walkthrough remembers the current step, skips and finished review per account in this browser. Finish checks the server again and stays unavailable while any required decision or validation is open. Existing acknowledgements remain tied to their conditions.
+Administrators can start or resume site setup from Settings and the Admin menu. The server describes the steps from live site settings and sign-in wiring. Setup links to the existing editors, explains deployment choices, and names the effect of turning off Ask. The walkthrough remembers the current step, skips and finished review per account in this browser. Finish checks the server again and stays unavailable while any required decision or validation is open. Existing acknowledgements remain tied to their conditions. Setup checks contributed steps against each destination’s navigation policy and uses the site’s brand for progress. The confirmation mentions Ask only when the choice turns it off.
 
 ### How to validate
 
@@ -43,3 +45,20 @@ Administrators can start or resume site setup from Settings and the Admin menu. 
 - [Settings entry](evidence/settings-page.png), [desktop Setup](evidence/setup-page.png), [phone resume](evidence/setup-phone.png), [finished review](evidence/setup-finished.png), [AI reopened](evidence/setup-drift.png) and [evidence index](evidence/readme.md).
 - `./bin/dev template-smoke` passed on rerun, including the SmokeDefault generated CLI build, SmokeNoPostgres build and 20-file configuration-only rebrand. The first run exited 143 during the generated CLI check. Inspected Contoso.Shop (Northwind Traders) and SmokeDefault output for the BrandOptions binding, first Admin placement, Settings entry, registered editors and existing acknowledgement lookup.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. The package currency check could not resolve the latest TimeWarp.Mail release.
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with 0 warnings and 0 errors after aligning test identifiers with TWA0023.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/setup-page-render-tests.cs` passed all 11 tests through the integration project (no standalone guard). Adjusted the outcome assertion to check for the exact message among shell notifications. Covers the Roles policy, heading style, Back, Next, Skip, cross-scope resume, open decisions, changed versions, Finish, drift, failed reads, Retry and a passkey choice with Ask already off.
+
+- Playwright CLI on the isolated Aspire AppHost above refreshed all five linked screenshots after credentials and navigation settled. Enter on Next focused SetupStep. Skip and reload at 390 pixels restored Access at 3 of 7. The finished review retained Directory sync at 7 of 7 after reload. Enabling Ask without a target reopened AI at 5 of 7 with “1 required action remaining”. In dark mode the computed progress accent matched the primary role (#55409c).
+- During verification, a reload initially dropped Directory sync until Recheck. The server computes its applicability from Microsoft availability and directory configuration. Setup now uses that result immediately and applies every registered page policy through NavigationDestinations without waiting for the browser’s separate sign-in method list. The policy test covers this case alongside denied Mail and Roles and an absent editor.
+- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including the unresolved TimeWarp.Mail latest release.
+
+## Revision notes
+
+- Round 1 addressed M1–M8. The changes cover page policies, heading hierarchy, alignment, progress color, navigation and Finish tests, step documentation, the Ask outcome and refreshed evidence.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
