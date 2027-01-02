@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:43:34Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e6a84a5c-2b80-44df-b28e-84e27f43d350, max-turns 120, artifacts verdict.json — 2027-01-02T07:51:48Z
 - Fix pass 2, 2027-01-02. Address round 1 findings M1 and M2 on the verification sender dependency and store documentation.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T08:02:36Z
 
 ## Goal (implementer restatement)
 
