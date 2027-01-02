@@ -2,3 +2,4 @@
 - evidence/mail-explorer-page.png route /Developer/MailExplorer principal Mint Panda 4182 (local administrator) look at the Feedback receipt, reply and Planned notification with expanded headers
 - evidence/mail-explorer-phone.png route /Developer/MailExplorer principal Mint Panda 4182 (local administrator) look at the local compose and rejected invalid token at 390 px
 - evidence/mail-explorer-html.png route /Developer/MailExplorer principal Mint Panda 4182 (local administrator) look at the sandboxed preview of a Playwright HTML fixture with a styled heading, decoded entity, table and blocked remote image
+- evidence/mail-explorer.png route /Developer/MailExplorer principal Silver Zebra 9810 (local administrator) look at the empty private session after Start capture and Refresh covers mail-explorer
