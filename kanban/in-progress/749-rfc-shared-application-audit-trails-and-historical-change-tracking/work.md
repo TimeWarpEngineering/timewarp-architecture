@@ -20,6 +20,8 @@
 
 ## Session
 
+- Round 2 general review, Codex session 01a2d593-522c-7e33-8aa0-1bd5d07740dc, effort 2, bound 120, harness uncapped. Read-only child task lookup by trace.
+
 - RFC oracle: Grok session 01a2d562-b35d-7ec3-a790-42b4fdd0e9cf (2027-01-02)
 - Reviewer capture: 01a2d569-eb03-7110-b1a6-21683cc57884 (2027-01-02)
 - Reviewer history: 01a2d569-eb03-7110-b1a6-21701ee77361 (2027-01-02)
@@ -33,7 +35,7 @@
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Fix pass 2: addressed M1–M6 in the resolution, `skills/tw-audit-trail/SKILL.md`, 749-001, 749-002, and 749-003. The review folder was not edited.
-
+- Round 2: Blocked — open M1, M2
 ## Notes
 
 The debate, the three ballots, the tally, and the maintainer resolution are in `rfc/rfc.md`. The rule is `skills/tw-audit-trail/SKILL.md`.
@@ -68,6 +70,8 @@ Acceptance tests live on the children and in the skill: one transaction for the 
 Risks: the in-memory port dies with the process and `MemoryMergeBoundary` is a lock, so a no-Postgres test must not claim a rollback or a reverse commit. `EfProfileStore.RemoveAsync`, the directory snapshot upsert, and the mail-preference insert still have no trail and no child. A tenant policy of `organization_id IS NULL OR organization_id = setting` would leak deployment-global grants. Open owner questions, left open: who may shorten retention, how a stored reason meets an erasure demand without an update, whether a tenant owner can read without `admin.audit.read`, who would verify a later hash chain, and which Financial books actions require a reason. Inbound `traceparent` is whatever ASP.NET Core instrumentation already put on `Activity.Current`. The audit column copies that trace id. It does not read a second client header.
 
 ### Review disposition
+
+Round 2, general, effort 2. Fix pass requested. Two bugs remain open (M1 and M2), two bugs are fixed (M3 and M4), and two suggestions are fixed (M5 and M6). No nits or waived findings. The role lock serializes successful replacements, and a trace can span multiple transactions. The acceptance criteria still need to distinguish serialization from a stale version conflict and transaction correlation from trace context. Reviewed the recorded build, skill lint, audit and smoke results without rerunning gates. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json` for the host disposition.
 
 Round 1, general, effort 2. Fix pass requested for four open bugs (M1–M4) and two open suggestions (M5–M6). No fixed or waived findings. The review covered ordering, correlation, read permissions, Financial acceptance criteria, schedule attribution and the smoke path. See `review/review-framework.md` and the host-rendered `review/round-1/merged.md` and `review/round-1/verdict.json`. Reviewed the recorded gates without rerunning them.
 
