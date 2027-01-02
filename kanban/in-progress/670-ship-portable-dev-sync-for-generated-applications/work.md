@@ -4,6 +4,7 @@
 
 - Implementation: Codex, task 670, 2027-01-02
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T01:00:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session bc6dbb16-ff49-4d2d-bd04-ea4721f5f753, max-turns 120, artifacts verdict.json — 2027-01-02T01:05:19Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +22,10 @@ Give maintainers of TimeWarp Architecture–generated applications a repeatable 
 - Add end-to-end tests for a direct upgrade across skipped versions, prior selective ports, rename/delete/modify conflicts, protected app state, preview immutability, stale apply, retries, and missing baseline. Exercise the normal generated-app entry point without Ganda and with application restore/build broken.
 - Document upgrading, reviewing diffs, resolving conflicts, verifying and recording adoption, and onboarding existing apps.
 Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-port context in Crunchit task 072 as a representative integration case or fixture. Keep the tests reproducible and independent of private app state.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
 ## Notes
 
@@ -41,3 +46,7 @@ Generated applications can preview and apply a direct upgrade between explicit t
 - `./bin/dev template-smoke --matrix` passed all eight variants and the distinct port and UserSecretsId checks across nine generations.
 - `python3 timewarp-templates/sync-tests.py artifacts/template-smoke/packages/TimeWarp.Architecture.[0-9]*.nupkg` passed using the installed CLI and fresh-clone launcher. This Python process fixture runs directly in template-smoke CI, outside the Jaribu runfile runner.
 - `ganda repo audit --fix` passed after switching the fixture step to the workflow's default PowerShell shell. PowerShell selected exactly one template package. Audit reported 49 passes, 0 failures and 5 warnings (build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and unmatched documentation paths).
+
+### Review
+
+- Round 1 (effort 2, roster: general) reviewed 7beef7b82. Open: M1, M2 and M3 (bug), M4 to M7 (suggestion). Fix pass requested, so there is no disposition yet. Findings are in `review/round-1/`.
