@@ -25,6 +25,7 @@ Resend receiving on a domain accepts every local part. Mail with no reply id is 
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3
+- Round 3: Done
 ## Notes
 
 The conflict fix integrates provider-scoped replay with the shared inbox reply-token store and authorization callback.
@@ -76,3 +77,9 @@ Round 2 M3 is fixed. The module setup instructions now direct hosts to issue rep
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev test tests/tools/dev-cli-tests/release-packages-tests.cs` passed all three classes in the project runner. This file has no standalone guard.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. No files changed during the audit.
+
+### Review disposition
+
+- Outcome: clean after 3 rounds, with the general axis in each round.
+- Final counts: 1 bug fixed (M1), 2 nits fixed (M2, M3), 0 open, 0 wontfix.
+- Records: `review/review-framework.md` and `review/round-3/merged.md`.
