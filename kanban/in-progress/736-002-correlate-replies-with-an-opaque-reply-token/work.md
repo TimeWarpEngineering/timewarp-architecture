@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 736-002 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:45:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 387dc67f-9c98-4f59-ac7a-195ec911fec6, max-turns 120, artifacts verdict.json — 2027-01-02T07:49:14Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@ Mint the reply address task 736 resolved and correlate an inbound delivery back 
 - Every authentic token path checks the stored recipient hash against `RecipientHash` of the aligned `From`, including when the local-part still contains the id. A verified address of the same principal does not bind the token when its hash differs. The raw addr-spec is not a match. `In-Reply-To` and `References` select the row only together with the id, or, when the local-part was rewritten, only when that same recipient hash matches and the stored `PrincipalId` equals the verified principal. They never authorize alone
 - Do not stamp `HttpContext.User`. Do not take `IProtectedSecretStore`. The executor calls the command's existing policy as an explicit principal argument
 `ThreadText` ids are reusable until expiry. Each inbound `Message-Id` is still single-use in the inbox from 736-001. The purpose field is the action binding Decision 4 calls the action id stored with the token. Arguments are not stored on the row and are not put in the address.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
