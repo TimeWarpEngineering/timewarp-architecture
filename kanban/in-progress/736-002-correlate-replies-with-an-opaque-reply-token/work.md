@@ -1,0 +1,41 @@
+## Session
+
+- Implementation: Codex, task 736-002 (2027-01-02)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:45:06Z
+
+## Goal (implementer restatement)
+
+Mint the reply address task 736 resolved and correlate an inbound delivery back to the stored row. The local-part is an unguessable id. It is not an HMAC payload.
+736-001 for the inbox row this id points at. When `EmailMessage` gains `ReplyTo` (task 726-001), outbound mail writes this local-part. Until that property exists, the issuer is callable without it.
+- Mint a 128-bit id from a CSPRNG. Encode it in base32 with no dots. The local-part is `reply+` plus that id, at most 64 octets, or the mint fails
+- Compare the id case-insensitively. Store purpose, correlation id, the outbound recipient's `PrincipalId`, `InboundReplyTrust.RecipientHash` of the outbound addr-spec (64 lowercase hex characters), expiry, consumption, and the outbound `Message-Id` on the row. Do not put those fields in the address. `Decide` treats a matching address with a different principal as unbound, and it treats a different verified address of the same principal as unbound when that stored hash does not equal `RecipientHash` of the aligned `From`. Pass that stored hash into `Decide` on every authentic token, not only when the local-part was rewritten. Do not pass the addr-spec where the hash belongs
+- An unknown id is `Invalid`. Scanned mail with no id is `Absent`, not a failure
+- `NamedAction` consumption is unique in the same commit as the effect. A second delivery is not a second action
+- Every authentic token path checks the stored recipient hash against `RecipientHash` of the aligned `From`, including when the local-part still contains the id. A verified address of the same principal does not bind the token when its hash differs. The raw addr-spec is not a match. `In-Reply-To` and `References` select the row only together with the id, or, when the local-part was rewritten, only when that same recipient hash matches and the stored `PrincipalId` equals the verified principal. They never authorize alone
+- Do not stamp `HttpContext.User`. Do not take `IProtectedSecretStore`. The executor calls the command's existing policy as an explicit principal argument
+`ThreadText` ids are reusable until expiry. Each inbound `Message-Id` is still single-use in the inbox from 736-001. The purpose field is the action binding Decision 4 calls the action id stored with the token. Arguments are not stored on the row and are not put in the address.
+
+## Notes
+
+- Decision 2 uses the inbox primary key for a single token row. The memory lock and PostgreSQL transaction advisory lock serialize the consumption check and the writes to that row and its inbox effect.
+- The adapter supplies the delivered local-part and explicit rewrite evidence. A direct id takes precedence. A rewrite checks In-Reply-To first, then References from newest to oldest. Header To supplies neither input.
+- The host supplies the command policy to Replay. Missing authorization fails closed. External command handlers must use the outbound Message-Id as their idempotency key if a crash interrupts the inbox commit after an external write.
+- IssueReply returns an EmailMessage for a transport that preserves Message-Id. Resend's outbound transport rejects caller-supplied Message-Id. This task leaves that existing restriction in place.
+- The template excludes the optional inbound library and its tests. No generated app or UI changes.
+
+## Results
+
+Outbound mail can carry a short, random Reply-To address. The inbox resolves the stored purpose, correlation, principal and recipient hash before deciding what a reply may do. Rewritten recipients require a verified match before threading headers can recover the binding. Named actions require the host command policy and consume the token with the inbox effect. Thread replies can reuse the address until expiry.
+
+### How to validate
+
+- Smoke — run the build and selected tests below with Docker available for PostgreSQL.
+- Expect — the recipient and principal must both match. Forged token facts and unknown ids cannot run an action. Two distinct inbound messages spend one named action at most once, even across restart. Thread text accepts distinct messages until expiry.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting two TWA0023 names.
+- `./bin/dev test tests/libraries/mail-inbound/reply-token-tests.cs tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/inbox-recovery-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs`
+  - `reply-token-tests.cs` passed direct and rewritten binding, command policy, competing deliveries, reusable threads and expiry.
+  - `inbound-reply-trust-tests.cs` passed trust decisions and in-memory replay.
+  - `inbox-recovery-tests.cs` passed failure isolation, mailbox reset and attachment recovery.
+  - `postgres-inbox-tests.cs` passed the live PostgreSQL restart selection through its project without a standalone guard.
+  - `inbox-replay-case.cs` is shared support without a standalone guard. Both memory and PostgreSQL suites exercised it.
+- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including an unresolved latest TimeWarp.Mail release.
