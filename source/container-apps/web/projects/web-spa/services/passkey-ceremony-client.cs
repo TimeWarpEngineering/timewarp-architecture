@@ -18,7 +18,7 @@
 // Task 350: every completion that ISSUES the session (CompletePasskeyRegistration,
 // CompletePasskeyAuthentication, CompleteEntraBootstrapExisting, CompleteEntraBootstrapCreate) goes
 // out through the browser — HttpApiService over BrowserFetchHttpMessageHandler (web-authn.js
-// SendJson, credentials: "include"), BaseAddress = NavigationManager.BaseUri — in BOTH render modes.
+// SendJson, credentials: "include"), the origin root as BaseAddress in both render modes so tenant paths stay out of API requests.
 // Under InteractiveServer, IWebServerApiService is web-server's own self-call HttpClient, so the
 // session Set-Cookie landed server-side and the user was never signed in. One path for both modes
 // keeps a single tested route; WASM just trades HttpClient's fetch for the module's fetch. Start
@@ -293,7 +293,7 @@ public sealed class PasskeyCeremonyClient
     using var browserFetchHttpMessageHandler = new BrowserFetchHttpMessageHandler(JsRuntime);
     using var httpClient = new HttpClient(browserFetchHttpMessageHandler, disposeHandler: false)
     {
-      BaseAddress = new Uri(NavigationManager.BaseUri)
+      BaseAddress = NavigationManager.ToAbsoluteUri("/")
     };
     var browserHttpApiService = new HttpApiService(httpClient, JsonSerializerOptions);
     return await browserHttpApiService.GetResponse<TResponse>(apiRequest, cancellationToken);

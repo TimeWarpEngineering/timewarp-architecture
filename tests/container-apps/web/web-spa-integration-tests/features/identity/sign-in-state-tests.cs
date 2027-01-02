@@ -315,7 +315,7 @@ internal partial class SignInActions_Should_
     public BrowserFetchScript BrowserFetchScript { get; } = new();
     public ISessionStorageService SessionStorageService { get; } = A.Fake<ISessionStorageService>();
 
-    public SignInSpa(bool sessionProvider = false)
+    public SignInSpa(bool sessionProvider = false, string baseUri = "http://localhost/")
     {
       ServiceCollection serviceCollection = new();
 
@@ -351,7 +351,7 @@ internal partial class SignInActions_Should_
       serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
       serviceCollection.AddSingleton(SessionStorageService);
       serviceCollection.AddScoped<TimeWarp.Architecture.Services.PasskeyCeremonyClient>();
-      serviceCollection.AddScoped<NavigationManager, RecordingNavigationManager>();
+      serviceCollection.AddScoped<NavigationManager>(_ => new RecordingNavigationManager(baseUri));
 
       ServiceProvider = serviceCollection.BuildServiceProvider();
     }
@@ -479,15 +479,21 @@ internal partial class SignInActions_Should_
   {
     public List<(string Uri, bool ForceLoad)> Navigations { get; } = [];
 
-    public RecordingNavigationManager()
+    public RecordingNavigationManager(string baseUri)
     {
-      Initialize("http://localhost/", "http://localhost/");
+      Initialize(baseUri, baseUri);
     }
 
     protected override void NavigateToCore(string uri, NavigationOptions options)
     {
       Navigations.Add((uri, options.ForceLoad));
-      Uri = ToAbsoluteUri(uri).ToString();
+      string target = ToAbsoluteUri(uri).ToString();
+      if (!target.StartsWith(BaseUri, StringComparison.Ordinal))
+      {
+        return;
+      }
+
+      Uri = target;
       NotifyLocationChanged(isInterceptedLink: false);
     }
   }

@@ -38,7 +38,7 @@ partial class CredentialsState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        navigationManager.NavigateTo(ChallengeEntra.GetRoute(Mode, ReturnPath), forceLoad: true);
+        navigationManager.NavigateTo(ChallengeEntra.GetRoute(Mode, NavigationMatch.AppPath(navigationManager, ReturnPath)), forceLoad: true);
         return default;
       }
     }

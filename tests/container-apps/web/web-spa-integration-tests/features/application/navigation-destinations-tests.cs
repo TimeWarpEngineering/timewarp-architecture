@@ -104,6 +104,14 @@ internal partial class Destinations_Should_
     navigationManager.Uri.ShouldBe("http://localhost/o/alpha/Settings");
   }
 
+  public static async Task Open_New_Role_Under_The_Document_Base()
+  {
+    using DestinationSpa destinationSpa = new([.. PermissionIds.All], "http://localhost/o/alpha/");
+    using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
+    await spaTestScope.Send(new RoleState.OpenNewRoleActionSet.Action());
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().Uri.ShouldBe("http://localhost/o/alpha/Admin/Roles/New");
+  }
+
   public static async Task Keep_External_In_The_Primary_Nav()
   {
     PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();

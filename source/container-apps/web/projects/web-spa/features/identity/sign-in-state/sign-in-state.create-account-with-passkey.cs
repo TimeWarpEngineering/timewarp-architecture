@@ -85,7 +85,7 @@ partial class SignInState
         SignInState.LastRegisteredProviderLabel = response.ProviderLabel;
 
         string destination = LoginPage.GetSafeReturnUrl(action.ReturnPath);
-        navigationManager.NavigateTo(destination == "/" ? PostCreateDestination : destination, forceLoad: true);
+        navigationManager.NavigateTo(NavigationMatch.AppPath(navigationManager, destination == "/" ? PostCreateDestination : destination), forceLoad: true);
       }
     }
   }

@@ -32,7 +32,7 @@ partial class SignInState
       {
         navigationManager.NavigateTo
         (
-          ChallengeEntra.GetRoute(Mode, LoginPage.GetSafeReturnUrl(action.ReturnPath)),
+          ChallengeEntra.GetRoute(Mode, NavigationMatch.AppPath(navigationManager, LoginPage.GetSafeReturnUrl(action.ReturnPath))),
           forceLoad: true
         );
         return default;

@@ -30,7 +30,7 @@ partial class SignInState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        navigationManager.NavigateTo(LoginPage.GetLoginUrl(action.ReturnPath), forceLoad: true);
+        navigationManager.NavigateTo(NavigationMatch.AppPath(navigationManager, LoginPage.GetLoginUrl(action.ReturnPath)), forceLoad: true);
         return default;
       }
     }
