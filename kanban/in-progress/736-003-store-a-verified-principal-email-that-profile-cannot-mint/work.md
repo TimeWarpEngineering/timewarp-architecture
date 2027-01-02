@@ -21,7 +21,7 @@ The binding resolution is task 736, Decision 3. Locate `rfc/rfc.md` with `find k
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The host passes its signed-in principal to both operations and configures IEmailSender. RequestAsync sends a random code to the requested mailbox. Confirm checks that code within 15 minutes and consumes it atomically. A tokenless shared mailbox with more than one verified principal fails closed. The optional inbound library is excluded from generated app source. Its module selects process-local memory without a PostgreSQL connection and reuses the gated PostgreSQL inbox rows otherwise.
@@ -31,6 +31,8 @@ The host passes its signed-in principal to both operations and configures IEmail
 Inbound mail now resolves sender credentials from confirmed address records in the inbox transaction. A one-time code entered in the app binds the address to the principal and records the confirmation time and ceremony ID. Profile edits, directory sync, and browser confirmation leave these records untouched.
 
 The package model allows MailInbound to use Mail for verification codes (M1). The module and PostgreSQL store now document the sender requirement and the verification rows (M2).
+
+Review disposition: clean after two rounds with one general reviewer (effort 2, then 1). One bug (M1) and one nit (M2) were raised. Both are fixed, with none open and none accepted as exceptions. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
