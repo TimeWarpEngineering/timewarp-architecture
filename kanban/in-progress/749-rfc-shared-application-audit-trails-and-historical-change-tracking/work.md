@@ -20,6 +20,8 @@
 
 ## Session
 
+- Round 3 general review, Codex session 01a2d5a0-2c47-7380-8be7-93ff2c208675, effort 2, bound 120, harness uncapped. Read-only delta lookup by check_delta.
+
 - Round 2 general review, Codex session 01a2d593-522c-7e33-8aa0-1bd5d07740dc, effort 2, bound 120, harness uncapped. Read-only child task lookup by trace.
 
 - RFC oracle: Grok session 01a2d562-b35d-7ec3-a790-42b4fdd0e9cf (2027-01-02)
@@ -34,10 +36,13 @@
 
 ## Review
 
+- Round 3 closed M1 and M2. M3–M6 remain fixed.
+
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Fix pass 2: addressed M1–M6 in the resolution, `skills/tw-audit-trail/SKILL.md`, 749-001, 749-002, and 749-003. The review folder was not edited.
 - Round 2: Blocked — open M1, M2
 - Fix pass 3: addressed open M1 and M2 in the resolution, `skills/tw-audit-trail/SKILL.md`, 749-001, 749-002, and 749-003. The review folder was not edited.
+- Round 3: Done
 ## Notes
 
 The debate, the three ballots, the tally, and the maintainer resolution are in `rfc/rfc.md`. The rule is `skills/tw-audit-trail/SKILL.md`.
@@ -74,6 +79,8 @@ Acceptance tests live on the children and in the skill: one transaction for the 
 Risks: the in-memory port dies with the process and `MemoryMergeBoundary` is a lock, so a no-Postgres test must not claim a rollback or a reverse commit. `EfProfileStore.RemoveAsync`, the directory snapshot upsert, and the mail-preference insert still have no trail and no child. A tenant policy of `organization_id IS NULL OR organization_id = setting` would leak deployment-global grants. Open owner questions, left open: who may shorten retention, how a stored reason meets an erasure demand without an update, whether a tenant owner can read without `admin.audit.read`, who would verify a later hash chain, and which Financial books actions require a reason. Inbound `traceparent` may set `Activity.Current`. The audit column does not copy that trace id.
 
 ### Review disposition
+
+Round 3 of 3, general, effort 2. Clean disposition at `7e6d6f6693d281d72cfc1017be5f2a9f909f4fea`. Four bugs and two suggestions fixed, zero nits, zero open and zero waived. The RFC, skill and child checks now distinguish serialized role replacements from stale aggregate writes and keep worker effects linked to their originating transaction when two transactions share a trace. Reviewed the recorded build, skill lint, audit and smoke results without rerunning gates. Runtime tests belong to the children. See `review/review-framework.md`, `review/round-3/merged.md` and the host disposition in `review/round-3/verdict.json`.
 
 Round 2, general, effort 2. Fix pass requested. Two bugs remain open (M1 and M2), two bugs are fixed (M3 and M4), and two suggestions are fixed (M5 and M6). No nits or waived findings. The role lock serializes successful replacements, and a trace can span multiple transactions. The acceptance criteria still need to distinguish serialization from a stale version conflict and transaction correlation from trace context. Reviewed the recorded build, skill lint, audit and smoke results without rerunning gates. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json` for the host disposition.
 
@@ -168,4 +175,4 @@ Round 1 identified a misread in the Decision 4 restatement. It condensed the acc
 
 `event_id` and `now()` looked like an order and are not one. Identity is allocated at insert. `now()` is transaction start. Two open transactions can commit in the other direction. The supported order is `target_version` on one aggregate, or the latest committed replace when the write holds its lock until commit.
 
-A lock held until commit serializes the writers who take it. The second writer can still commit after the first. Optimistic concurrency is the other case: two writers of one version, and the stale write rolls back. A trace id is a span. One span can cover two transactions, so it is not the id that still links a request to its worker after the job row is gone.
+A lock held until commit serializes the writers who take it. The second writer can still commit after the first. Optimistic concurrency is the other case: two writers of one version, and the stale write rolls back. Decision 3's correlation requirement was initially misread as trace correlation. A trace ID identifies a distributed trace that can contain multiple spans and server transactions. Each originating transaction needs its own audit correlation ID so its worker effects remain identifiable after job retention removes the job row.
