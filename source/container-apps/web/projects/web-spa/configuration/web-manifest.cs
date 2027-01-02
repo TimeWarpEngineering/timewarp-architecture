@@ -29,7 +29,7 @@ public static class WebManifest
       utf8JsonWriter.WriteStartObject();
       utf8JsonWriter.WriteString("name", brandOptions.ProductName);
       utf8JsonWriter.WriteString("short_name", brandOptions.ProductName);
-      utf8JsonWriter.WriteString("start_url", "./");
+      utf8JsonWriter.WriteString("start_url", "/");
       utf8JsonWriter.WriteString("display", "standalone");
       utf8JsonWriter.WriteString("background_color", brandOptions.EffectiveBackgroundColor);
       utf8JsonWriter.WriteString("theme_color", brandOptions.EffectiveThemeColor);

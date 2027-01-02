@@ -11,6 +11,12 @@
 
 @code
 {
+  [Parameter] public string? DocumentOrganizationId { get; set; }
+
+  [Inject] private FormDraftSession FormDraftSession { get; set; } = default!;
+
+  protected override void OnParametersSet() => FormDraftSession.DocumentOrganizationId = DocumentOrganizationId;
+
   [Inject] private JsonRequestHandler JsonRequestHandler { get; set; } = default!;
 
   protected override async Task OnAfterRenderAsync(bool aFirstRender)

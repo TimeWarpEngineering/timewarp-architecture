@@ -5,6 +5,12 @@
   <Import Project="$(RepositoryRoot)msbuild/project-directory-metadata.props" />
   <Import Project="$(RepositoryRoot)msbuild/open-api-document-metadata.props" />
 
+  <!--#if (templateRepository)-->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);tenancy</DefineConstants>
+  </PropertyGroup>
+  <!--#endif-->
+
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- analyzer-exception: 1591 | deliberate-policy | api server | source/container-apps/api/projects/api-server/api-server.csproj | - | - | The same missing-comment silence as the targets file, repeated on the API server. -->

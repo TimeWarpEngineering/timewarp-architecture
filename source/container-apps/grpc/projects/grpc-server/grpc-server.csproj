@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!--#if (templateRepository)-->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);tenancy</DefineConstants>
+  </PropertyGroup>
+  <!--#endif-->
+
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- analyzer-exception: CA1051 | cleanup-debt | grpc server | source/container-apps/grpc/projects/grpc-server/grpc-server.csproj | 657 | narrow visible fields to the demo service and build grpc-server | Visible fields on the demo service. -->

@@ -36,6 +36,9 @@ internal sealed partial class Program
 
     static void ConfigureServices(IServiceCollection serviceCollection)
     {
+#if (tenancy)
+      serviceCollection.AddTenancy();
+#endif
       serviceCollection.AddCodeFirstGrpc();
       serviceCollection.AddCodeFirstGrpcReflection();
 
@@ -55,6 +58,9 @@ internal sealed partial class Program
       webApplication.UseRouting();
       webApplication.UseGrpcWeb(new GrpcWebOptions() { DefaultEnabled = true });
       webApplication.UseCors(CorsPolicy.AnyCorsPolicy.Name);
+#if (tenancy)
+      webApplication.UseTenantEndpoints();
+#endif
 
       webApplication.MapGrpcService<SuperheroService>().RequireCors(CorsPolicy.AnyCorsPolicy.Name);
       webApplication.MapCodeFirstGrpcReflectionService();

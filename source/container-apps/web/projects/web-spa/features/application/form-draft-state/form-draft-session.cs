@@ -25,6 +25,8 @@ public sealed class FormDraftSession : IDisposable
 {
   public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(400);
 
+  internal string? DocumentOrganizationId { get; set; }
+
   private readonly IStore Store;
   private readonly TimeProvider ClockTimeProvider;
   private readonly AuthenticationStateProvider AuthenticationStateProvider;
@@ -68,6 +70,7 @@ public sealed class FormDraftSession : IDisposable
   public async Task NoteAsync(string form, string baselineJson, string draftJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
+    form = FormDraftState.StorageKey(form, DocumentOrganizationId);
     ArgumentNullException.ThrowIfNull(baselineJson);
     ArgumentNullException.ThrowIfNull(draftJson);
     if (Volatile.Read(ref Disposed) != 0 || FormDraftState.IsSecretForm(form))
@@ -175,6 +178,7 @@ public sealed class FormDraftSession : IDisposable
   public async Task<(bool Deferred, string? Draft)> RestoreAsync(string form, string baselineJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
+    form = FormDraftState.StorageKey(form, DocumentOrganizationId);
     ArgumentNullException.ThrowIfNull(baselineJson);
     if (FormDraftState.IsSecretForm(form))
     {

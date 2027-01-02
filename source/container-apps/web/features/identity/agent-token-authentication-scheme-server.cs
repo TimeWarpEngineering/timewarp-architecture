@@ -188,6 +188,9 @@ internal sealed partial class AgentTokenAuthenticationHandler : AuthenticationHa
     var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
     var authenticationTicket = new AuthenticationTicket(claimsPrincipal, AgentTokenDefaults.Scheme);
 
+#if (tenancy)
+    Context.RequestServices.GetRequiredService<TenantContext>().BindGrant(agentTokenGrant.OrganizationId);
+#endif
     return AuthenticateResult.Success(authenticationTicket);
   }
 

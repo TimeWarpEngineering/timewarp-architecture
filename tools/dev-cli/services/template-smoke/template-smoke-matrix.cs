@@ -59,6 +59,7 @@ internal static class TemplateSmokeMatrix
   public static readonly (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] SmokeMatrix =
   [
     .. PullRequestVariants,
+    ("SmokeTenancy", ["--tenancy", "true"], []),
     ("SmokeNoApi", ["--api", "false"], ["api"]),
     ("SmokeNoWeb", ["--web", "false"], ["web"]),
     ("SmokeNoGrpc", ["--grpc", "false"], ["grpc"]),

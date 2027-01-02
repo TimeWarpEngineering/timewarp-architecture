@@ -9,6 +9,12 @@
 
   [Inject] private IHostEnvironment HostEnvironment { get; set; } = null!;
 
+  [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
+
+  private string? DocumentOrganizationId => HttpContext?.Items["DocumentOrganizationId"] as string;
+
+  private string DocumentBase => (HttpContext?.Request.PathBase.ToUriComponent() ?? "") + "/";
+
   private BlazorSettings BlazorSettings => BlazorSettingsAccessor.Value;
 
   private BrandOptions Brand => BrandOptionsAccessor.Value;
@@ -34,7 +40,7 @@
   <title>@Brand.ProductName</title>
   @* Static shell, outside HeadOutlet: crawlers do not run Blazor, and Prerender may be off. *@
   <LinkPreviewMeta />
-  <base href="/"/>
+  <base href="@DocumentBase"/>
 
   @* Design tokens + global app styles + design-system components (plain CSS, replaces Tailwind) *@
   <link href="css/tokens.css" rel="stylesheet"/>
@@ -71,11 +77,11 @@
 @* First child of body: sets the initial light or dark mode before the shell paints, and writes the
    seed and ExactRamp before blazor.web.js so Fluent's initializer sees them. Never stores a mode. *@
 <script>
-@((MarkupString)BrandThemeScript.Render(Brand))
+@((MarkupString)BrandThemeScript.Render(Brand, DocumentOrganizationId is not null))
 </script>
 @* Page-load navigate: parser-blocking classic script before Routes and blazor.web.js. *@
 <WebMcpPageLoad />
-<Routes @rendermode=RenderMode />
+<Routes DocumentOrganizationId="@DocumentOrganizationId" @rendermode=RenderMode />
 @* <div id="app">@(await Html.RenderComponentAsync<App>(RenderMode.Server))</div> *@
 <div id="blazor-error-ui">
   An unhandled error has occurred.

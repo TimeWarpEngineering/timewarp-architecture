@@ -142,6 +142,16 @@
           ]
         },
         {
+          "condition": "(!tenancy)",
+          "exclude": [
+            "source/container-apps/aspire/projects/aspire-service-defaults/tenancy/**",
+            "source/container-apps/*/features/tenancy/**",
+            "source/container-apps/web/platform/tenancy/**",
+            "source/container-apps/web/projects/web-server/tenancy/**",
+            "tests/container-apps/web/web-server-integration-tests/tenancy-tests.cs"
+          ]
+        },
+        {
           "condition": "(!postgres)",
           "exclude": [
             "source/container-apps/web/platform/postgres/**",
@@ -232,6 +242,12 @@
       "description": "Include the yarp proxy server",
       "datatype": "bool",
       "defaultValue": "true"
+    },
+    "tenancy": {
+      "type": "parameter",
+      "description": "Include opt-in tenant resolution and endpoint isolation",
+      "datatype": "bool",
+      "defaultValue": "false"
     },
     "postgres": {
       "type": "parameter",

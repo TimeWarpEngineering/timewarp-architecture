@@ -1,15 +1,15 @@
 ---
 name: tw-tenancy
-description: Opt-in multi-tenancy for a generated TimeWarp.Architecture app. Organizations, workspaces, membership, tenant isolation, request resolution, per-tenant brand composition, and cross-tenant grants. Use when adding a tenant, an organization, a workspace, a membership, a tenant filter, row-level security, a tenant brand, or a cross-tenant grant. Accepted design from task 729. The template has no tenancy symbol until task 729-001.
+description: Opt-in multi-tenancy for a generated TimeWarp.Architecture app. Organizations, workspaces, membership, tenant isolation, request resolution, per-tenant brand composition, and cross-tenant grants. Use when adding a tenant, an organization, a workspace, a membership, a tenant filter, row-level security, a tenant brand, or a cross-tenant grant. Accepted design from task 729. Enable with `--tenancy true`.
 ---
 
 # Tenancy (opt-in)
 
-**Status.** Accepted design from task 729, pending implementation in `729-001` through `729-005`. The template symbols today are `grpc`, `api`, `web`, `yarp`, and `postgres`. There is no `tenancy` symbol, and `TemplateSmokeMatrix` has no tenancy variant. Task 729-001 adds the symbol and the variant, then replaces this status with the availability those files actually have, and checks the generated copy of this skill against `.template.config/template.json`.
+**Status.** The `tenancy` bool defaults to false. `SmokeDefault` uses no extra arguments and `SmokeTenancy` passes `--tenancy true`. Task 729-001 supplies request context and resolution. Organization storage, isolation policies, brand overrides and cross-tenant grants follow in 729-002 through 729-005.
 
-why: task 729 review M7
+why: task 729-001
 
-**Rule.** When the flag exists, multi-tenancy is off unless the app is generated with `--tenancy true`. A single-tenant app has no organization column, no tenant switcher, and no tenant filter. Do not add a nullable organization id for a later flag.
+**Rule.** Multi-tenancy is off unless the app is generated with `--tenancy true`. A single-tenant app has no organization column, no tenant switcher, and no tenant filter. Do not add a nullable organization id for a later flag.
 
 The symbol is `tenancy`, a `.template.config/template.json` bool, `defaultValue` false. `(!tenancy)` excludes the feature folders and the row-level-security migration. Shared files use `#if (tenancy)` and `#if (tenancy && postgres)`. `DefineConstants` lists `tenancy` only on the monorepo projects that compile those regions. `TemplateSmokeMatrix` has an explicit tenancy-on variant. A flag that defaults to false is never generated on by the flag-off matrix.
 
