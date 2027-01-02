@@ -21,7 +21,7 @@ Mint the reply address task 736 resolved and correlate an inbound delivery back 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Done
 ## Notes
 
 - Decision 2 uses the inbox primary key for a single token row. The memory lock and PostgreSQL transaction advisory lock serialize the consumption check and the writes to that row and its inbox effect.
@@ -36,6 +36,13 @@ Mint the reply address task 736 resolved and correlate an inbound delivery back 
 ## Results
 
 Outbound mail can carry a short, random Reply-To address. The inbox resolves the stored purpose, correlation, principal and recipient hash before deciding what a reply may do. Rewritten recipients require a verified match before threading headers can recover the binding. Named actions require the host command policy and consume the token with the inbox effect. Thread replies can reuse the address until expiry. Transports such as Resend can assign the outbound Message-Id after issuance. Consumers use InboxWork.IdempotencyKey to deduplicate external writes across retries.
+
+### Review disposition
+
+- Disposition: clean. Two rounds, effort 2, roster `general`.
+- Final counts: 3 bugs fixed (M1, M2, M3), 2 suggestions fixed (M4, M5), 0 open, 0 wontfix.
+- Round 2 reviewed the fix delta at 549f693b1 by reading the code and the recorded results. It ran no gates.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
