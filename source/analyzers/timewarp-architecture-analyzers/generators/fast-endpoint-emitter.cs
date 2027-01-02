@@ -59,6 +59,11 @@ internal static class FastEndpointEmitter
 
     string auth = BuildAuthConfiguration(metadataEndpointEmitModel);
 
+    if (metadataEndpointEmitModel.RequiresTenant)
+    {
+      auth += "\n    Description(d => d.WithMetadata(new TenantEndpointAttribute()));";
+    }
+
     string emptyBinder = metadataEndpointEmitModel.IsEmptyRequest
       ? $"RequestBinder(new EmptyRequestBinder<{metadataEndpointEmitModel.ClassName}.{metadataEndpointEmitModel.RequestTypeName}>());"
       : "";

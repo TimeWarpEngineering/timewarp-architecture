@@ -353,7 +353,7 @@ internal partial class Destinations_Should_
 
     public ClaimsPrincipal UserClaimsPrincipal { get; }
 
-    public DestinationSpa(string[]? permissions)
+    public DestinationSpa(string[]? permissions, string baseUri = "http://localhost/")
     {
       UserClaimsPrincipal = permissions is null
         ? new ClaimsPrincipal(new ClaimsIdentity())
@@ -386,7 +386,7 @@ internal partial class Destinations_Should_
       serviceCollection.AddScoped<IAuthorizationHandler, DirectoryAvailabilityHandler>();
       serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
       serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
-      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<NavigationManager>(_ => new TestNavigationManager(baseUri));
 
       ServiceProvider = serviceCollection.BuildServiceProvider();
     }

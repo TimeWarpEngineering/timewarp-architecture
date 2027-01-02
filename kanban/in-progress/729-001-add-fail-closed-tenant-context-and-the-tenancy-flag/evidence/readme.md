@@ -1,1 +1,2 @@
 - evidence/app.png route / principal anonymous look at the platform shell, brand styling and routed Home content covers App, Routes
+- evidence/nav-menu.png route /SiteMap principal anonymous look at the sidebar Home link and the Home and Site map links inside the cards covers NavMenu, RouteLink

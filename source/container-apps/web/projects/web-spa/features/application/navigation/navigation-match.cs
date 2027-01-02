@@ -20,6 +20,21 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class NavigationMatch
 {
+  public static string AppPath(NavigationManager navigationManager, string route)
+  {
+    ArgumentNullException.ThrowIfNull(navigationManager);
+    ArgumentNullException.ThrowIfNull(route);
+    string basePath = new Uri(navigationManager.BaseUri).AbsolutePath;
+    if (basePath == "/" || !route.StartsWith('/', StringComparison.Ordinal)
+      || route.StartsWith("//", StringComparison.Ordinal) || route.StartsWith(basePath, StringComparison.Ordinal)
+      || route.Equals(basePath.TrimEnd('/'), StringComparison.Ordinal))
+    {
+      return route;
+    }
+
+    return basePath + route[1..];
+  }
+
   public static NavLinkMatch For(PageRegistryEntry pageRegistryEntry)
   {
     ArgumentNullException.ThrowIfNull(pageRegistryEntry);

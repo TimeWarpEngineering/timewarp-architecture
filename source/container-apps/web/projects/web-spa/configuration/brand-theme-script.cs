@@ -5,10 +5,9 @@
 
 #region Design
 // FluentUI 5 reads data-theme-color from the body and reads exact from localStorage
-// (fluentui-blazor:theme-settings). There is no body attribute for exact. This script merges
-// for platform pages only. Tenant pages read mode without persisting a seed. Platform pages merge
-// color, exact, and base onto the stored object and never writes mode, so a stored light or
-// dark choice survives a reload and the OS preference is never stored as a choice.
+// (fluentui-blazor:theme-settings). There is no body attribute for exact.
+// On platform pages the script merges color, exact and base into the stored object without
+// writing mode. On tenant pages it reads the stored mode and writes nothing to localStorage.
 // Task 471: the script also decides the initial body[data-theme], because Fluent's startup runs
 // after the prerendered page can paint. A stored "light" or "dark" mode wins; otherwise
 // prefers-color-scheme: dark gives "dark" and anything else gives "light". tokens.css keys the

@@ -17,6 +17,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     namespace Test.Features.Admin;
 
     [ApiEndpoint]
+    [EndpointTenant]
     [EndpointAuthorize(Policy = "AdminOnly")]
     public static partial class GetAdminStats
     {
@@ -38,6 +39,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
       .Single()
       .SourceText.ToString();
 
+    generatedCode.ShouldContain("Description(d => d.WithMetadata(new TenantEndpointAttribute()));");
     generatedCode.ShouldContain("""Policies("AdminOnly")""");
     generatedCode.ShouldNotContain("AllowAnonymous");
     generatedCode.ShouldNotContain("RequireAuthorization");
@@ -73,6 +75,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
       .Single()
       .SourceText.ToString();
 
+    generatedCode.ShouldNotContain("TenantEndpointAttribute");
     generatedCode.ShouldContain("""Roles("Admin", "Manager")""");
     generatedCode.ShouldNotContain("AllowAnonymous");
 

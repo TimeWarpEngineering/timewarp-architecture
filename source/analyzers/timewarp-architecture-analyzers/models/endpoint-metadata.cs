@@ -75,7 +75,8 @@ internal sealed record EndpointEmitModel(
   string? OperationTitle = null,
   bool? OperationDestructive = null,
   bool? OperationOpenWorld = null,
-  string? AnonymousReason = null)
+  string? AnonymousReason = null,
+  bool RequiresTenant = false)
 {
   private const string OperationAttributeFullName = "TimeWarp.Contracts.OperationAttribute";
   private const string DestructiveAttributeFullName = "TimeWarp.Contracts.DestructiveAttribute";
@@ -115,7 +116,8 @@ internal sealed record EndpointEmitModel(
       && OperationTitle == other.OperationTitle
       && OperationDestructive == other.OperationDestructive
       && OperationOpenWorld == other.OperationOpenWorld
-      && AnonymousReason == other.AnonymousReason;
+      && AnonymousReason == other.AnonymousReason
+      && RequiresTenant == other.RequiresTenant;
   }
 
   public override int GetHashCode()
@@ -148,6 +150,7 @@ internal sealed record EndpointEmitModel(
     hashCode.Add(OperationDestructive);
     hashCode.Add(OperationOpenWorld);
     hashCode.Add(AnonymousReason);
+    hashCode.Add(RequiresTenant);
     return hashCode.ToHashCode();
   }
 
@@ -298,7 +301,9 @@ internal sealed record EndpointEmitModel(
       OperationTitle: operationTitle,
       OperationDestructive: operationDestructive,
       OperationOpenWorld: operationOpenWorld,
-      AnonymousReason: anonymousReason);
+      AnonymousReason: anonymousReason,
+      RequiresTenant: namedTypeSymbol.GetAttributes().Any(static attributeData =>
+        attributeData.AttributeClass?.Name == "EndpointTenantAttribute"));
   }
 
   private static string? ReadAnonymousReason(AttributeData attributeData)

@@ -14,9 +14,9 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 internal sealed class TestNavigationManager : NavigationManager
 {
-  public TestNavigationManager()
+  public TestNavigationManager(string baseUri = "http://localhost/")
   {
-    Initialize("http://localhost/", "http://localhost/");
+    Initialize(baseUri, baseUri);
   }
 
   protected override void NavigateToCore(string uri, NavigationOptions options)
