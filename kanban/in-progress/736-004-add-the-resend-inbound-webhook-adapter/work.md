@@ -2,6 +2,7 @@
 
 - Implementation: Codex 489691 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T08:08:47Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 39202552-b387-4dd6-92e6-2f157169972f, max-turns 120, artifacts verdict.json — 2027-01-02T08:12:02Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@ The binding resolution is task 736, Decision 1. Locate `rfc/rfc.md` with `find k
 - Parse the reply id from the address the provider accepted, not from header `To` and not from `received_for`
 - Exclude the project directory in the existing `(true)` template modifier. Do not add a symbol
 Resend receiving on a domain accepts every local part. Mail with no reply id is token `Absent` and the trust function rejects it on the webhook grade.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
