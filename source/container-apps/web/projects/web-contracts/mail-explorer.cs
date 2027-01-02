@@ -9,7 +9,10 @@ public static class MailExplorer
   public const string Route = "/Developer/MailExplorer";
   public const string SessionPath = Route + "/session";
 
-  public sealed record Request(string Action, Guid Parent = default, string? Address = null,
+  [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Operation>))]
+  public enum Operation { Read, Start, Clear, Compose, Reply, Replay }
+
+  public sealed record Request(Operation Operation, Guid Parent = default, string? Address = null,
     string? Subject = null, string? Text = null, bool InvalidToken = false);
 
   public sealed record View(bool Enabled, bool Active, Message[] Messages, string? Notice = null);

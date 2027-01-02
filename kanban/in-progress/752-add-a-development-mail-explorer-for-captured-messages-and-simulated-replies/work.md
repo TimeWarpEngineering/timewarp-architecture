@@ -1,4 +1,5 @@
 ## Session
+- Round 1 fixes for M1–M9 (2027-01-02). Goal and checklist below remain unchanged.
 
 - Implementation: task 752 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T13:55:38Z
@@ -21,7 +22,7 @@ Build this independently of 750. Keep Setup changes and Admin Mail configuration
 
 ## Notes
 
-Task 751 can link to `/Developer/MailExplorer` under Developer. A real administrator browser session and the Development sender are required. Start capture first, trigger a send in that browser, then return and refresh. Capture reads no pickup directory. Clear removes the private in-memory session and cookie, leaving any independently configured logs and pickup files alone.
+Task 751 can link to `/Developer/MailExplorer` under Developer. A real administrator browser session and the Development sender are required. Start capture first, trigger a send in that browser, then return and refresh. Capture reads no pickup directory. Clear removes the private in-memory capture and preserves sign-in, leaving any independently configured logs and pickup files alone.
 
 The simulator uses a separate reply address per outbound row. It submits a synthetic authenticated transport event with passing alignment to a private 736 inbox. The sender has no verified mailbox ceremony, so even a matching address requires browser confirmation. There is no confirmation executor, named action, forwarder or provider adapter. Attachment names, media types and lengths are visible. The browser never receives file bytes or paths to open.
 
@@ -35,7 +36,7 @@ Without PostgreSQL the feedback feature is unavailable. Admin test, local compos
 
 Added Developer → Mail Explorer for private Development mail tests and Feedback sends. The browser can inspect captured messages and simulate replies through a separate in-memory TimeWarp.Mail.Inbound inbox. The simulator shows the observed trust decision and duplicate handling without delivering mail or executing business actions. Capture is limited to 32 messages for 20 minutes per administrator browser session. Generated apps take the inbound package at the same platform version.
 
-[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-page.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Evidence index](evidence/readme.md)
+[Desktop round trip](evidence/developer-mail-explorer.png) · [Feedback Outbox](evidence/mail-explorer-page.png) · [Phone rejection](evidence/mail-explorer-phone.png) · [Sandboxed HTML fixture](evidence/mail-explorer-html.png) · [Evidence index](evidence/readme.md)
 
 ### How to validate
 
@@ -60,3 +61,16 @@ Added Developer → Mail Explorer for private Development mail tests and Feedbac
 - `./bin/dev run` and Playwright CLI passed the five browser checks above with a virtual passkey, isolated Aspire ports and disposable local PostgreSQL. The browser accepted the local development certificate for this test. Restored the launch profile after startup.
 - `./bin/dev template-smoke` passed SmokeDefault including the generated CLI, migrations and Jaribu checks, and built SmokeNoPostgres. The 13 platform pins include TimeWarp.Mail.Inbound. The generated Developer folder retains ClaimsPage alongside MailExplorerPage. Compatibility was checked on the shared template, without modifying or running downstream applications.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings (build settings, gitignore scope, unresolved latest Mail and Mail.Inbound versions, workflow settings and unmatched written paths).
+
+### Round 1 fixes and validation
+
+- M1, M6 — The architecture model permits the web host to use the isolated MailInbound inbox. The Resend adapter remains optional. The capture check uses the generated mail test route.
+- M3, M4 — Capture follows the administrator and their Development sign-in through the server circuit. A separate capture cookie no longer exists. Older tickets use a cookie digest until the next sign-in, so renewal of an older ticket can end capture. Sign in again to use the stable identifier.
+- M7, M8 — A shared operation enum rejects unknown values. Repeating Start reads the existing session. Each session serializes its own changes through a bounded channel.
+- M2, M5, M9 — Smoke with Playwright CLI on the Development app. Expect a 12px gap, 18px semibold subjects and no horizontal overflow at 390px. All passed. For the preview, intercept one session response and supply a styled heading with an entity, table, line break, title-changing script and remote image in the first message's HTML. Expect formatted text, an unchanged frame title and zero image requests. All passed. The template sends plain text, so the HTML screenshot uses this fixture.
+- `./bin/dev build` passed with zero errors and warnings after analyzer and enum serialization fixes.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/mail/mail-explorer-tests.cs tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` selected both project files together. Neither has a standalone runfile guard.
+  - `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` passed both classes against the real solution with zero refused edges, 912 unclaimed names and six unlisted projects reported as warnings.
+  - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/mail/mail-explorer-tests.cs` passed all four on retry after the first run found numeric operations rejected by the server. The browser now sends enum names. Covered the real named client, repeated Start, two administrators, member and anonymous denial, missing and cross-site fetch metadata, organization header, unknown operation, Clear, Production page 404 and absent POST registration.
+- `./bin/dev run` with disposable PostgreSQL and Playwright CLI passed the Admin mail round trip, duplicate replay, phone invalid token, Clear and all three expected Feedback sends. Restored the launch settings and stopped the app.
+- `ganda repo audit --fix` passed with 48 checks passed, zero failures and six warnings. The report notes build and workflow settings, gitignore scope, unresolved Mail package versions, unmatched paths and the live task 750 kitchen.

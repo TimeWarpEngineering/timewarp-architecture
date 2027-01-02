@@ -231,6 +231,7 @@ internal static class ArchitecturePackageModel
     new("WebInfrastructure", "WebApplication", LayerQuestion),
     new("WebServer", "FoundationServer", PlatformBasis),
     new("WebServer", "Mail", PlatformBasis),
+    new("WebServer", "MailInbound", "Task 752: Development Mail Explorer runs an isolated in-memory inbox without the optional Resend adapter."),
     new("WebServer", "Generators", PlatformBasis),
     new("WebServer", "Attributes", PlatformBasis),
     new("WebServer", "AspireServiceDefaults", HostQuestion),

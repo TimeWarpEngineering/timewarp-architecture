@@ -25,7 +25,7 @@
       <Section Title="Capture off">
         <p>Start a private session to see new Admin mail tests and Feedback messages you trigger in this browser. Use demo data only.</p>
         <p>Up to 32 messages for 20 minutes. Clear stops capture and removes the session. Existing logs and pickup files stay unchanged.</p>
-        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new("start")))'>Start capture</FluentButton>
+        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Start)))'>Start capture</FluentButton>
       </Section>
     }
     else
@@ -33,8 +33,8 @@
       <div class="bar">
         <strong>Private capture · @View.Messages.Length/32</strong>
         <FluentButton Appearance="ButtonAppearance.Primary" OnClick='@(() => { Choose(null); Composing = true; })'>Compose</FluentButton>
-        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new("read")))'>Refresh</FluentButton>
-        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new("clear")))'>Clear</FluentButton>
+        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Read)))'>Refresh</FluentButton>
+        <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Clear)))'>Clear</FluentButton>
       </div>
       <small>Development only · Expires after 20 minutes. Simulations stay local. Accepted means the sender accepted the message. Delivery is unknown.</small>
       @if (View.Notice is not null)
@@ -80,11 +80,14 @@
                 </details>
                 @if (item.Html is not null)
                 {
-                  <details><summary>Safe HTML preview</summary>@((MarkupString)item.Html)</details>
+                  <details>
+                    <summary>Safe HTML preview</summary>
+                    <iframe title="Mail preview" sandbox="" referrerpolicy="no-referrer" srcdoc="@(PreviewPolicy + item.Html)"></iframe>
+                  </details>
                 }
                 @if (item.Parent.HasValue)
                 {
-                  <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new("replay", item.Key)))'>Replay event</FluentButton>
+                  <FluentButton Disabled="@Busy" OnClick='@(() => RunAsync(new(MailExplorer.Operation.Replay, item.Key)))'>Replay event</FluentButton>
                 }
                 else
                 {
@@ -105,7 +108,7 @@
                 <label><input type="checkbox" @bind="InvalidToken" /> Use invalid reply token</label>
               }
               <div class="bar">
-                <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new(Composing ? "compose" : "reply", Selected ?? Guid.Empty, Address, Subject, Body, InvalidToken)))'>@(Composing ? "Add to Outbox" : "Simulate reply")</FluentButton>
+                <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@Busy" OnClick='@(() => RunAsync(new(Composing ? MailExplorer.Operation.Compose : MailExplorer.Operation.Reply, Selected ?? Guid.Empty, Address, Subject, Body, InvalidToken)))'>@(Composing ? "Add to Outbox" : "Simulate reply")</FluentButton>
                 <small>No delivery or forwarding</small>
               </div>
             </article>

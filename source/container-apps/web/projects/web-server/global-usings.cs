@@ -12,6 +12,7 @@ global using TimeWarp.Mediator;
 global using FastEndpoints;
 global using FluentValidation;
 global using Microsoft.AspNetCore.Authentication;
+global using Microsoft.AspNetCore.Authentication.Cookies;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Hosting;
 global using Microsoft.AspNetCore.ResponseCompression;
@@ -24,6 +25,7 @@ global using OneOf.Types;
 global using System.IO;
 global using System.Net.Mime;
 global using System.Threading;
+global using System.Threading.Channels;
 global using System.Threading.Tasks;
 
 global using TimeWarp.Architecture.Web.Application;

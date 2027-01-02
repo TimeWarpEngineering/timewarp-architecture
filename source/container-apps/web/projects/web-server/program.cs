@@ -345,17 +345,7 @@ public partial class Program : IAspNetProgram
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
-    webApplication.Use(async (httpContext, nextRequestDelegate) =>
-    {
-      if (httpContext.Request.Path.StartsWithSegments(MailExplorer.Route, StringComparison.OrdinalIgnoreCase) &&
-          (!webApplication.Environment.IsDevelopment() || await MailCapture.OwnerAsync(httpContext).ConfigureAwait(false) is null))
-      {
-        httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-        return;
-      }
-
-      await nextRequestDelegate(httpContext).ConfigureAwait(false);
-    });
+    MailCapture.Map(webApplication);
 #if (tenancy)
     webApplication.UseTenantEndpoints();
 #endif
@@ -383,11 +373,6 @@ public partial class Program : IAspNetProgram
       return passkeySite is null ? Results.NotFound() : Results.Json(new { origins = passkeySite.ExactOrigins() });
     }).AllowAnonymous();
     MailEndpoints.Map(webApplication);
-    if (webApplication.Environment.IsDevelopment())
-    {
-      webApplication.MapPost(MailExplorer.SessionPath, MailCapture.ExecuteAsync)
-        .RequireAuthorization(PermissionIds.AdminAccess).ExcludeFromDescription();
-    }
 
     BrandEndpoints.Map(webApplication);
 

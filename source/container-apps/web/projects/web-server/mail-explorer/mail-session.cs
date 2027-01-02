@@ -6,6 +6,7 @@
 // A separate inbound address leaves the actual send and pickup file untouched. No verification
 // ceremonies, business consumers or live transports belong to this inbox. Even a matching From
 // remains unverified. Replay uses the original event key and cannot append another message.
+// Each session has one async writer slot. Eviction cannot dispose a gate under a pending send.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -17,25 +18,13 @@ internal sealed class MailSession
   private const int Limit = 32;
   private readonly InboundInbox InboundInbox = new();
   private readonly List<MailExplorer.Message> Messages = [];
-  private static readonly SemaphoreSlim SemaphoreSlim = new(1);
+  private readonly Channel<bool> SessionChannel = Channel.CreateBounded<bool>(1);
   private readonly DateTimeOffset Expires = DateTimeOffset.UtcNow.AddMinutes(20);
   private string? Notice;
 
-  internal static string Preview(string html)
-  {
-    string encoded = System.Net.WebUtility.HtmlEncode(html);
-    foreach (string tag in new[] { "p", "b", "strong", "em", "i", "br", "ul", "li" })
-    {
-      encoded = encoded.Replace($"&lt;{tag}&gt;", $"<{tag}>", StringComparison.OrdinalIgnoreCase)
-        .Replace($"&lt;/{tag}&gt;", $"</{tag}>", StringComparison.OrdinalIgnoreCase);
-    }
-
-    return encoded;
-  }
-
   internal async Task CaptureAsync(EmailMessage emailMessage, string from, EmailSendResult emailSendResult)
   {
-    await SemaphoreSlim.WaitAsync().ConfigureAwait(false);
+    await SessionChannel.Writer.WriteAsync(true).ConfigureAwait(false);
     try
     {
       if (Messages.Count >= Limit || emailMessage.Body.Length + (long)(emailMessage.HtmlBody?.Length ?? 0) > 65536 ||
@@ -52,7 +41,7 @@ internal sealed class MailSession
     }
     finally
     {
-      SemaphoreSlim.Release();
+      SessionChannel.Reader.TryRead(out _);
     }
   }
 
@@ -64,20 +53,30 @@ internal sealed class MailSession
       new EmailMessage(emailMessage.To, emailMessage.Subject, emailMessage.Body, MailCategory.Transactional),
       "demo.invalid", Purpose.ThreadText, id.ToString("N"), PrincipalId.New(), Expires);
     Messages.Add(new(id, null, DateTimeOffset.UtcNow, source, from, emailMessage.To, emailMessage.Subject,
-      emailMessage.Body, emailMessage.HtmlBody is string html ? Preview(html) : null, emailMessage.ReplyTo, messageId, emailMessage.InReplyTo,
+      emailMessage.Body, emailMessage.HtmlBody, emailMessage.ReplyTo, messageId, emailMessage.InReplyTo,
       [.. emailMessage.References], [.. emailMessage.Attachments.Select(emailAttachment =>
         $"{emailAttachment.FileName} · {emailAttachment.MediaType} · {emailAttachment.Bytes.Length} bytes")], outcome, simulationEmailMessage.ReplyTo));
   }
 
   internal async Task<MailExplorer.View> ExecuteAsync(MailExplorer.Request request)
   {
-    await SemaphoreSlim.WaitAsync().ConfigureAwait(false);
+    await SessionChannel.Writer.WriteAsync(true).ConfigureAwait(false);
     try
     {
-      if (request.Action == "read") return Snapshot(Notice);
-      if (request.Action == "replay" && Messages.Find(message => message.Key == request.Parent && message.Parent.HasValue) is { } replyMessage)
+      switch (request.Operation)
       {
-        return await ReplayAsync(replyMessage, true).ConfigureAwait(false);
+        case MailExplorer.Operation.Start:
+        case MailExplorer.Operation.Read:
+          return Snapshot(Notice);
+        case MailExplorer.Operation.Replay:
+          return Messages.Find(message => message.Key == request.Parent && message.Parent.HasValue) is { } replyMessage
+            ? await ReplayAsync(replyMessage, true).ConfigureAwait(false)
+            : Snapshot("Reply unavailable. Refresh and select a reply.");
+        case MailExplorer.Operation.Compose:
+        case MailExplorer.Operation.Reply:
+          break;
+        default:
+          return Snapshot("Unknown session operation.");
       }
 
       if (Messages.Count >= Limit) return Snapshot("Session full. Clear to start again.");
@@ -87,14 +86,14 @@ internal sealed class MailSession
         return Snapshot("Enter a valid address and message.");
       }
 
-      if (request.Action == "compose")
+      if (request.Operation == MailExplorer.Operation.Compose)
       {
         EmailMessage emailMessage = new(request.Address, request.Subject ?? "", request.Text, MailCategory.Transactional);
         AddOutbound(emailMessage, "demo@demo.invalid", $"<{Guid.NewGuid():N}@demo.invalid>", "Local compose", "Simulation only");
         return Snapshot(null);
       }
 
-      if (request.Action == "reply" && Messages.Find(message => message.Key == request.Parent && message.Parent is null) is { } parentMessage)
+      if (request.Operation == MailExplorer.Operation.Reply && Messages.Find(message => message.Key == request.Parent && message.Parent is null) is { } parentMessage)
       {
         string address = request.InvalidToken ? "reply+invalid@demo.invalid" : parentMessage.SimulationAddress!;
         var id = Guid.NewGuid();
@@ -112,7 +111,7 @@ internal sealed class MailSession
     }
     finally
     {
-      SemaphoreSlim.Release();
+      SessionChannel.Reader.TryRead(out _);
     }
   }
 

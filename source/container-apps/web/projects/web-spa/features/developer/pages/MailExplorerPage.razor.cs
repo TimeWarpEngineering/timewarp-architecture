@@ -9,6 +9,9 @@ namespace TimeWarp.Architecture.Features.Developer;
 [Authorize(Policy = PermissionIds.AdminAccess)]
 partial class MailExplorerPage
 {
+  private const string PreviewPolicy = """
+    <!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><body inert>
+    """;
   private MailExplorer.View? View;
   private Guid? Selected;
   private bool Inbox;
@@ -23,7 +26,7 @@ partial class MailExplorerPage
   protected override async Task OnInitializedAsync()
   {
     await base.OnInitializedAsync();
-    if (RendererInfo.IsInteractive) await RunAsync(new("read"));
+    if (RendererInfo.IsInteractive) await RunAsync(new(MailExplorer.Operation.Read));
   }
 
   private void Choose(MailExplorer.Message? message)
@@ -55,8 +58,8 @@ partial class MailExplorerPage
         Error = "Mail Explorer requires a Development site and an administrator session.";
       }
 
-      if (View?.Notice is null && request.Action != "replay")
-        Folder(request.Action == "reply");
+      if (View?.Notice is null && request.Operation != MailExplorer.Operation.Replay)
+        Folder(request.Operation == MailExplorer.Operation.Reply);
     }
     catch (Exception exception) when (exception is JSException or System.Text.Json.JsonException or TaskCanceledException)
     {
