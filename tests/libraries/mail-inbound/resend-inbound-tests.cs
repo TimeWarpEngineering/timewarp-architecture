@@ -3,6 +3,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:include global-usings.cs
+#:include inbox-replay-case.cs
 #:property PublishAot=false
 #:property AssemblyName=resend-inbound-tests
 
@@ -56,6 +57,7 @@ internal class ResendInbound_Given_
     using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
     MemoryInboxStore memoryInboxStore = new();
     InboundInbox inboundInbox = new(memoryInboxStore);
+    await fixture.ConfirmAsync(inboundInbox);
     fixture.Issue(inboundInbox);
     ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
     Decision Resolve(InboundMessage inboundMessage) =>
@@ -97,6 +99,7 @@ internal class ResendInbound_Given_
     inboundInbox.Accept(inboundDelivery, true);
     inboundInbox.Accept(otherInboundDelivery, true);
     using Fixture fixture = new() { Fail = true };
+    await fixture.ConfirmAsync(inboundInbox);
     fixture.Issue(inboundInbox);
     using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
     ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
@@ -115,6 +118,7 @@ internal class ResendInbound_Given_
   {
     InboundInbox inboundInbox = new();
     using Fixture fixture = new();
+    await fixture.ConfirmAsync(inboundInbox);
     fixture.Issue(inboundInbox, InboundReplyTrust.Purpose.NamedAction);
     using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
     ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
@@ -124,6 +128,18 @@ internal class ResendInbound_Given_
     inboxWork.Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
     inboxWork.ReplyBinding!.CorrelationId.ShouldBe("request");
     inboxWork.UntrustedText.ShouldBeEmpty();
+  }
+
+  public static async Task Replay_Should_RequireConfirmationForUnverifiedSender()
+  {
+    InboundInbox inboundInbox = new();
+    using Fixture fixture = new();
+    fixture.Issue(inboundInbox, InboundReplyTrust.Purpose.NamedAction);
+    using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
+    ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
+    inboundInbox.Accept(InboundDelivery.Webhook("resend", "evt", "item"), true);
+    await resendReceiver.ReplayAsync();
+    fixture.Work.Single().Disposition.ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
   }
 
   private sealed class Fixture : HttpMessageHandler, IResendInboxHandler
@@ -145,11 +161,12 @@ internal class ResendInbound_Given_
     public bool Authorize(TimeWarp.Identity.PrincipalId principalId, ReplyBinding replyBinding) =>
       principalId == PrincipalId && replyBinding.CorrelationId == "request";
 
-    public Task<VerifiedPrincipalEmail?> ResolveAsync(string fromAddrSpec, CancellationToken cancellationToken)
+    internal async Task ConfirmAsync(InboundInbox inboundInbox)
     {
-      fromAddrSpec.ShouldBe(From);
-      return Task.FromResult<VerifiedPrincipalEmail?>(
-        VerifiedPrincipalEmail.VerificationBoundary.Issue(PrincipalId, From, DateTimeOffset.UtcNow, "test"));
+      InboxReplayCase.CaptureEmailSender captureEmailSender = new();
+      PrincipalEmailVerification principalEmailVerification = new(inboundInbox.InboxStore, captureEmailSender, System.TimeProvider.System);
+      (await principalEmailVerification.RequestAsync(PrincipalId, From)).ShouldBeTrue();
+      principalEmailVerification.Confirm(PrincipalId, captureEmailSender.Code).ShouldBeTrue();
     }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

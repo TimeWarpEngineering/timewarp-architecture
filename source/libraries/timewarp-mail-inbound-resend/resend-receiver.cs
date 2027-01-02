@@ -4,8 +4,8 @@
 
 #region Design
 // Only a single accepted recipient can identify a reply. The inbox binds the delivered local part.
-// The host supplies verified sender credentials,
-// never the transport or alignment verdicts. SPF is informational. Resend defines DKIM pass
+// The inbox resolves confirmed senders when correlating the reply.
+// SPF is informational. Resend defines DKIM pass
 // as aligned and gray as unsigned or misaligned. HTML and attachment bytes stay out of text.
 // https://resend.com/docs/api-reference/emails/retrieve-received-email
 #endregion
@@ -14,7 +14,6 @@ namespace TimeWarp.Mail.Inbound.Resend;
 
 public interface IResendInboxHandler
 {
-  Task<VerifiedPrincipalEmail?> ResolveAsync(string fromAddrSpec, CancellationToken cancellationToken);
   bool Authorize(PrincipalId principalId, ReplyBinding replyBinding);
   void Consume(InboxWork inboxWork);
 }
@@ -69,8 +68,6 @@ public sealed class ResendReceiver(HttpClient httpClient, IOptions<ResendInbound
       },
       TokenState = TokenState.Absent,
       Purpose = Purpose.None,
-      VerifiedPrincipalEmail = localPart is null || from is null ? null :
-        await resendInboxHandler.ResolveAsync(from, cancellationToken).ConfigureAwait(false),
     };
     return new InboundMessage(receivedEmail.MessageId, receivedEmail.Text, decision,
       receivedEmail.Attachments?.Select(attachment => attachment.Id).ToArray() ?? [], localPart)

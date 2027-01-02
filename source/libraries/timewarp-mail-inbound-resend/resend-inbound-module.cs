@@ -4,7 +4,8 @@
 
 #region Design
 // Hosts register InboundMailModule with PostgreSQL and issue replies through InboundInbox.IssueReply.
-// They supply IResendInboxHandler to resolve verified sender credentials, authorize named actions
+// Confirm sender addresses through PrincipalEmailVerification before expecting attribution.
+// Hosts supply IResendInboxHandler to authorize named actions
 // and apply effects idempotently. ProviderId must stay stable across restarts.
 #endregion
 

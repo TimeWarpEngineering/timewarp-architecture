@@ -30,9 +30,9 @@ Resend receiving on a domain accepts every local part. Mail with no reply id is 
 
 The conflict fix integrates provider-scoped replay with the shared inbox reply-token store and authorization callback.
 
-The host registers InboundMailModule with PostgreSQL, ResendInboundModule and an IResendInboxHandler that resolves verified sender credentials, authorizes named actions and consumes inbox effects using InboxWork.IdempotencyKey. Set ResendInbound:ApiKey, ResendInbound:WebhookSecret and a stable ResendInbound:ProviderId (default `resend`). Forward the unmodified POST bytes and three Svix headers to ResendInboundWebhook.Handle and return its status. The handler refuses volatile storage with 503. The worker runs at startup and every 30 seconds.
+The host registers InboundMailModule with PostgreSQL, ResendInboundModule and an IResendInboxHandler that authorizes named actions and consumes inbox effects using InboxWork.IdempotencyKey. Set ResendInbound:ApiKey, ResendInbound:WebhookSecret and a stable ResendInbound:ProviderId (default `resend`). Forward the unmodified POST bytes and three Svix headers to ResendInboundWebhook.Handle and return its status. The handler refuses volatile storage with 503. The worker runs at startup and every 30 seconds.
 
-The adapter accepts one unambiguous top-level `to` address in the [retrieve response](https://resend.com/docs/api-reference/emails/retrieve-received-email). Multiple addresses or an unrecognized local part supply no binding. The adapter passes the accepted reply local part to InboundInbox.Correlate and the parsed sender to the host. The inbox resolves the principal, recipient hash and purpose from the token issued by IssueReply. An unknown reply id is Invalid. Trust remains in InboundReplyTrust. Test HTTP responses are local fixtures.
+The adapter accepts one unambiguous top-level `to` address in the [retrieve response](https://resend.com/docs/api-reference/emails/retrieve-received-email). Multiple addresses or an unrecognized local part supply no binding. The adapter passes the accepted reply local part to InboundInbox.Correlate along with the parsed sender. The shared inbox resolves mailbox confirmations stored through PrincipalEmailVerification. The inbox resolves the principal, recipient hash and purpose from the token issued by IssueReply. An unknown reply id is Invalid. Trust remains in InboundReplyTrust. Test HTTP responses are local fixtures.
 
 ## Results
 
@@ -43,6 +43,8 @@ Round 1 fixes address M1 by adding the inbound Resend package to the expected re
 The merge with master at 81b04cfe0 retains SPF evidence and provider filtering alongside shared token correlation and authorization at consumption. Both test assemblies retain access to inbox internals.
 
 Round 2 M3 is fixed. The module setup instructions now direct hosts to issue replies through InboundInbox and describe the handler's roles in sender verification, authorization and idempotent effects. Runtime behavior is unchanged.
+
+CI run 53273908863 exposed two replay failures after #958 landed. The adapter now leaves sender verification to the shared inbox. The replay tests confirm the mailbox before expecting text or a named action, and require browser confirmation for an unverified sender.
 
 ### How to validate
 
@@ -77,6 +79,18 @@ Round 2 M3 is fixed. The module setup instructions now direct hosts to issue rep
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev test tests/tools/dev-cli-tests/release-packages-tests.cs` passed all three classes in the project runner. This file has no standalone guard.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. No files changed during the audit.
+
+#### CI fix pass 4
+
+- Applied the landed mailbox verification dependency from #958 (`c537d45ea`) to exercise the same inbox behavior as CI run 53273908863.
+- `./bin/dev build` passed with 0 errors and 0 warnings after qualifying System.TimeProvider in the fixture.
+- `./bin/dev test tests/libraries/mail-inbound/resend-inbound-tests.cs tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/reply-token-tests.cs` passed all three runfiles.
+  - `resend-inbound-tests.cs` passed both previously failing replay assertions and the unconfirmed sender case.
+  - `inbound-reply-trust-tests.cs` passed.
+  - `reply-token-tests.cs` passed.
+- `inbox-replay-case.cs` and `architecture-package-model.cs` lack standalone JARIBU_MULTI entry points. CI runs their containing suites.
+
+- `ganda repo audit --fix` passed with 49 passed, 0 failed and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail release lookup, workflow settings and written paths.
 
 ### Review disposition
 
