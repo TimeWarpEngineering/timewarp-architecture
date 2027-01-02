@@ -7,6 +7,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T09:43:41Z
 - Conflict: verify found origin/master (6a86364bb) conflicting in AGENTS.md; implement merges that commit and resolves (try 1 of 2) — 2027-01-02T09:35:54Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T11:13:53Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T11:51:54Z
 
 ## Goal (implementer restatement)
 
@@ -24,6 +25,10 @@ Add the opt-in `tenancy` template symbol and a fail-closed tenant context, and r
 - When `AgentTokenGrant` carries an organization id, the handler sets the context from the grant. A grant without one fails tenant endpoints. A request header cannot widen the grant. The database column is task 729-005
 - A background payload carries the organization id. Do not add a queue (task 728). One origin has one installed manifest. A verified host is the install that belongs to one organization
 View As stays task 730. Membership rows and the platform-role boundary are task 729-002. The PostgreSQL membership discovery function is task 729-003.
+
+## Fix pass 4
+
+- CI run 53289762496 rejected the Aspire service defaults dependency on Identity and the portable upgrade tool rejected the tenancy parameter. Preserve older baselines and verify both tenancy settings.
 
 ## Fix pass 3
 
@@ -47,9 +52,15 @@ View As stays task 730. Membership rows and the platform-role boundary are task 
 
 ## Results
 
-Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. Generated contracts opt in with `[EndpointTenant]`. Tenant links, WebMCP navigation, role creation and login redirects keep the document base while session and antiforgery cookies cover the origin. The template defaults to single tenancy. Organization and membership stores, database changes and tenant branding remain separate tasks.
+Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. Generated contracts opt in with `[EndpointTenant]`. Tenant links, WebMCP navigation, role creation and login redirects keep the document base while session and antiforgery cookies cover the origin. The template defaults to single tenancy. TimeWarp.Sync 1.0.2 preserves the generated tenancy option and upgrades older apps with tenancy disabled. Organization and membership stores, database changes and tenant branding remain separate tasks.
 
 ### How to validate
+
+- Fix pass 4 smoke with `./bin/dev build` passed with 0 warnings and 0 errors after `dotnet run --file tools/dev-cli/dev.cs -- self-install`.
+- `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` passed both classes. This project test has no standalone JARIBU_MULTI guard. Expect the model and solution to accept the AspireServiceDefaults to Identity dependency.
+- `dotnet pack timewarp-templates/source/timewarp-architecture-template/*.csproj -c Release -o artifacts/729-sync` passed with the bundled TimeWarp.Sync 1.0.2.
+- `PATH="$PWD/bin:$PATH" python3 timewarp-templates/sync-tests.py artifacts/729-sync/TimeWarp.Architecture.[0-9]*.nupkg` passed. Expect older apps to upgrade with tenancy off, opted-in apps to replay with tenancy on, and missing current inputs or unknown future parameters to fail.
+- Fix pass 4 `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings for build settings, gitignore scope, TimeWarp.Mail version lookup, workflow settings and unmatched paths.
 
 - Fix pass 3 smoke with `./bin/dev build` passed with zero warnings and errors after splitting the tenant sign-in cases out of the 500-line fixture and guarding the server test imports.
 - Ran `./bin/dev test` with the four project files below. They have no standalone JARIBU_MULTI guard. The CLI selects their classes and runs the two sign-in files together. The first run exposed tenant-prefixed passkey API calls. After fixing the browser client, the sign-in class and passkey failure class passed together.
