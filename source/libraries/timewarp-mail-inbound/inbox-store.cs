@@ -11,7 +11,7 @@
 namespace TimeWarp.Mail.Inbound;
 
 internal sealed record Evidence(InboundDelivery InboundDelivery, string? EffectKey = null, Disposition? Disposition = null,
-  string Text = "", int Retries = 0, Dictionary<string, AttachmentOutcome?>? Attachments = null);
+  string Text = "", int Retries = 0, Dictionary<string, AttachmentOutcome?>? Attachments = null, string? TokenKey = null);
 
 internal interface IInboxRows
 {

@@ -24,7 +24,6 @@ internal class ResendInbound_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ResendInbound_Given_>();
 
-  private const string ReplyId = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   private const string From = "person@example.org";
   private static readonly byte[] Key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
   private static readonly Microsoft.Extensions.Options.IOptions<ResendInboundOptions> Options =
@@ -55,7 +54,12 @@ internal class ResendInbound_Given_
   {
     using Fixture fixture = new();
     using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
-    ResendReceiver resendReceiver = new(httpClient, Options, new InboundInbox(), fixture);
+    MemoryInboxStore memoryInboxStore = new();
+    InboundInbox inboundInbox = new(memoryInboxStore);
+    fixture.Issue(inboundInbox);
+    ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
+    Decision Resolve(InboundMessage inboundMessage) =>
+      memoryInboxStore.Commit(inboxRows => inboundInbox.Correlate(inboxRows, inboundMessage).Decision);
     foreach (string verdict in new[] { "null", "\"unknown\"", "\"processing_failed\"" })
     {
       fixture.Authentication = $$$"""{"dkim":{{{verdict}}},"dmarc":{{{verdict}}}}""";
@@ -72,15 +76,15 @@ internal class ResendInbound_Given_
       fixture.Authentication = $$$"""{"spf":"pass","dkim":"pass","dmarc":"{{{verdict}}}"}""";
       InboundMessage inboundMessage = await resendReceiver.RetrieveAsync("item");
       inboundMessage.Spf.ShouldBe("pass");
-      InboundReplyTrust.Finalizes(InboundReplyTrust.Decide(inboundMessage.Decision)).ShouldBeFalse();
+      InboundReplyTrust.Finalizes(InboundReplyTrust.Decide(Resolve(inboundMessage))).ShouldBeFalse();
     }
 
     fixture.Authentication = """{"spf":"pass","dkim":"gray","dmarc":"pass"}""";
-    InboundReplyTrust.Decide((await resendReceiver.RetrieveAsync("item")).Decision).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
+    InboundReplyTrust.Decide(Resolve(await resendReceiver.RetrieveAsync("item"))).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
     fixture.Recipient = "catchall@example.org";
     fixture.Authentication = """{"spf":"fail","dkim":"pass","dmarc":"pass"}""";
     InboundMessage absentInboundMessage = await resendReceiver.RetrieveAsync("item");
-    absentInboundMessage.Decision.TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
+    Resolve(absentInboundMessage).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
     InboundReplyTrust.Decide(absentInboundMessage.Decision).ShouldBe(InboundReplyTrust.Disposition.Rejected);
   }
 
@@ -93,6 +97,7 @@ internal class ResendInbound_Given_
     inboundInbox.Accept(inboundDelivery, true);
     inboundInbox.Accept(otherInboundDelivery, true);
     using Fixture fixture = new() { Fail = true };
+    fixture.Issue(inboundInbox);
     using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
     ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
     await Should.ThrowAsync<AggregateException>(() => resendReceiver.ReplayAsync());
@@ -106,6 +111,21 @@ internal class ResendInbound_Given_
     inboundInbox.State(otherInboundDelivery).ShouldBe(InboxState.RetrievePending);
   }
 
+  public static async Task Replay_Should_AuthorizeNamedActionWithStoredBinding()
+  {
+    InboundInbox inboundInbox = new();
+    using Fixture fixture = new();
+    fixture.Issue(inboundInbox, InboundReplyTrust.Purpose.NamedAction);
+    using HttpClient httpClient = new(fixture) { BaseAddress = new Uri("https://api.resend.com/") };
+    ResendReceiver resendReceiver = new(httpClient, Options, inboundInbox, fixture);
+    inboundInbox.Accept(InboundDelivery.Webhook("resend", "evt", "item"), true);
+    await resendReceiver.ReplayAsync();
+    InboxWork inboxWork = fixture.Work.Single();
+    inboxWork.Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+    inboxWork.ReplyBinding!.CorrelationId.ShouldBe("request");
+    inboxWork.UntrustedText.ShouldBeEmpty();
+  }
+
   private sealed class Fixture : HttpMessageHandler, IResendInboxHandler
   {
     internal bool Fail { get; set; }
@@ -116,14 +136,20 @@ internal class ResendInbound_Given_
 
     public void Consume(InboxWork inboxWork) => Work.Add(inboxWork);
 
-    public Task<ReplyBinding?> ResolveAsync(string replyId, string? fromAddrSpec, CancellationToken cancellationToken)
+    private readonly TimeWarp.Identity.PrincipalId PrincipalId = TimeWarp.Identity.PrincipalId.New();
+
+    internal void Issue(InboundInbox inboundInbox, InboundReplyTrust.Purpose purpose = InboundReplyTrust.Purpose.ThreadText) =>
+      Recipient = inboundInbox.IssueReply(new EmailMessage(From, "Request", "Details", MailCategory.Transactional),
+        "example.org", purpose, "request", PrincipalId, DateTimeOffset.UtcNow.AddDays(1)).ReplyTo!;
+
+    public bool Authorize(TimeWarp.Identity.PrincipalId principalId, ReplyBinding replyBinding) =>
+      principalId == PrincipalId && replyBinding.CorrelationId == "request";
+
+    public Task<VerifiedPrincipalEmail?> ResolveAsync(string fromAddrSpec, CancellationToken cancellationToken)
     {
-      replyId.ShouldBe(ReplyId);
       fromAddrSpec.ShouldBe(From);
-      var principalId = TimeWarp.Identity.PrincipalId.New();
-      VerifiedPrincipalEmail verifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(principalId, From, DateTimeOffset.UtcNow, "test");
-      return Task.FromResult<ReplyBinding?>(new ReplyBinding(principalId, InboundReplyTrust.RecipientHash(From),
-        InboundReplyTrust.Purpose.ThreadText, verifiedPrincipalEmail));
+      return Task.FromResult<VerifiedPrincipalEmail?>(
+        VerifiedPrincipalEmail.VerificationBoundary.Issue(PrincipalId, From, DateTimeOffset.UtcNow, "test"));
     }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

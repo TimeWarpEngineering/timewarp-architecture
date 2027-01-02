@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Only a single accepted recipient can identify a reply. The resolver supplies stored facts,
+// Only a single accepted recipient can identify a reply. The inbox binds the delivered local part.
+// The host supplies verified sender credentials,
 // never the transport or alignment verdicts. SPF is informational. Resend defines DKIM pass
 // as aligned and gray as unsigned or misaligned. HTML and attachment bytes stay out of text.
 // https://resend.com/docs/api-reference/emails/retrieve-received-email
@@ -13,19 +14,18 @@ namespace TimeWarp.Mail.Inbound.Resend;
 
 public interface IResendInboxHandler
 {
-  Task<ReplyBinding?> ResolveAsync(string replyId, string? fromAddrSpec, CancellationToken cancellationToken);
+  Task<VerifiedPrincipalEmail?> ResolveAsync(string fromAddrSpec, CancellationToken cancellationToken);
+  bool Authorize(PrincipalId principalId, ReplyBinding replyBinding);
   void Consume(InboxWork inboxWork);
 }
-
-public sealed record ReplyBinding(PrincipalId PrincipalId, string RecipientHash, Purpose Purpose,
-  VerifiedPrincipalEmail? VerifiedPrincipalEmail);
 
 public sealed class ResendReceiver(HttpClient httpClient, IOptions<ResendInboundOptions> options,
   InboundInbox inboundInbox, IResendInboxHandler resendInboxHandler)
 {
   public Task ReplayAsync(CancellationToken cancellationToken = default) =>
     inboundInbox.ReplayWebhook(options.Value.ProviderId,
-      inboundDelivery => RetrieveAsync(inboundDelivery.RetrievalId, cancellationToken), resendInboxHandler.Consume);
+      inboundDelivery => RetrieveAsync(inboundDelivery.RetrievalId, cancellationToken), resendInboxHandler.Consume,
+      resendInboxHandler.Authorize);
 
   public async Task<InboundMessage> RetrieveAsync(string emailId, CancellationToken cancellationToken = default)
   {
@@ -45,9 +45,7 @@ public sealed class ResendReceiver(HttpClient httpClient, IOptions<ResendInbound
 
     string? from = MimeKit.MailboxAddress.TryParse(receivedEmail.From ?? "", out MimeKit.MailboxAddress? mailboxAddress)
       ? mailboxAddress.Address : null;
-    string? replyId = ReplyId(receivedEmail.To);
-    ReplyBinding? replyBinding = replyId is null ? null :
-      await resendInboxHandler.ResolveAsync(replyId, from, cancellationToken).ConfigureAwait(false);
+    string? localPart = DeliveredLocalPart(receivedEmail.To);
     Decision decision = new()
     {
       Provenance = Provenance.Webhook,
@@ -69,20 +67,19 @@ public sealed class ResendReceiver(HttpClient httpClient, IOptions<ResendInbound
         "missing" => DmarcVerdict.Missing,
         _ => DmarcVerdict.Unavailable,
       },
-      TokenState = replyId is null ? TokenState.Absent : replyBinding is null ? TokenState.Invalid : TokenState.Authentic,
-      TokenPrincipalId = replyBinding?.PrincipalId,
-      TokenRecipientHash = replyBinding?.RecipientHash,
-      Purpose = replyBinding?.Purpose ?? Purpose.None,
-      VerifiedPrincipalEmail = replyBinding?.VerifiedPrincipalEmail,
+      TokenState = TokenState.Absent,
+      Purpose = Purpose.None,
+      VerifiedPrincipalEmail = localPart is null || from is null ? null :
+        await resendInboxHandler.ResolveAsync(from, cancellationToken).ConfigureAwait(false),
     };
     return new InboundMessage(receivedEmail.MessageId, receivedEmail.Text, decision,
-      receivedEmail.Attachments?.Select(attachment => attachment.Id).ToArray() ?? [])
+      receivedEmail.Attachments?.Select(attachment => attachment.Id).ToArray() ?? [], localPart)
     {
       Spf = receivedEmail.Authentication?.Spf,
     };
   }
 
-  private static string? ReplyId(string[]? recipients)
+  private static string? DeliveredLocalPart(string[]? recipients)
   {
     if (recipients is not [string recipient] || !recipient.StartsWith("reply+", StringComparison.OrdinalIgnoreCase) ||
         recipient.IndexOf('@', StringComparison.Ordinal) != 32 || recipient.LastIndexOf('@', StringComparison.Ordinal) != 32 ||
@@ -92,7 +89,7 @@ public sealed class ResendReceiver(HttpClient httpClient, IOptions<ResendInbound
     }
 
     string id = recipient[6..32].ToUpperInvariant();
-    return id.All(character => character is >= 'A' and <= 'Z' or >= '2' and <= '7') ? id : null;
+    return id.All(character => character is >= 'A' and <= 'Z' or >= '2' and <= '7') ? recipient[..32] : null;
   }
 
   private sealed record ReceivedEmail(string Id, string? From, string[]? To, string? Text,

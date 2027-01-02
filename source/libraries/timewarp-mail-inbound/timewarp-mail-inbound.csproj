@@ -7,6 +7,7 @@
     <DefineConstants>$(DefineConstants);postgres</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../timewarp-mail/timewarp-mail.csproj" />
     <ProjectReference Include="../timewarp-modules/timewarp-modules.csproj" />
     <ProjectReference Include="../timewarp-identity/timewarp-identity.csproj" />
     <PackageReference Include="MimeKit.Core" />
@@ -16,6 +17,7 @@
     <InternalsVisibleTo Include="inbound-reply-trust-tests" />
     <InternalsVisibleTo Include="inbox-recovery-tests" />
     <InternalsVisibleTo Include="resend-inbound-tests" />
+    <InternalsVisibleTo Include="reply-token-tests" />
     <InternalsVisibleTo Include="mail-inbound-tests" />
     <InternalsVisibleTo Include="web-infrastructure-tests" />
   </ItemGroup>

@@ -56,13 +56,13 @@ internal class InboxRecovery_Given_
         }
 
         work.Add(inboxWork);
-      }));
+      }, (_, _) => false));
     aggregateException.InnerExceptions.Count.ShouldBe(2);
     work.Single().InboundDelivery.ShouldBe(goodInboundDelivery);
     inboundInbox.State(missingInboundDelivery).ShouldBe(InboxState.RetrievePending);
     inboundInbox.State(failedInboundDelivery).ShouldBe(InboxState.Decided);
     inboundInbox.StartScan("live", 1).LastSeenUid.ShouldBe(7u);
-    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(null, "", Decision(), [])), work.Add);
+    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(null, "", Decision(), [])), work.Add, (_, _) => false);
     work.Count.ShouldBe(3);
   }
 
@@ -82,7 +82,7 @@ internal class InboxRecovery_Given_
     inboundInbox.DecideStored(pendingInboundDelivery);
     inboundInbox.StartScan("reset", 2);
     List<InboxWork> work = [];
-    await inboundInbox.Replay(_ => throw new InvalidOperationException(), work.Add);
+    await inboundInbox.Replay(_ => throw new InvalidOperationException(), work.Add, (_, _) => false);
     work.Count.ShouldBe(2);
     inboundInbox.Effect(pendingInboundDelivery)!.ExecutedDisposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
     inboundInbox.StartScan("reset", 2).LastSeenUid.ShouldBe(0u);
@@ -106,9 +106,9 @@ internal class InboxRecovery_Given_
     inboundInbox.StartScan("local", 1);
     inboundInbox.Accept(inboundDelivery, true);
     await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(null, "",
-      Decision(dkimAlignment: InboundReplyTrust.DkimAlignment.Missing), ["first"])), _ => throw new InvalidOperationException());
+      Decision(dkimAlignment: InboundReplyTrust.DkimAlignment.Missing), ["first"])), _ => throw new InvalidOperationException(), (_, _) => false);
     inboundInbox.ResolveAttachment(inboundDelivery, "first", AttachmentOutcome.Durable);
-    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(null, "", Decision(), ["first", "second"])), _ => { });
+    await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(null, "", Decision(), ["first", "second"])), _ => { }, (_, _) => false);
     inboundInbox.PendingAttachments(inboundDelivery).Single().ShouldBe("second");
     inboundInbox.StartScan("local", 1).LastSeenUid.ShouldBe(0u);
     inboundInbox.ResolveAttachment(inboundDelivery, "second", AttachmentOutcome.Dropped);
