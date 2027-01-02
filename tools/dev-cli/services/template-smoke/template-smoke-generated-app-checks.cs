@@ -44,6 +44,14 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
         failures.Add($"vendored platform tree present: {relativeTree}");
     }
 
+    string tenancySkill = Path.Combine(outputDir, "skills", "tw-tenancy", "SKILL.md");
+    if (!File.Exists(tenancySkill)
+      || !File.ReadAllText(tenancySkill).Contains("`tenancy` bool defaults to false", StringComparison.Ordinal)
+      || !File.ReadAllText(tenancySkill).Contains("`SmokeTenancy` passes `--tenancy true`", StringComparison.Ordinal))
+    {
+      failures.Add("Generated tw-tenancy skill must describe the opt-in template switch and smoke variant.");
+    }
+
     string generatedTemplateJson = Path.Combine(outputDir, ".template.config", "template.json");
     if (File.Exists(generatedTemplateJson))
     {

@@ -195,6 +195,9 @@ public partial class Program : IAspNetProgram
 
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration, string? environmentName)
   {
+#if (tenancy)
+    serviceCollection.AddTenancy();
+#endif
     WebServerHttpClients.ConfigureServices(serviceCollection);
 
     serviceCollection
@@ -314,6 +317,9 @@ public partial class Program : IAspNetProgram
     }
 
     webApplication.UseResponseCompression();
+#if (tenancy)
+    webApplication.UseTenantDocuments();
+#endif
     webApplication.UseAgentDiscoveryLinks();
     webApplication.UseMarkdownContentNegotiation();
     webApplication.UseAgentSearchAdvertisement();
@@ -338,6 +344,9 @@ public partial class Program : IAspNetProgram
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
+#if (tenancy)
+    webApplication.UseTenantEndpoints();
+#endif
 
     webApplication.UseAntiforgery();
 

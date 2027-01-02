@@ -8,5 +8,6 @@
   "grpc": "SYNC_GRPC",
   "web": "SYNC_WEB",
   "postgres": "SYNC_POSTGRES",
+  "tenancy": "SYNC_TENANCY",
   "yarp": "SYNC_YARP"
 }

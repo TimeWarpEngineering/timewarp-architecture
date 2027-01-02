@@ -58,7 +58,7 @@ partial class SignInState
         }
 
         SignInState.IsAuthenticated = true;
-        navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(result.AsT0.Destination), forceLoad: true);
+        navigationManager.NavigateTo(NavigationMatch.AppPath(navigationManager, LoginPage.GetSafeReturnUrl(result.AsT0.Destination)), forceLoad: true);
       }
     }
   }

@@ -20,6 +20,9 @@
 
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);postgres;grpc</DefineConstants>
+    <!--#if (templateRepository)-->
+    <DefineConstants>$(DefineConstants);tenancy</DefineConstants>
+    <!--#endif-->
   </PropertyGroup>
 
   <PropertyGroup>

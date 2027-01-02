@@ -103,12 +103,14 @@ internal static class WebServerAuthentication
       .Bind(configuration.GetSection(EntraAuthenticationOptions.SectionKey))
       .ValidateOnStart();
 
+    serviceCollection.AddAntiforgery(antiforgeryOptions => antiforgeryOptions.Cookie.Path = "/");
     AuthenticationBuilder authenticationBuilder = serviceCollection.AddAuthentication(IdentitySessionDefaults.Scheme);
 
     authenticationBuilder
       .AddCookie(IdentitySessionDefaults.Scheme, cookieAuthenticationOptions =>
       {
         cookieAuthenticationOptions.Cookie.Name = IdentitySessionDefaults.CookieName;
+        cookieAuthenticationOptions.Cookie.Path = "/";
         cookieAuthenticationOptions.Cookie.HttpOnly = true;
         cookieAuthenticationOptions.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         cookieAuthenticationOptions.Cookie.SameSite = SameSiteMode.Lax;

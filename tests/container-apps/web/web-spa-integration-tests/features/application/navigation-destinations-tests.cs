@@ -90,6 +90,28 @@ internal partial class Destinations_Should_
     destinations.ShouldAllBe(static url => !url.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase));
   }
 
+  public static async Task Keep_Document_Base_For_Menu_And_Route_Actions()
+  {
+    using DestinationSpa destinationSpa = new([.. PermissionIds.All], "http://localhost/o/alpha/");
+    using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    string menu = await MenuHtmlAsync(spaTestScope.ServiceProvider, destinationSpa.UserClaimsPrincipal);
+    menu.ShouldContain("/o/alpha/DesignSystem");
+    menu.ShouldContain("https://thefreezeteam.com/");
+    await spaTestScope.Send(new RouteState.ChangeRouteActionSet.Action("/Counter?view=1#tab"));
+    navigationManager.Uri.ShouldBe("http://localhost/o/alpha/Counter?view=1#tab");
+    await spaTestScope.Send(new RouteState.ChangeRouteActionSet.Action("/o/alpha/Settings"));
+    navigationManager.Uri.ShouldBe("http://localhost/o/alpha/Settings");
+  }
+
+  public static async Task Open_New_Role_Under_The_Document_Base()
+  {
+    using DestinationSpa destinationSpa = new([.. PermissionIds.All], "http://localhost/o/alpha/");
+    using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
+    await spaTestScope.Send(new RoleState.OpenNewRoleActionSet.Action());
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().Uri.ShouldBe("http://localhost/o/alpha/Admin/Roles/New");
+  }
+
   public static async Task Keep_External_In_The_Primary_Nav()
   {
     PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();

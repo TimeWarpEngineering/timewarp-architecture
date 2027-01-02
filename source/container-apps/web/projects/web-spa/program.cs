@@ -90,15 +90,16 @@ public static class Program
     await AddStateDevToolsExportAsync(webAssemblyHostBuilder);
 #endif
 //+:cnd:noEmit
+    Uri serviceOriginUri = new(new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), "/");
     webAssemblyHostBuilder.Services.AddTransient<BrowserRequestCredentialsHandler>();
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.WebServiceName, httpClient => httpClient.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.WebServiceName, httpClient => httpClient.BaseAddress = serviceOriginUri)
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #if api
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.ApiServiceName, httpClient => httpClient.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.ApiServiceName, httpClient => httpClient.BaseAddress = serviceOriginUri)
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #endif
 #if grpc
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.GrpcServiceName, httpClient => httpClient.BaseAddress = new Uri(new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.GrpcServiceName, httpClient => httpClient.BaseAddress = new Uri(serviceOriginUri, $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
 #endif
 
     await using WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();

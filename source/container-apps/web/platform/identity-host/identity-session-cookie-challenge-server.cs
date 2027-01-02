@@ -43,6 +43,6 @@ public static class IdentitySessionCookieChallenge
     ArgumentNullException.ThrowIfNull(httpRequest);
 
     string returnUrl = $"{httpRequest.PathBase}{httpRequest.Path}{httpRequest.QueryString}";
-    return $"{LoginPath}?{ReturnUrlQueryParameter}={Uri.EscapeDataString(returnUrl)}";
+    return $"{httpRequest.PathBase}{LoginPath}?{ReturnUrlQueryParameter}={Uri.EscapeDataString(returnUrl)}";
   }
 }

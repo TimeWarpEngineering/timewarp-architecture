@@ -30,7 +30,7 @@ partial class RoleState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        string target = navigationManager.ToAbsoluteUri(RolePage.GetPageUrl()).ToString();
+        string target = navigationManager.ToAbsoluteUri(NavigationMatch.AppPath(navigationManager, RolePage.GetPageUrl())).ToString();
         if (!string.Equals(navigationManager.Uri, target, StringComparison.OrdinalIgnoreCase))
         {
           navigationManager.NavigateTo(target);

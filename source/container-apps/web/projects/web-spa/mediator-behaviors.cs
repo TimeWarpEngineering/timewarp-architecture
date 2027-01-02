@@ -16,3 +16,4 @@
 [assembly: MediatorBehavior(typeof(ActiveActionBehavior<,>), order: 520, Scope = typeof(ClientPipeline))]
 [assembly: MediatorBehavior(typeof(TrackEventBehavior<,>), order: 530, Scope = typeof(ClientPipeline))]
 [assembly: MediatorBehavior(typeof(TimeWarp.State.Plus.PersistentStatePostProcessor<,>), order: 540, Scope = typeof(ClientPipeline))]
+[assembly: MediatorBehavior(typeof(AppRouteBehavior), order: 550, Scope = typeof(ClientPipeline))]

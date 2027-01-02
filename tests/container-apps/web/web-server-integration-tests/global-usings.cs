@@ -110,3 +110,8 @@ global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Feedback;
 global using TimeWarp.Architecture.Modules;
 #endif
+#if (tenancy)
+global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Authorization.Policy;
+global using System.Net.Http.Json;
+#endif

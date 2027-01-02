@@ -244,6 +244,7 @@ internal static class ArchitecturePackageModel
     new("WebSpa", "GrpcContracts", ContractsShareBasis),
 
     new("AspireServiceDefaults", "FoundationContracts", PlatformBasis),
+    new("AspireServiceDefaults", "Identity", PlatformBasis),
     new("AspireAppHost", "FoundationContracts", PlatformBasis),
     new("AspireAppHost", "Generators", PlatformBasis),
     new("AspireAppHost", "WebContracts", RouteScanBasis),

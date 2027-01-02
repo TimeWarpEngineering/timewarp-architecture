@@ -125,7 +125,7 @@ partial class ProfileState
         }
         catch (JSException)
         {
-          NavigationManager.NavigateTo(SignOutBrowserSession.RedirectPath, forceLoad: true);
+          NavigationManager.NavigateTo(NavigationMatch.AppPath(NavigationManager, SignOutBrowserSession.RedirectPath), forceLoad: true);
         }
       }
     }

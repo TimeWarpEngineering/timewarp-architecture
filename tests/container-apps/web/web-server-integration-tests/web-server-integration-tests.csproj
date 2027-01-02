@@ -16,6 +16,9 @@
          at generation time; the real repo build (all features on) needs the symbol defined to
          keep the CreateWebWithApiAsync branch (else CreateWebAsync) at every SetupOnce call site. -->
     <DefineConstants>$(DefineConstants);api;postgres</DefineConstants>
+    <!--#if (templateRepository)-->
+    <DefineConstants>$(DefineConstants);tenancy</DefineConstants>
+    <!--#endif-->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

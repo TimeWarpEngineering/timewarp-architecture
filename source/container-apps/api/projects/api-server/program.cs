@@ -85,6 +85,9 @@ public class Program : IAspNetProgram
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddScoped<IAgentCallerContext, AgentCallerContext>();
 
+#if (tenancy)
+    serviceCollection.AddTenancy();
+#endif
     serviceCollection.AddAuthentication()
       .AddScheme<AuthenticationSchemeOptions, AgentTokenAuthenticationHandler>(AgentTokenDefaults.Scheme, _ => { });
 
@@ -137,6 +140,9 @@ public class Program : IAspNetProgram
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
+#if (tenancy)
+    webApplication.UseTenantEndpoints();
+#endif
 
     webApplication.UseFastEndpoints(config =>
     {

@@ -1,5 +1,7 @@
 @namespace TimeWarp.Architecture.Components
 @inherits BaseComponent
+@using TimeWarp.Architecture.Features.Applications
+@inject NavigationManager NavigationManager
 @attribute [DirectComponentSideEffect("The one shared in-app link (TWA0050). The anchor keeps its href so middle-click, open in new tab, and the link role still work, and static prerender HTML still links. A left click is prevented and dispatches RouteState.ChangeRoute.")]
 
 @*
@@ -26,4 +28,4 @@
   private Task NavigateAsync() => NoSubRouteState.ChangeRoute(newRoute: Route);
 }
 
-<a href="@Route" @onclick="NavigateAsync" @onclick:preventDefault @attributes="Attributes">@ChildContent</a>
+<a href="@NavigationMatch.AppPath(NavigationManager, Route)" @onclick="NavigateAsync" @onclick:preventDefault @attributes="Attributes">@ChildContent</a>

@@ -119,7 +119,9 @@
 
     let target: URL;
     try {
-      target = new URL(url, document.baseURI);
+      const base = new URL(document.baseURI);
+      const appRoute = url.startsWith('/') && !url.startsWith('//') && !url.startsWith(base.pathname);
+      target = new URL(appRoute ? '.' + url : url, base);
     } catch {
       return Promise.resolve({ navigated: false, error: spec.refusal });
     }

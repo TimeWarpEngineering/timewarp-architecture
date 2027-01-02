@@ -29,4 +29,7 @@ public sealed record AgentTokenGrant(
   IReadOnlyList<string> Scopes,
   DateTimeOffset ExpiresAt,
   string ConfirmationThumbprint,
-  AgentTokenDelegation? AgentTokenDelegation = null);
+  AgentTokenDelegation? AgentTokenDelegation = null)
+{
+  public OrganizationId? OrganizationId { get; init; }
+}

@@ -45,6 +45,9 @@ public sealed partial class FormDraftState : State<FormDraftState>
   {
   }
 
+  public static string StorageKey(string form, string? organizationId) =>
+    organizationId is null ? form : $"{organizationId}:{form}";
+
   public static bool IsSecretForm(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
