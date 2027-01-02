@@ -109,7 +109,10 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     card = "kanban/done/072-port/task.md"
     put(card, "Upstream: timewarp-architecture#215\n")
     ledger_path = "kanban/upstream/timewarp-architecture.md"
-    table = "| Upstream | Disposition | Instance ref | Note |\n|---|---|---|---|\n| 215 | deferred | | review |\n| 216 | deferred | | later |\n"
+    unrelated = ("| 631 | Conditional | n/a | | #if (api || grpc) |\n"
+                 "| 719 | Previous | ported | Fixture.App#071 | previously deferred |\n")
+    table = ("| Upstream | Title | Disposition | Instance ref | Note |\n|---|---|---|---|---|\n"
+             + unrelated + "| 215 | API \\| RPC | deferred | | review |\n| 216 | Later | deferred | | later |\n")
     put("settings.json", '{"ported":true}')
     put("delete", "local")
     put("collision", "ours")
@@ -123,15 +126,25 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     commit()
     assert "Baseline: task" in sync("port", "215", card, "port.txt", fail=True)
     assert (app / ledger_path).read_text() == table
-    put(ledger_path, "Baseline: task 214 / commit 1a2b3c4d\n\n" + table)
+    ledger_start = "Baseline: task 214 / commit 1a2b3c4d\n\n"
+    ambiguous = ledger_start + table.replace("review |", "review | extra |")
+    put(ledger_path, ambiguous)
+    commit()
+    assert "line 7" in sync("port", "215", card, "port.txt", fail=True)
+    assert (app / ledger_path).read_text() == ambiguous
+    put(ledger_path, ledger_start + table)
     commit()
     sync("port", "215", card, "missing", fail=True)
     sync("port", "215", card, "port.txt")
     ledger = (app / "kanban/upstream/timewarp-architecture.md").read_text()
     assert evidence + " port.txt" in ledger
-    assert "ported" in ledger and "216 | deferred" in ledger
+    assert unrelated.encode() in (app / ledger_path).read_bytes()
+    assert r"| 215 | API \| RPC | ported | Fixture.App#072 |" in ledger
+    assert "216 | Later | deferred" in ledger
     before = run("git", "status", "--porcelain")
     report = sync("diff", new, fail=True)
+    for output in [sync("status"), report]:
+        assert re.findall(r"^deferred upstream .*$", output, re.M) == ["deferred upstream 216"], output
     for expected in ["conflict D delete", "conflict rename collide", "conflict M overlap", "protected decision M appsettings", "protected decision M data", "already M port.txt",
                      "already M settings.json", "protected decision M credentials.cs"]:
         assert expected in report, report

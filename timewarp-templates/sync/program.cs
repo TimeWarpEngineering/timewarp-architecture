@@ -124,8 +124,8 @@ internal static partial class Sync
       return;
     }
     if (File.Exists(Ledger))
-      foreach (string row in File.ReadLines(Ledger).Where(x => x.Contains("deferred", StringComparison.OrdinalIgnoreCase)))
-        Console.WriteLine("deferred upstream " + Regex.Match(row, @"\d+(-\d+)*").Value);
+      foreach (LedgerRow row in ReadTable(File.ReadAllLines(Ledger).ToList()).Rows)
+        if (row.Deferred && row.Id.Length > 0) Console.WriteLine("deferred upstream " + row.Id);
     Console.WriteLine("Unlisted upstream tasks remain unverified.");
     bool reset = args is ["rebaseline", _] or ["rebaseline", _, _];
     bool status = args is ["status"];

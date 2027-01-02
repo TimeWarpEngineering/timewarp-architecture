@@ -9,6 +9,8 @@
 
 ## Goal (implementer restatement)
 
+Round 2 M8. Keep selective ports available before and between syncs. Leave unrelated ledger rows untouched and report deferred items by disposition.
+
 Fix pass for round 1 covers protected changes already adopted, source literal detection, ledger baselines, unsupported parameters, engine version reuse, evidence history and command discovery.
 
 Give maintainers of TimeWarp Architecture–generated applications a repeatable way to adopt a newer template release while keeping application changes. Architecture owns the command and upgrade behavior. Ganda may orchestrate the command across repositories as an external caller. Fleet orchestration and changes to Ganda are outside this task.
@@ -44,9 +46,13 @@ Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-po
 - M5. Bump the engine and both launchers to 1.0.1. The template pack checks for changes under sync since the nearest release tag. Template smoke uses full history because shallow clones and source archives can lack that tag.
 - M7. Link sync.md from the shipped CLI skill and ledger guide. Explain argument forwarding in the CLI Design region and diagnose a missing .sync before starting NuGet.
 
+### Round 2 fix
+
+- M8. Port, status and diff share a ledger reader. It keeps escaped pipes inside cells and checks the cell count only on the target row. Port preserves unrelated rows and names the line when a target is ambiguous. No release tag contains the engine yet, so the version remains 1.0.1.
+
 ## Results
 
-Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. The shipped sync.md covers recovery and existing-app onboarding.
+Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. Notes containing pipes no longer block unrelated ports, and only the Disposition column determines which tasks appear as deferred. The shipped sync.md covers recovery and existing-app onboarding.
 
 ### How to validate
 
@@ -69,6 +75,15 @@ Generated applications can preview and apply a direct upgrade between explicit t
 - `./bin/dev check-version` passed.
 - `./bin/dev lint-skills` passed all 19 skills and both eval files.
 - `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
+
+### Validation after round 2
+
+- Smoke the packaged launcher against a ledger with an escaped pipe in the selected title, a conditional expression in another note and a ported task mentioning deferred work.
+- Expect a malformed target to fail on line 7 without writing, a corrected port to preserve unrelated rows byte for byte, and status and diff to report only task 216 as deferred.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `dotnet pack timewarp-templates/source/timewarp-architecture-template/*.csproj -c Release -o artifacts/sync-round-2` produced the beta.56 template with the updated engine.
+- `python3 timewarp-templates/sync-tests.py artifacts/sync-round-2/TimeWarp.Architecture.[0-9]*.nupkg` passed. This Python integration fixture runs directly outside Jaribu.
+- `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings on build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
 
 ### Review
 
