@@ -519,6 +519,12 @@ jobs:
           }
           exit $LASTEXITCODE
 
+      - name: Portable generated-app upgrade
+        run: |
+          $package = Get-ChildItem artifacts/template-smoke/packages/TimeWarp.Architecture.[0-9]*.nupkg
+          python3 timewarp-templates/sync-tests.py $package.FullName
+          exit $LASTEXITCODE
+
   green-key:
     # Uploads one marker per gate that passed on this run's key (green-key-v1-<gate>-<key>, see
     # tools/dev-cli/services/green-key.cs). green_key_writer is true only for a same-repo push or pull

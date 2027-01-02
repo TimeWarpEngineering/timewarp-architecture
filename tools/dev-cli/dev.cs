@@ -13,6 +13,16 @@
 // OTEL_EXPORTER_OTLP_ENDPOINT exports nothing.
 #endregion
 
+if (args is ["sync", ..])
+{
+  string root = Directory.GetCurrentDirectory();
+  return await DotNet.Builder()
+    .WithArguments(["tool", "exec", "--source", Path.Combine(root, ".sync"), "TimeWarp.Sync@1.0.0", "--", root, .. args.Skip(1)])
+    .WithWorkingDirectory(Path.GetTempPath())
+    .WithNoValidation()
+    .RunAsync();
+}
+
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-architecture")

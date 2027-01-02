@@ -78,6 +78,26 @@
     <Compile Remove="**\*" />
   </ItemGroup>
 
+  <Target Name="PackSync" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_Instance>$(MSBuildThisFileDirectory)../../instance</_Instance>
+      <_SyncOutput>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)sync</_SyncOutput>
+      <_Baseline>$([System.IO.File]::ReadAllText('$(_Instance)/baseline.json').Replace('TEMPLATE_VERSION', '$(PackageVersion)'))</_Baseline>
+    </PropertyGroup>
+    <XmlPeek XmlInputPath="$(_Instance)/../sync/sync.csproj" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="_SyncVersion" />
+    </XmlPeek>
+    <Error Condition="!$([System.IO.File]::ReadAllText('$(_Instance)/dev').Contains('TimeWarp.Sync@$(_SyncVersion)')) Or !$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../../tools/dev-cli/dev.cs').Contains('TimeWarp.Sync@$(_SyncVersion)'))" Text="Align both sync launchers with the tool version." />
+    <Exec Command="dotnet pack &quot;$(MSBuildThisFileDirectory)../../sync/sync.csproj&quot; -c Release -o &quot;$(_SyncOutput)&quot; --nologo" />
+    <WriteLinesToFile File="$(_SyncOutput)/baseline.json" Lines="$(_Baseline)" Overwrite="true" />
+    <ItemGroup>
+      <Content Include="$(_SyncOutput)/TimeWarp.Sync.$(_SyncVersion).nupkg" Pack="true" PackagePath="content/templates/TimeWarp.Architecture/.sync/TimeWarp.Sync.$(_SyncVersion).nupkg" />
+      <Content Include="$(_SyncOutput)/baseline.json" Pack="true" PackagePath="content/templates/TimeWarp.Architecture/.sync/baseline.json" />
+      <Content Include="$(_Instance)/dev" Pack="true" PackagePath="content/templates/TimeWarp.Architecture/.sync/" />
+      <Content Include="$(_Instance)/sync.md" Pack="true" PackagePath="content/templates/TimeWarp.Architecture/sync.md" />
+    </ItemGroup>
+  </Target>
+
   <!-- Only the packed copy gets the app's two command exemptions. -->
   <Target Name="TimeWarpStampAppEditorConfig" BeforeTargets="_GetPackageFiles">
     <PropertyGroup>

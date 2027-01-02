@@ -1,0 +1,12 @@
+{
+  "version": "TEMPLATE_VERSION",
+  "name": "TimeWarp.Architecture",
+  "webId": "0e53fdd3-6f93-4d5a-9c86-040621f7929e",
+  "hostId": "a3d4de92-958f-4e04-b927-9d7605bee60e",
+  "ingress-port": "36371",
+  "api": "SYNC_API",
+  "grpc": "SYNC_GRPC",
+  "web": "SYNC_WEB",
+  "postgres": "SYNC_POSTGRES",
+  "yarp": "SYNC_YARP"
+}

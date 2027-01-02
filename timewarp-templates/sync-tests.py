@@ -1,0 +1,138 @@
+"""Exercise the shipped launcher and tool offline using two small releases from the real pack."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+prefix = "content/templates/TimeWarp.Architecture/"
+old, new = "2.0.0-beta.41", "2.0.0-beta.46"
+
+
+def release(version):
+    with zipfile.ZipFile(feed / f"TimeWarp.Architecture.{version}.nupkg", "w") as package:
+        for path in source.namelist():
+            if path.startswith(prefix + ".sync/") or path == prefix + ".template.config/template.json":
+                content = source.read(path)
+                if path.endswith("template.json") and version == old:
+                    definition = json.loads(content)
+                    del definition["guids"]
+                    content = json.dumps(definition).encode()
+                if path.endswith("baseline.json"):
+                    content = re.sub(b'"version": "[^"]+"', f'"version": "{version}"'.encode(), content)
+                package.writestr(path, content)
+            if path.endswith(".nuspec") and "/" not in path:
+                package.writestr(path, re.sub(b"<version>[^<]+", b"<version>" + version.encode(), source.read(path)))
+        files = {"feature.txt": "one\ntwo\nthree\nfour\nfive\n", "port.txt": "old", "overlap": "old",
+                 "appsettings.json": "{}", "obsolete": "obsolete", "delete": "delete", "move": "move",
+                 "collide": "collide", "data/rows": "data"}
+        if version == new:
+            files.update({"feature.txt": "one\ntwo\nthree\nfour\nupstream\n", "port.txt": "ported",
+                          "added": "added", "overlap": "upstream", "appsettings.json": '{"key":1}',
+                          "data/rows": "new", "moved": files.pop("move"), "collision": files.pop("collide")})
+            del files["obsolete"], files["delete"]
+        for name, content in files.items():
+            package.writestr(prefix + name, content)
+
+
+def run(*args, fail=False):
+    result = subprocess.run(args, cwd=app, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    assert "PRIVATE_VALUE" not in result.stdout
+    assert (result.returncode != 0) == fail, (args, result.stdout)
+    return result.stdout
+
+
+def sync(*args, **options):
+    return run("sh", ".sync/dev", "sync", *args, **options)
+
+
+def commit():
+    run("git", "add", "-A")
+    run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-qm", "fixture")
+
+
+def put(path, content):
+    (app / path).parent.mkdir(parents=True, exist_ok=True)
+    (app / path).write_text(content)
+
+
+def token(text, label="preview"):
+    return re.search("^" + label + r" ([0-9A-F]{64})$", text, re.M)[1]
+
+
+with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as source:
+    feed = Path(temp)
+    app = feed / "instance"
+    app.mkdir()
+    os.environ.update(SYNC_FEED=temp, DOTNET_CLI_HOME=temp, NUGET_PACKAGES=str(feed / "cache"),
+                      DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
+    os.environ["PATH"] = os.pathsep.join(p for p in os.get_exec_path() if not (Path(p) / "ganda").exists())
+    assert not shutil.which("ganda")
+    release(old)
+    release(new)
+    run("dotnet", "new", "install", str(feed / f"TimeWarp.Architecture.{old}.nupkg"))
+    run("dotnet", "new", "timewarp-architecture", "--no-update-check", "-n", "Fixture.App", "--api", "false", "-o", ".")
+    run("git", "init", "-q")
+    put("Directory.Build.props", "<broken")
+    put("NuGet.Config", "<broken")
+    put("broken.csproj", "<broken")
+    commit()
+    baseline = app / ".sync/baseline.json"
+    assert json.loads(baseline.read_text())["api"].lower() == "false"
+    installed = Path("bin/dev").resolve()
+    cli = str(installed) if installed.exists() else shutil.which("dev")
+    assert cli and "Baseline " + old in run(cli, "sync", "status")
+    assert "local " not in sync("status")
+    assert "SYNC_FEED" in sync("diff", "2.0.0-beta.45", fail=True)
+    baseline.rename(feed / "inputs.json")
+    assert "rebaseline" in sync("status", fail=True)
+    preview = sync("rebaseline", "../inputs.json")
+    sync("rebaseline", "../inputs.json", token(preview))
+    put("feature.txt", "local\ntwo\nthree\nfour\nfive\n")
+    put("port.txt", "ported")
+    card = "kanban/done/072-port/task.md"
+    put(card, "Upstream: timewarp-architecture#215\n")
+    put("kanban/upstream/timewarp-architecture.md",
+        "| Upstream | Disposition | Instance ref | Note |\n|---|---|---|---|\n| 215 | deferred | | review |\n| 216 | deferred | | later |\n")
+    put("delete", "local")
+    put("collision", "ours")
+    put("overlap", "ours")
+    put("appsettings.json", '{"secret":"PRIVATE_VALUE"}')
+    commit()
+    sync("port", "215", card, "obsolete", fail=True)
+    sync("port", "215", card, "port.txt")
+    ledger = (app / "kanban/upstream/timewarp-architecture.md").read_text()
+    assert "ported" in ledger and "216 | deferred" in ledger
+    before = run("git", "status", "--porcelain")
+    report = sync("diff", new, fail=True)
+    for expected in ["conflict D delete", "conflict rename collide", "conflict M overlap", "protected decision M appsettings", "protected decision M data", "already M port.txt"]:
+        assert expected in report, report
+    assert before == run("git", "status", "--porcelain")
+    put(".sync/keep", "appsettings.json\ndata/rows\ncollide\ndelete\noverlap\n")
+    commit()
+    put("unrelated", "staged")
+    run("git", "add", "unrelated")
+    put("unrelated", "unstaged")
+    put("untracked", "first")
+    preview = token(sync("diff", new))
+    put("untracked", "second")
+    assert "Stale" in sync("apply", new, preview, fail=True)
+    preview = token(sync("diff", new))
+    result = token(sync("apply", new, preview), "result")
+    assert (app / "feature.txt").read_text() == "local\ntwo\nthree\nfour\nupstream\n"
+    assert (app / "moved").read_text() == "move" and not (app / "move").exists()
+    assert not (app / "obsolete").exists() and (app / "added").exists()
+    assert (app / "data/rows").read_text() == "data" and "PRIVATE_VALUE" in (app / "appsettings.json").read_text()
+    assert run("git", "show", ":unrelated") == "staged" and (app / "unrelated").read_text() == "unstaged"
+    assert (app / "untracked").read_text() == "second"
+    sync("apply", new, preview, fail=True)
+    sync("verify", new, result, fail=True)
+    assert old in baseline.read_text()
+    commit()
+    sync("verify", new, result)
+    assert new in baseline.read_text() and (app / "kanban/upstream/timewarp-architecture.md").read_text() == ledger
+    print("Portable sync passed")
