@@ -25,6 +25,7 @@ Read the resolution of 731, including corrected invariant 2 and refined decision
 The signature and scanner take contiguous content, so the shared reader retains the bounded body for validation while staging chunks. Azure commits a unique block list conditionally. Filesystem writes publish by a same-directory move. Postgres uses the existing independent payload table with conflict-free insert. The startup check verifies destination keys and lengths against attachment metadata, including legacy keys. It cannot distinguish different contents of equal length in an operator copy.
 
 The claim had no restored EF assets. Restored projects and ran `./bin/dev db add-migration SharedBlobKeys`. Reviewed both alterations and the snapshot. Up widens both keys to 162. A rollback to 80 requires migrating longer keys first.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T08:26:08Z
 
 ## Results
 
