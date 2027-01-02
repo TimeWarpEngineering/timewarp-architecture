@@ -2,6 +2,7 @@
 
 2027-01-02 · Codex implementer · uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T09:10:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 63d97204-203a-4fa5-804d-c8713b513cf9, max-turns 120, artifacts verdict.json — 2027-01-02T09:15:17Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +20,10 @@ Add the opt-in `tenancy` template symbol and a fail-closed tenant context, and r
 - When `AgentTokenGrant` carries an organization id, the handler sets the context from the grant. A grant without one fails tenant endpoints. A request header cannot widen the grant. The database column is task 729-005
 - A background payload carries the organization id. Do not add a queue (task 728). One origin has one installed manifest. A verified host is the install that belongs to one organization
 View As stays task 730. Membership rows and the platform-role boundary are task 729-002. The PostgreSQL membership discovery function is task 729-003.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 
 ## Notes
 
@@ -40,3 +45,7 @@ Added opt-in tenant resolution for documents, marked API and gRPC endpoints, val
 - `./bin/dev template-smoke --matrix` passed all nine variants. Expect SmokeDefault to omit the tenant middleware and SmokeTenancy to register it on all three servers. Both generated skill copies describe the false default and explicit opt-in.
 - `./bin/dev run --launch-profile tenancy729` with temporary local ports and Playwright CLI showed the [anonymous platform shell](evidence/app.png) at `/`. Expect the home page to render and `/o/unknown/` to return 404, as observed.
 - `ganda repo audit --fix` passed 49 checks with 0 failures. Five warnings covered build settings, gitignore scope, TimeWarp.Mail version lookup, workflow settings and unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster general, head c78920d61): 2 bugs, 3 suggestions and 1 nit, all open. Disposition pending a fix pass. Findings are in `review/round-1/`.
