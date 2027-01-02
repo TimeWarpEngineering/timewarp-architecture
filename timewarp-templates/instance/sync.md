@@ -42,14 +42,27 @@ releases are needed. Installation and generation use disposable private SDK home
 
 Continue the task-by-task ledger in kanban/readme.md between upgrades. A
 generation version makes no claim about upstream tasks. Unlisted tasks remain
-open for review. After testing a port, commit its evidence file in HEAD and
+open for review. First commit the ledger with the fork's actual
+`Baseline: task NNN / commit <sha>` line and table as shown in kanban/readme.md.
+After testing a port, commit its evidence file and
 include an exact `Upstream: timewarp-architecture#215` line in the committed
-instance task. After reviewing that commit, run
+instance task. Review the most recent commit touching that path with
+`git log -1 -- source/example.cs`. Its hash goes in the ledger even if a later
+commit lands the task. With the file still matching HEAD, run
 `dev sync port 215 kanban/done/072-port/task.md source/example.cs`.
 This checks the task link and committed file change and records the instance
 task, commit and path. The human reviewer verifies the change's meaning.
 Review and commit the ledger. Other deferred rows stay open. Keep n/a reasons
 and the original fork task boundary in the ledger independently.
+
+## Upgrade the sync engine
+
+If a release adds an unsupported parameter, generate a temporary app from a
+trusted release supporting both versions. Copy its `.sync/dev` and matching
+`.sync/TimeWarp.Sync.*.nupkg` into the instance and commit them. Preserve
+`.sync/baseline.json` and `.sync/keep`. Use `sh .sync/dev sync` until you also
+port the matching launcher in `tools/dev-cli/dev.cs` and reinstall the CLI.
+Follow the newer sync.md for any additional inputs and preview again.
 
 ## Existing applications
 

@@ -38,8 +38,9 @@ internal static partial class Sync
     JsonNode definition = JsonNode.Parse(File.ReadAllText(config))!;
     JsonObject symbols = definition["symbols"]!.AsObject();
     Require(symbols.Where(pair => (string?)pair.Value?["type"] == "parameter").Select(pair => pair.Key)
-      .ToHashSet().SetEquals(Flags) &&
-      (string?)symbols["ingressPort"]?["generator"] == "port", Missing);
+      .ToHashSet().SetEquals(Flags),
+      "This release needs a newer TimeWarp.Sync to handle its template parameters. See sync.md.");
+    Require((string?)symbols["ingressPort"]?["generator"] == "port", Missing);
     string[] ids = ["0e53fdd3-6f93-4d5a-9c86-040621f7929e", "a3d4de92-958f-4e04-b927-9d7605bee60e"];
     bool generatedIds = definition["guids"] != null;
     if (generatedIds)

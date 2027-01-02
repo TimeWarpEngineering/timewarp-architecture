@@ -102,7 +102,8 @@ internal static partial class Sync
     foreach (JsonProperty property in doc.RootElement.EnumerateObject())
       Require(property.Value.ValueKind == JsonValueKind.String && values.TryAdd(property.Name, property.Value.GetString()!), Missing);
     string[] keys = ["version", "name", "webId", "hostId", "ingress-port", .. Flags];
-    Require(values.Count == keys.Length && keys.All(values.ContainsKey)
+    Require(values.Keys.All(keys.Contains), "Unknown generation inputs. Check the schema or upgrade TimeWarp.Sync as described in sync.md.");
+    Require(keys.All(values.ContainsKey)
       && Regex.IsMatch(values["name"], @"\A[A-Za-z_][A-Za-z0-9_.-]*\z")
       && Guid.TryParseExact(values["webId"], "D", out Guid web)
       && Guid.TryParseExact(values["hostId"], "D", out Guid host) && web != host

@@ -12,6 +12,9 @@ The ledger below records that decision.
 
 ## Upstream sync ledger
 
+In a generated application, start with `dev sync status`. See the root `sync.md`
+for release upgrades and `dev sync port` for recording a reviewed task.
+
 A repo made from this template is an instance. This template records no instance status.
 Each instance keeps its own ledger of upstream tasks that reached done.
 

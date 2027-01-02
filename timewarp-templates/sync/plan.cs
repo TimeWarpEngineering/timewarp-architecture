@@ -17,10 +17,19 @@ internal static partial class Sync
       Hash(Read(Baseline)) + Hash(Read(Keeps)));
   }
 
-  static bool Protected(string path, byte[]? content) =>
-    Regex.IsMatch(path, @"(?i)(^|/)(\.env|appsettings|launchsettings|secrets?|migrations?|.*modelSnapshot|data|app_data|deploy|infra|\.github|kanban/upstream|\.sync/(keep|baseline))|\.(jsonc?|ya?ml|config|pem|pfx|key|db|sqlite\d*|sql|bicep|tf|env|toml)$")
-    || (content != null && !content.Contains((byte)0) && Regex.IsMatch(Encoding.UTF8.GetString(content),
-      @"(?i)UserSecretsId|tenant[-_]?id|subscription[-_]?id|client[-_]?id|deployment[-_]?id|ingress-port|BEGIN .*PRIVATE KEY|(?:password|secret|token|connectionstring|api_?key)\s*[""']?\s*[:=]"));
+  static bool Protected(string path, byte[]? content)
+  {
+    if (Regex.IsMatch(path,
+      @"(?i)(^|/)(data|app_data|deploy|infra|\.github|kanban/upstream|migrations?|\.sync/(keep|baseline)|\.env(rc)?|appsettings|launchsettings|secrets?|[^/]*modelSnapshot)(/|\.|$)|\.(jsonc?|ya?ml|config|pem|pfx|key|db|sqlite\d*|sql|bicep|tf|env|toml)$"))
+      return true;
+    if (content == null || content.Contains((byte)0)) return false;
+    string text = Encoding.UTF8.GetString(content);
+    const string sensitive = @"(?:tenant[-_]?id|subscription[-_]?id|client[-_]?id|deployment[-_]?id|ingress-port|password|secret|token|connectionstring|api_?key)";
+    return Regex.IsMatch(text, @"(?i)<UserSecretsId>\s*[^<\s]|BEGIN [^\r\n]*PRIVATE KEY")
+      || Regex.IsMatch(text, "(?i)" + sensitive + """\s*["']?\s*[:=]\s*[$@]*(?:["]{3,}|["'])[^"'\r\n]""")
+      || Regex.IsMatch(text, @"(?im)^\s*(?:export\s+)?[\w-]*" + sensitive + @"\s*=\s*[^\s""';]+", RegexOptions.NonBacktracking)
+        && !Regex.IsMatch(path, @"(?i)\.(cs|razor|cshtml|js|ts|fs|vb)$");
+  }
 
   static void Write(string path, byte[]? bytes)
   {
@@ -76,6 +85,11 @@ internal static partial class Sync
         Console.WriteLine($"kept {description}");
         continue;
       }
+      if ((!rename || ours == null) && Hash(existing) == Hash(next))
+      {
+        Console.WriteLine($"already {description}");
+        continue;
+      }
       if (Protected(path, ours) || Protected(path, prior) || Protected(destination, next))
       {
         Console.WriteLine($"protected decision {description}");
@@ -89,11 +103,9 @@ internal static partial class Sync
           if (removed.Count(x => Hash(File.ReadAllBytes(Path.Combine(original,x))) == Hash(prior)) > 1 ||
               added.Count(x => Hash(File.ReadAllBytes(Path.Combine(target,x))) == Hash(next)) > 1)
             throw new MergeConflict();
-          if (ours == null && Hash(existing) == Hash(next)) { Console.WriteLine($"already {description}"); continue; }
           if (existing != null || ours == null) throw new MergeConflict();
           after[path] = null;
         }
-        if (Hash(ours) == Hash(next) && !rename) { Console.WriteLine($"already {description}"); continue; }
         byte[]? result = next;
         if (Hash(ours) != Hash(prior))
         {

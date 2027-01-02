@@ -4,4 +4,4 @@ if [ "${1:-}" != sync ]; then exec ./bin/dev "$@"; fi
 shift
 root=$PWD
 cd "${TMPDIR:-/tmp}"
-exec dotnet tool exec --source "$root/.sync" TimeWarp.Sync@1.0.0 -- "$root" "$@"
+exec dotnet tool exec --source "$root/.sync" TimeWarp.Sync@1.0.1 -- "$root" "$@"

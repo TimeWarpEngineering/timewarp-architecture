@@ -7,7 +7,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>architecture-sync</ToolCommandName>
     <PackageId>TimeWarp.Sync</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Description>Offline three-way upgrades for generated Architecture applications</Description>
   </PropertyGroup>
 </Project>

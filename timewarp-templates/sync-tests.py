@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 prefix = "content/templates/TimeWarp.Architecture/"
-old, new = "2.0.0-beta.41", "2.0.0-beta.46"
+old, new, future = "2.0.0-beta.41", "2.0.0-beta.46", "2.0.0-beta.47"
 
 
 def release(version):
@@ -22,6 +22,10 @@ def release(version):
                     definition = json.loads(content)
                     del definition["guids"]
                     content = json.dumps(definition).encode()
+                if path.endswith("template.json") and version == future:
+                    definition = json.loads(content)
+                    definition["symbols"]["tenancy"] = {"type": "parameter", "datatype": "bool", "defaultValue": "false"}
+                    content = json.dumps(definition).encode()
                 if path.endswith("baseline.json"):
                     content = re.sub(b'"version": "[^"]+"', f'"version": "{version}"'.encode(), content)
                 package.writestr(path, content)
@@ -30,7 +34,13 @@ def release(version):
         files = {"feature.txt": "one\ntwo\nthree\nfour\nfive\n", "port.txt": "old", "overlap": "old",
                  "appsettings.json": "{}", "obsolete": "obsolete", "delete": "delete", "move": "move",
                  "collide": "collide", "data/rows": "data"}
+        files["data-protection/service.cs"] = "void Run(CancellationToken token = default) {}"
+        files["credentials.cs"] = 'string password = "PRIVATE_VALUE";'
+        files["settings.json"] = "{}"
         if version == new:
+            files["data-protection/service.cs"] = "void Run(CancellationToken cancellationToken = default) {}"
+            files["credentials.cs"] = 'string password = "changed";'
+            files["settings.json"] = '{"ported":true}'
             files.update({"feature.txt": "one\ntwo\nthree\nfour\nupstream\n", "port.txt": "ported",
                           "added": "added", "overlap": "upstream", "appsettings.json": '{"key":1}',
                           "data/rows": "new", "moved": files.pop("move"), "collision": files.pop("collide")})
@@ -74,6 +84,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     assert not shutil.which("ganda")
     release(old)
     release(new)
+    release(future)
     run("dotnet", "new", "install", str(feed / f"TimeWarp.Architecture.{old}.nupkg"))
     run("dotnet", "new", "timewarp-architecture", "--no-update-check", "-n", "Fixture.App", "--api", "false", "-o", ".")
     run("git", "init", "-q")
@@ -88,6 +99,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     assert cli and "Baseline " + old in run(cli, "sync", "status")
     assert "local " not in sync("status")
     assert "SYNC_FEED" in sync("diff", "2.0.0-beta.45", fail=True)
+    assert "newer TimeWarp.Sync" in sync("diff", future, fail=True)
     baseline.rename(feed / "inputs.json")
     assert "rebaseline" in sync("status", fail=True)
     preview = sync("rebaseline", "../inputs.json")
@@ -96,23 +108,35 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     put("port.txt", "ported")
     card = "kanban/done/072-port/task.md"
     put(card, "Upstream: timewarp-architecture#215\n")
-    put("kanban/upstream/timewarp-architecture.md",
-        "| Upstream | Disposition | Instance ref | Note |\n|---|---|---|---|\n| 215 | deferred | | review |\n| 216 | deferred | | later |\n")
+    ledger_path = "kanban/upstream/timewarp-architecture.md"
+    table = "| Upstream | Disposition | Instance ref | Note |\n|---|---|---|---|\n| 215 | deferred | | review |\n| 216 | deferred | | later |\n"
+    put("settings.json", '{"ported":true}')
     put("delete", "local")
     put("collision", "ours")
     put("overlap", "ours")
     put("appsettings.json", '{"secret":"PRIVATE_VALUE"}')
     commit()
-    sync("port", "215", card, "obsolete", fail=True)
+    evidence = run("git", "rev-parse", "HEAD").strip()
+    assert "Baseline: task" in sync("port", "215", card, "port.txt", fail=True)
+    assert not (app / ledger_path).exists()
+    put(ledger_path, table)
+    commit()
+    assert "Baseline: task" in sync("port", "215", card, "port.txt", fail=True)
+    assert (app / ledger_path).read_text() == table
+    put(ledger_path, "Baseline: task 214 / commit 1a2b3c4d\n\n" + table)
+    commit()
+    sync("port", "215", card, "missing", fail=True)
     sync("port", "215", card, "port.txt")
     ledger = (app / "kanban/upstream/timewarp-architecture.md").read_text()
+    assert evidence + " port.txt" in ledger
     assert "ported" in ledger and "216 | deferred" in ledger
     before = run("git", "status", "--porcelain")
     report = sync("diff", new, fail=True)
-    for expected in ["conflict D delete", "conflict rename collide", "conflict M overlap", "protected decision M appsettings", "protected decision M data", "already M port.txt"]:
+    for expected in ["conflict D delete", "conflict rename collide", "conflict M overlap", "protected decision M appsettings", "protected decision M data", "already M port.txt",
+                     "already M settings.json", "protected decision M credentials.cs"]:
         assert expected in report, report
     assert before == run("git", "status", "--porcelain")
-    put(".sync/keep", "appsettings.json\ndata/rows\ncollide\ndelete\noverlap\n")
+    put(".sync/keep", "credentials.cs\nappsettings.json\ndata/rows\ncollide\ndelete\noverlap\n")
     commit()
     put("unrelated", "staged")
     run("git", "add", "unrelated")
@@ -124,6 +148,8 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as sour
     preview = token(sync("diff", new))
     result = token(sync("apply", new, preview), "result")
     assert (app / "feature.txt").read_text() == "local\ntwo\nthree\nfour\nupstream\n"
+    assert "cancellationToken = default" in (app / "data-protection/service.cs").read_text()
+    assert "PRIVATE_VALUE" in (app / "credentials.cs").read_text()
     assert (app / "moved").read_text() == "move" and not (app / "move").exists()
     assert not (app / "obsolete").exists() and (app / "added").exists()
     assert (app / "data/rows").read_text() == "data" and "PRIVATE_VALUE" in (app / "appsettings.json").read_text()

@@ -14,13 +14,13 @@ internal static partial class Sync
     Match match = Regex.Match(card, @"^kanban/(?:done|in-progress)/(\d+(?:-\d+)*)(?:-[a-z][^/]*)?/task\.md$");
     Require(Regex.IsMatch(id, @"^\d+(-\d+)*$") && match.Success && !file.StartsWith("kanban/") &&
       Clean(card) && Clean(file) && Clean(Ledger) && File.Exists(file) && File.Exists(card), "Commit the task, evidence and ledger first.");
-    string head = Git("rev-parse", "HEAD");
+    List<string> lines = File.Exists(Ledger) ? File.ReadAllLines(Ledger).ToList() : [];
+    Require(lines.Count(line => Regex.IsMatch(line, @"(?i)^\s*Baseline: task \d+(?:-\d+)* / commit [0-9a-f]{7,40}\s*$")) == 1,
+      $"Create and commit {Ledger} with one Baseline: task NNN / commit <sha> line first. See kanban/readme.md.");
+    string evidence = Git("log", "-1", "--format=%H", "HEAD", "--", file);
     Require(Git("show", "HEAD:" + card).Split('\n').Any(line => line.Trim() == $"Upstream: timewarp-architecture#{id}")
-      && Git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD", "--", file) == file
-      && Hash(Exec(".", "git", "show", "HEAD:" + file)) == Hash(Read(file)),
-      "Need an exact Upstream line and a reviewed file changed in HEAD.");
-    List<string> lines = File.Exists(Ledger) ? File.ReadAllLines(Ledger).ToList() :
-      ["# Upstream: timewarp-architecture", "", "| Upstream | Title | Disposition | Instance ref | Note |", "|---|---|---|---|---|"];
+      && evidence.Length > 0 && Hash(Exec(".", "git", "show", "HEAD:" + file)) == Hash(Read(file)),
+      "Need an exact Upstream line and a reviewed file committed in this history.");
     static string[] Cells(string row) => row.Trim().Trim('|').Split('|', StringSplitOptions.TrimEntries);
     int header = lines.FindIndex(x => Cells(x).Contains("Upstream"));
     Require(header >= 0, "Review ledger header.");
@@ -44,7 +44,7 @@ internal static partial class Sync
     row[Array.IndexOf(columns, "Upstream")] = id;
     row[Array.IndexOf(columns, "Disposition")] = "ported";
     row[Array.IndexOf(columns, "Instance ref")] = Inputs(Baseline)["name"] + "#" + match.Groups[1].Value;
-    row[Array.IndexOf(columns, "Note")] = head + " " + file.Replace("|", "%7C");
+    row[Array.IndexOf(columns, "Note")] = evidence + " " + file.Replace("|", "%7C");
     if (found >= 0) lines.RemoveAt(found);
     lines.Insert(found == -1 ? end : found, "| " + string.Join(" | ", row) + " |");
     Write(Ledger, Encoding.UTF8.GetBytes(string.Join("\n", lines) + "\n"));

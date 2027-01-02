@@ -11,6 +11,14 @@ description: >-
 
 Each repository may have a `dev` CLI tool that provides project-specific development commands. The dev CLI is built with TimeWarp.Nuru and follows a consistent pattern across repositories.
 
+## Upgrade a generated application
+
+Run `dev sync status` from the generated app root. See `sync.md` there for the
+release feed, preview, selective ports and verification. On a fresh clone use
+`sh .sync/dev sync status`. This launcher also works when app restore fails.
+
+<!-- why: task 670 review M7, sync bypasses endpoint discovery -->
+
 ## Prefer the installed binary
 
 Build and test with the installed CLI:
