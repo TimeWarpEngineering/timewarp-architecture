@@ -78,6 +78,8 @@ on:
       - 'source/**'
       - 'tests/**'
       - 'timewarp-templates/**'
+      - '.sync/**'
+      - 'sync.md'
       - '.template.config/**'
       - 'tools/**'
       - 'msbuild/**'
@@ -485,7 +487,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0  # compare TimeWarp.Sync sources with the last release tag
 
       # The smoke restores generated apps into artifacts/template-smoke/nuget-packages, with
       # ~/.nuget/packages as a read-only fallback, and clears its 2.0.0-smoke entries from that folder
@@ -517,6 +519,12 @@ jobs:
           } else {
             dev template-smoke
           }
+          exit $LASTEXITCODE
+
+      - name: Portable generated-app upgrade
+        run: |
+          $package = Get-ChildItem artifacts/template-smoke/packages/TimeWarp.Architecture.[0-9]*.nupkg
+          python3 timewarp-templates/sync-tests.py $package.FullName
           exit $LASTEXITCODE
 
   green-key:
