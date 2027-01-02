@@ -15,7 +15,7 @@ namespace TimeWarp.Mail.Inbound;
 
 public sealed partial class InboundInbox
 {
-  private readonly InboxStore InboxStore;
+  internal InboxStore InboxStore { get; }
   private readonly TimeProvider TimeProvider;
   private const int RetryLimit = 3;
 

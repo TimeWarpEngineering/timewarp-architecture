@@ -3,6 +3,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:include global-usings.cs
+#:include inbox-replay-case.cs
 #:property PublishAot=false
 #:property AssemblyName=reply-token-tests
 
@@ -37,12 +38,18 @@ internal class ReplyToken_Given_
     TokenState = InboundReplyTrust.TokenState.Authentic,
     TokenRecipientHash = tokenRecipientHash,
     Purpose = InboundReplyTrust.Purpose.NamedAction,
-    VerifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(
-      BookkeeperPrincipalId, alignedFrom, DateTimeOffset.UtcNow, "ceremony"),
     AlignedFromAddrSpec = alignedFrom,
   };
 
-  public static Task Reply_Should_BindBothLookupPathsToTheStoredRecipient()
+  private static async Task Verify(InboundInbox inboundInbox, TimeWarp.Identity.PrincipalId principalId, string address = Bookkeeper)
+  {
+    InboxReplayCase.CaptureEmailSender captureEmailSender = new();
+    PrincipalEmailVerification principalEmailVerification = new(inboundInbox.InboxStore, captureEmailSender, System.TimeProvider.System);
+    (await principalEmailVerification.RequestAsync(principalId, address)).ShouldBeTrue();
+    principalEmailVerification.Confirm(principalId, captureEmailSender.Code).ShouldBeTrue();
+  }
+
+  public static async Task Reply_Should_BindBothLookupPathsToTheStoredRecipient()
   {
     MemoryInboxStore memoryInboxStore = new();
     InboundInbox inboundInbox = new(memoryInboxStore);
@@ -58,23 +65,26 @@ internal class ReplyToken_Given_
     };
     Decision Resolve(InboundMessage inboundMessage) =>
       memoryInboxStore.Commit(inboxRows => inboundInbox.Correlate(inboxRows, inboundMessage).Decision);
-    Resolve(directInboundMessage).TokenRecipientHash.ShouldBe(InboundReplyTrust.RecipientHash(Bookkeeper));
-    Resolve(rewrittenInboundMessage).ShouldBe(Resolve(directInboundMessage));
-    Resolve(rewrittenInboundMessage with { LocalPartRewritten = false }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
-    Resolve(rewrittenInboundMessage with { DeliveredLocalPart = "reply+" + new string('a', 26) }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
-    Resolve(rewrittenInboundMessage with { DeliveredLocalPart = "reply+bad" }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
-    foreach (Decision unboundDecision in new[]
-    {
-      Decision(alignedFrom: "other@example.org"),
-      Decision() with { VerifiedPrincipalEmail = VerifiedPrincipalEmail.VerificationBoundary.Issue(
-        OtherPrincipalId, Bookkeeper, DateTimeOffset.UtcNow, "ceremony") },
-    })
+    await Verify(inboundInbox, OtherPrincipalId);
+    await Verify(inboundInbox, BookkeeperPrincipalId, "other@example.org");
+    foreach (Decision unboundDecision in new[] { Decision(alignedFrom: "other@example.org"), Decision() })
     {
       InboundReplyTrust.Decide(Resolve(directInboundMessage with { Decision = unboundDecision }))
         .ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
       Resolve(rewrittenInboundMessage with { Decision = unboundDecision }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
     }
 
+    await Verify(inboundInbox, BookkeeperPrincipalId);
+    foreach (Decision boundDecision in new[] { Resolve(directInboundMessage), Resolve(rewrittenInboundMessage) })
+    {
+      boundDecision.TokenRecipientHash.ShouldBe(InboundReplyTrust.RecipientHash(Bookkeeper));
+      boundDecision.VerifiedPrincipalEmail!.PrincipalId.ShouldBe(BookkeeperPrincipalId);
+      InboundReplyTrust.Decide(boundDecision).ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+    }
+
+    Resolve(rewrittenInboundMessage with { LocalPartRewritten = false }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
+    Resolve(rewrittenInboundMessage with { DeliveredLocalPart = "reply+" + new string('a', 26) }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
+    Resolve(rewrittenInboundMessage with { DeliveredLocalPart = "reply+bad" }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
     string key = "replyToken:" + localPart;
     ReplyToken originalReplyToken = memoryInboxStore.Commit(inboxRows => inboxRows.Read<ReplyToken>(key)!);
     foreach (ReplyToken invalidReplyToken in new[]
@@ -100,12 +110,12 @@ internal class ReplyToken_Given_
     });
     InboundReplyTrust.Decide(Resolve(directInboundMessage)).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
     Resolve(rewrittenInboundMessage).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
-    return Task.CompletedTask;
   }
 
   public static async Task Action_Should_CheckPolicyAndSpendOnlyOnceAcrossDifferentMessages()
   {
     InboundInbox inboundInbox = new();
+    await Verify(inboundInbox, BookkeeperPrincipalId);
     EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(Bookkeeper, "Request", "Details", MailCategory.Transactional),
       "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", BookkeeperPrincipalId, DateTimeOffset.UtcNow.AddDays(1));
     emailMessage.MessageId.ShouldBeNull();
@@ -128,9 +138,10 @@ internal class ReplyToken_Given_
     work.Count(inboxWork => inboxWork.Disposition == InboundReplyTrust.Disposition.Rejected).ShouldBe(2);
   }
 
-  public static Task Action_Should_KeepOneKeyAcrossInterruptedRepliesAndLateParentRecording()
+  public static async Task Action_Should_KeepOneKeyAcrossInterruptedRepliesAndLateParentRecording()
   {
     InboundInbox inboundInbox = new();
+    await Verify(inboundInbox, BookkeeperPrincipalId);
     EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(Bookkeeper, "Request", "Details", MailCategory.Transactional),
       "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", BookkeeperPrincipalId, DateTimeOffset.UtcNow.AddDays(1));
     inboundInbox.RecordReplySend(emailMessage, new EmailSendResult(EmailSendStatus.Accepted, null));
@@ -157,7 +168,6 @@ internal class ReplyToken_Given_
     work[1].Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
     work[1].EffectKey.ShouldNotBe(work[0].EffectKey);
     work[1].IdempotencyKey.ShouldBe(work[0].IdempotencyKey);
-    return Task.CompletedTask;
   }
 
   private sealed class TestTimeProvider : TimeProvider
@@ -170,6 +180,7 @@ internal class ReplyToken_Given_
   {
     TestTimeProvider testTimeProvider = new();
     InboundInbox inboundInbox = new(new MemoryInboxStore(), testTimeProvider);
+    await Verify(inboundInbox, BookkeeperPrincipalId);
     EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(Bookkeeper, "Request", "Details", MailCategory.Transactional),
       "reply.example.org", InboundReplyTrust.Purpose.ThreadText, "thread", BookkeeperPrincipalId, testTimeProvider.Now.AddMinutes(1));
     List<InboxWork> work = [];

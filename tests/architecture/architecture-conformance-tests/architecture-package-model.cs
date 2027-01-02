@@ -43,6 +43,8 @@ internal static class ArchitecturePackageModel
     "skills/tw-slice-isolation: shared API shapes live in a contracts assembly, and a reference to it is free.";
   internal const string RouteScanBasis =
     "aspire-app-host.csproj and yarp.csproj (task 107): contracts are compile-time references so the ingress generator and TWA0017 see the routes.";
+  internal const string MailVerificationBasis =
+    "Task 736-003: PrincipalEmailVerification sends confirmation codes through the outbound IEmailSender port.";
   internal const string MailAdapterBasis =
     "Task 726 Decision 1: optional transports reference Mail. The template host references neither adapter.";
   internal const string AiBasis =
@@ -167,6 +169,7 @@ internal static class ArchitecturePackageModel
     new("MailInbound", "Mail", "RFC 736 Decision 2: the inbox issues the outbound Reply-To."),
     new("MailInbound", "Modules", LayerQuestion),
     new("MailInbound", "Identity", LayerQuestion),
+    new("MailInbound", "Mail", MailVerificationBasis),
     new("MailResend", "Mail", MailAdapterBasis),
     new("MailSmtp", "Mail", MailAdapterBasis),
     new("X402", "Identity", LayerQuestion),

@@ -1,5 +1,6 @@
 #region Purpose
-// Opt in to the inbox independently of outbound mail. Only a development host may add file intake.
+// The inbox works without outbound mail. Address verification requires a registered IEmailSender.
+// Only a development host may add file intake.
 #endregion
 
 namespace TimeWarp.Mail.Inbound;
@@ -9,6 +10,9 @@ public sealed class InboundMailModule : IModule
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
     ArgumentNullException.ThrowIfNull(configuration);
+    serviceCollection.AddScoped(serviceProvider => new PrincipalEmailVerification(
+      serviceProvider.GetRequiredService<InboundInbox>().InboxStore,
+      serviceProvider.GetRequiredService<IEmailSender>(), TimeProvider.System));
 #if postgres
     string? connectionString = configuration["PostgresDbOptions:ConnectionString"] ?? configuration.GetConnectionString("postgres-db");
     if (!string.IsNullOrWhiteSpace(connectionString))

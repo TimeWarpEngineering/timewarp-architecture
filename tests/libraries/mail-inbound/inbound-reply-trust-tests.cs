@@ -35,6 +35,54 @@ internal class InboundReplyTrust_Given_
     return InboxReplayCase.Run(() => new InboundInbox(memoryInboxStore));
   }
 
+  private sealed class TestTimeProvider : TimeProvider
+  {
+    internal DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+    public override DateTimeOffset GetUtcNow() => Now;
+  }
+
+  public static async Task Ceremony_Should_RejectReplacedAndExpiredCodes()
+  {
+    MemoryInboxStore memoryInboxStore = new();
+    InboxReplayCase.CaptureEmailSender captureEmailSender = new();
+    TestTimeProvider testTimeProvider = new();
+    PrincipalEmailVerification principalEmailVerification = new(memoryInboxStore, captureEmailSender, testTimeProvider);
+    (await principalEmailVerification.RequestAsync(BookkeeperPrincipalId, Bookkeeper)).ShouldBeTrue();
+    string previous = captureEmailSender.Code;
+    (await principalEmailVerification.RequestAsync(BookkeeperPrincipalId, "other@example.org")).ShouldBeTrue();
+    principalEmailVerification.Confirm(BookkeeperPrincipalId, previous).ShouldBeFalse();
+    testTimeProvider.Now = testTimeProvider.Now.AddMinutes(15);
+    principalEmailVerification.Confirm(BookkeeperPrincipalId, captureEmailSender.Code).ShouldBeFalse();
+  }
+
+  public static async Task Ceremony_Should_RequireProofAndDisambiguateSharedMailboxes()
+  {
+    MemoryInboxStore memoryInboxStore = new();
+    InboxReplayCase.CaptureEmailSender captureEmailSender = new();
+    PrincipalEmailVerification principalEmailVerification = new(memoryInboxStore, captureEmailSender, System.TimeProvider.System);
+    Decision decision = Decision() with
+    {
+      AlignedFromAddrSpec = "bookkeeper@CLIENT.example",
+      TokenState = InboundReplyTrust.TokenState.Absent,
+    };
+    InboundInbox inboundInbox = new(memoryInboxStore);
+    inboundInbox.StartScan("test", 1);
+    var inboundDelivery = InboundDelivery.Mailbox("test", 1, 1);
+    inboundInbox.Accept(inboundDelivery, true);
+    inboundInbox.Record(inboundDelivery, new InboundMessage(null, "", decision, []));
+    inboundInbox.DecideStored(inboundDelivery);
+    inboundInbox.Effect(inboundDelivery)!.Disposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
+    (await principalEmailVerification.RequestAsync(BookkeeperPrincipalId, Bookkeeper)).ShouldBeTrue();
+    principalEmailVerification.Confirm(BookkeeperPrincipalId, captureEmailSender.Code).ShouldBeTrue();
+    memoryInboxStore.Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, decision))!.PrincipalId.ShouldBe(BookkeeperPrincipalId);
+    new MemoryInboxStore().Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, decision)).ShouldBeNull();
+    (await principalEmailVerification.RequestAsync(OtherPrincipalId, Bookkeeper)).ShouldBeTrue();
+    principalEmailVerification.Confirm(OtherPrincipalId, captureEmailSender.Code).ShouldBeTrue();
+    memoryInboxStore.Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, decision)).ShouldBeNull();
+    Decision boundDecision = decision with { TokenState = InboundReplyTrust.TokenState.Authentic, TokenPrincipalId = OtherPrincipalId };
+    memoryInboxStore.Commit(inboxRows => PrincipalEmailVerification.Resolve(inboxRows, boundDecision))!.PrincipalId.ShouldBe(OtherPrincipalId);
+  }
+
   public static async Task Development_Should_IgnoreSenderVerdictsAndBoundRetries()
   {
     const string eml = """
