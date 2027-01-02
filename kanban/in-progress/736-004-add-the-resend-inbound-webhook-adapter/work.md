@@ -31,6 +31,8 @@ The adapter accepts one unambiguous top-level `to` address in the [retrieve resp
 
 Added the optional TimeWarp.Mail.Inbound.Resend package. It verifies signed delivery bytes, commits a deduplicated retrieval job before acknowledging, and retries pending GETs on startup and subsequent passes. The typed client uses the receiving server's authentication verdicts and the accepted address for reply binding. The generated host stays independent of the adapter.
 
+Round 1 fixes address M1 by adding the inbound Resend package to the expected release set and removing the duplicated count. For M2, the earlier log showed the passing classes but omitted the invocation. The fresh run below supplies the exact command and results.
+
 ### How to validate
 
 - Smoke by submitting a signed email.received event twice, restarting before retrieval, and serving a failed GET followed by a successful GET. Repeat with one byte changed under the original signature.
@@ -41,8 +43,9 @@ Added the optional TimeWarp.Mail.Inbound.Resend package. It verifies signed deli
   - `mail-adapter-tests.cs` passed outbound regression coverage for the shared Svix verifier.
   - `inbox-recovery-tests.cs` passed replay and cursor recovery.
   - `inbound-reply-trust-tests.cs` passed the trust and reconciliation checks.
-- The first conformance run reported PK010 because the PostgreSQL test lived in the inbox library namespace. Moved it to a test namespace and kept imports inside the templateRepository group. The two project tests below have no standalone guard. The dev CLI supports both by class. The architecture model is a helper compiled by its suite.
-- `undefined`
+- The first conformance run reported PK010 because the PostgreSQL test lived in the inbox library namespace. Moved it to a test namespace and kept imports inside the templateRepository group. The three project test files below have no standalone guard. The dev CLI supports both by class. The architecture model is a helper compiled by its suite.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs tests/tools/dev-cli-tests/release-packages-tests.cs` passed all six classes in the fix pass.
   - `postgres-inbox-tests.cs` passed live PostgreSQL commit, duplicate POST, rejection and restart checks.
   - `architecture-conformance-tests.cs` passed model and solution checks including `architecture-package-model.cs`.
-- `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 5 warnings (build settings, gitignore scope, package pin currency for TimeWarp.Mail, workflow settings and written paths).
+  - `release-packages-tests.cs` passed the exact package set and version check, master publishing checks and workflow checks.
+- `ganda repo audit --fix` passed in the fix pass with 48 passed, 0 failed and 6 warnings. The report lists build settings, gitignore scope, an active task on another branch, TimeWarp.Mail version lookup, workflow settings and written paths.
