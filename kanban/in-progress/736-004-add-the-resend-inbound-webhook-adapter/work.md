@@ -6,6 +6,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T08:26:47Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T08:33:28Z
 - Conflict: verify found origin/master (24109ee5e) conflicting in source/libraries/timewarp-mail-inbound/inbound-delivery.cs, source/libraries/timewarp-mail-inbound/inbound-inbox.cs, source/libraries/timewarp-mail-inbound/timewarp-mail-inbound.csproj; implement merges that commit and resolves (try 1 of 2) — 2027-01-02T08:26:53Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T08:41:44Z
 
 ## Goal (implementer restatement)
 
@@ -23,7 +24,7 @@ Resend receiving on a domain accepts every local part. Mail with no reply id is 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Blocked — open M3
 ## Notes
 
 The conflict fix integrates provider-scoped replay with the shared inbox reply-token store and authorization callback.
@@ -39,6 +40,8 @@ Added the optional TimeWarp.Mail.Inbound.Resend package. It verifies signed deli
 Round 1 fixes address M1 by adding the inbound Resend package to the expected release set and removing the duplicated count. For M2, the earlier log showed the passing classes but omitted the invocation. The fresh run below supplies the exact command and results.
 
 The merge with master at 81b04cfe0 retains SPF evidence and provider filtering alongside shared token correlation and authorization at consumption. Both test assemblies retain access to inbox internals.
+
+Round 2 M3 is fixed. The module setup instructions now direct hosts to issue replies through InboundInbox and describe the handler's roles in sender verification, authorization and idempotent effects. Runtime behavior is unchanged.
 
 ### How to validate
 
@@ -67,3 +70,9 @@ The merge with master at 81b04cfe0 retains SPF evidence and provider filtering a
   - `inbound-reply-trust-tests.cs` passed verdict and reconciliation checks.
   - `postgres-inbox-tests.cs` passed in the project lane with durable webhook and restart coverage.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings covering build settings, gitignore scope, other live tasks, TimeWarp.Mail release lookup, workflow settings and written paths.
+
+#### Round 2 M3 validation
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/release-packages-tests.cs` passed all three classes in the project runner. This file has no standalone guard.
+- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. No files changed during the audit.
