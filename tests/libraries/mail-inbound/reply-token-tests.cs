@@ -75,10 +75,27 @@ internal class ReplyToken_Given_
       Resolve(rewrittenInboundMessage with { Decision = unboundDecision }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
     }
 
+    string key = "replyToken:" + localPart;
+    ReplyToken originalReplyToken = memoryInboxStore.Commit(inboxRows => inboxRows.Read<ReplyToken>(key)!);
+    foreach (ReplyToken invalidReplyToken in new[]
+    {
+      originalReplyToken with { ConsumedBy = "first" },
+      originalReplyToken with { ExpiresAt = DateTimeOffset.UnixEpoch },
+    })
+    {
+      memoryInboxStore.Commit(inboxRows =>
+      {
+        inboxRows.Write(key, invalidReplyToken);
+        return true;
+      });
+      Resolve(rewrittenInboundMessage with { Decision = Decision("other@example.org") }).TokenState.ShouldBe(InboundReplyTrust.TokenState.Absent);
+      Resolve(rewrittenInboundMessage).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
+      Resolve(directInboundMessage).TokenState.ShouldBe(InboundReplyTrust.TokenState.Invalid);
+    }
+
     memoryInboxStore.Commit(inboxRows =>
     {
-      string key = "replyToken:" + localPart;
-      inboxRows.Write(key, inboxRows.Read<ReplyToken>(key)! with { RecipientHash = Bookkeeper });
+      inboxRows.Write(key, originalReplyToken with { RecipientHash = Bookkeeper });
       return true;
     });
     InboundReplyTrust.Decide(Resolve(directInboundMessage)).ShouldBe(InboundReplyTrust.Disposition.BrowserConfirmation);
@@ -91,10 +108,16 @@ internal class ReplyToken_Given_
     InboundInbox inboundInbox = new();
     EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(Bookkeeper, "Request", "Details", MailCategory.Transactional),
       "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", BookkeeperPrincipalId, DateTimeOffset.UtcNow.AddDays(1));
+    emailMessage.MessageId.ShouldBeNull();
+    const string parent = "<assigned@example.org>";
+    EmailSendResult emailSendResult = new(EmailSendStatus.Accepted, parent);
+    inboundInbox.RecordReplySend(emailMessage, emailSendResult);
+    inboundInbox.RecordReplySend(emailMessage, emailSendResult);
     Task<InboundMessage> Retrieve(InboundDelivery inboundDelivery) => Task.FromResult(new InboundMessage(
-      inboundDelivery.EventId + "@example.org", "ignored", Decision(), [], LocalPartRewritten: true, InReplyTo: emailMessage.MessageId));
+      inboundDelivery.EventId + "@example.org", "ignored", Decision(), [], LocalPartRewritten: true, InReplyTo: parent));
     List<InboxWork> work = [];
     inboundInbox.Accept(InboundDelivery.Webhook("mail", "denied", "object"), true);
+    await Should.ThrowAsync<ArgumentNullException>(() => inboundInbox.Replay(Retrieve, work.Add, null!));
     await inboundInbox.Replay(Retrieve, work.Add, (_, _) => false);
     work.Single().Disposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);
     inboundInbox.Accept(InboundDelivery.Webhook("mail", "first", "object"), true);
@@ -103,6 +126,38 @@ internal class ReplyToken_Given_
       principalId == BookkeeperPrincipalId && replyBinding.CorrelationId == "request");
     work.Count(inboxWork => inboxWork.Disposition == InboundReplyTrust.Disposition.NamedAction).ShouldBe(1);
     work.Count(inboxWork => inboxWork.Disposition == InboundReplyTrust.Disposition.Rejected).ShouldBe(2);
+  }
+
+  public static Task Action_Should_KeepOneKeyAcrossInterruptedRepliesAndLateParentRecording()
+  {
+    InboundInbox inboundInbox = new();
+    EmailMessage emailMessage = inboundInbox.IssueReply(new EmailMessage(Bookkeeper, "Request", "Details", MailCategory.Transactional),
+      "reply.example.org", InboundReplyTrust.Purpose.NamedAction, "request", BookkeeperPrincipalId, DateTimeOffset.UtcNow.AddDays(1));
+    inboundInbox.RecordReplySend(emailMessage, new EmailSendResult(EmailSendStatus.Accepted, null));
+    InboundDelivery firstInboundDelivery = InboundDelivery.Webhook("mail", "first", "one");
+    inboundInbox.Accept(firstInboundDelivery, true);
+    inboundInbox.Record(firstInboundDelivery, new InboundMessage("one@example.org", "", Decision(), [], emailMessage.ReplyTo!.Split('@')[0]));
+    inboundInbox.DecideStored(firstInboundDelivery);
+    List<InboxWork> work = [];
+    Should.Throw<ArgumentNullException>(() => inboundInbox.Consume(firstInboundDelivery, work.Add, null!));
+    Should.Throw<IOException>(() => inboundInbox.Consume(firstInboundDelivery, inboxWork =>
+    {
+      work.Add(inboxWork);
+      throw new IOException();
+    }, (_, _) => true));
+    work.Single().ReplyBinding!.MessageId.ShouldBeNull();
+
+    const string parent = "late@example.org";
+    inboundInbox.RecordReplySend(emailMessage, new EmailSendResult(EmailSendStatus.Accepted, parent));
+    InboundDelivery secondInboundDelivery = InboundDelivery.Webhook("mail", "second", "two");
+    inboundInbox.Accept(secondInboundDelivery, true);
+    inboundInbox.Record(secondInboundDelivery, new InboundMessage("two@example.org", "", Decision(), [], LocalPartRewritten: true, InReplyTo: parent));
+    inboundInbox.DecideStored(secondInboundDelivery);
+    inboundInbox.Consume(secondInboundDelivery, work.Add, (_, _) => true);
+    work[1].Disposition.ShouldBe(InboundReplyTrust.Disposition.NamedAction);
+    work[1].EffectKey.ShouldNotBe(work[0].EffectKey);
+    work[1].IdempotencyKey.ShouldBe(work[0].IdempotencyKey);
+    return Task.CompletedTask;
   }
 
   private sealed class TestTimeProvider : TimeProvider
@@ -127,7 +182,7 @@ internal class ReplyToken_Given_
 
       inboundInbox.Accept(InboundDelivery.Webhook("mail", Guid.NewGuid().ToString("N"), "object"), true);
       await inboundInbox.Replay(_ => Task.FromResult(new InboundMessage(id + "@example.org", id, Decision(), [],
-        emailMessage.ReplyTo!.Split('@')[0])), work.Add);
+        emailMessage.ReplyTo!.Split('@')[0])), work.Add, (_, _) => false);
     }
 
     work.Select(inboxWork => inboxWork.UntrustedText).ShouldBe(new[] { "one", "two", "" });

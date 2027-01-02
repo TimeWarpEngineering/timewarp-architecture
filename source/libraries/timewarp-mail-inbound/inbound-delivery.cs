@@ -62,6 +62,11 @@ public sealed record MailboxCursor(uint UidValidity, uint LastSeenUid);
 public sealed record InboxEffect(string Key, InboxState InboxState, Disposition? Disposition, Disposition? ExecutedDisposition);
 
 public sealed record InboxWork(string EffectKey, Disposition Disposition, InboundDelivery InboundDelivery, string UntrustedText,
-  ReplyBinding? ReplyBinding = null);
+  ReplyBinding? ReplyBinding = null)
+{
+  public string IdempotencyKey => Disposition == Disposition.NamedAction
+    ? $"namedAction:{ReplyBinding!.ActionKey}"
+    : $"{EffectKey}:{Disposition}";
+}
 
 public enum AttachmentOutcome { Durable, Dropped }

@@ -1,6 +1,7 @@
 ## Session
 
 - Implementation: Codex, task 736-002 (2027-01-02)
+- Fix pass 2 (2027-01-02) addresses M1 through M5 under the existing goal and checklist.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T07:45:06Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 387dc67f-9c98-4f59-ac7a-195ec911fec6, max-turns 120, artifacts verdict.json — 2027-01-02T07:49:14Z
 
@@ -24,23 +25,28 @@ Mint the reply address task 736 resolved and correlate an inbound delivery back 
 
 - Decision 2 uses the inbox primary key for a single token row. The memory lock and PostgreSQL transaction advisory lock serialize the consumption check and the writes to that row and its inbox effect.
 - The adapter supplies the delivered local-part and explicit rewrite evidence. A direct id takes precedence. A rewrite checks In-Reply-To first, then References from newest to oldest. Header To supplies neither input.
-- The host supplies the command policy to Replay. Missing authorization fails closed. External command handlers must use the outbound Message-Id as their idempotency key if a crash interrupts the inbox commit after an external write.
-- IssueReply returns an EmailMessage for a transport that preserves Message-Id. Resend's outbound transport rejects caller-supplied Message-Id. This task leaves that existing restriction in place.
+- M1 adds the RFC 736 Decision 2 dependency from MailInbound to Mail to the architecture model.
+- M2 checks the principal and recipient before expiry or consumption on rewritten replies. An unbound parent leaves the message tokenless.
+- M3 preserves a caller-supplied Message-Id. For transport-assigned IDs, call RecordReplySend with the issued message and send result. An accepted send without an ID supports direct replies only.
+- M4 gives consumers InboxWork.IdempotencyKey. A named action keeps one random key across competing replies and late parent recording. Other work uses the effect and disposition.
+- M5 requires the host command policy on Replay and Consume. Null throws before processing and an explicit denial rejects the action.
 - The template excludes the optional inbound library and its tests. No generated app or UI changes.
 
 ## Results
 
-Outbound mail can carry a short, random Reply-To address. The inbox resolves the stored purpose, correlation, principal and recipient hash before deciding what a reply may do. Rewritten recipients require a verified match before threading headers can recover the binding. Named actions require the host command policy and consume the token with the inbox effect. Thread replies can reuse the address until expiry.
+Outbound mail can carry a short, random Reply-To address. The inbox resolves the stored purpose, correlation, principal and recipient hash before deciding what a reply may do. Rewritten recipients require a verified match before threading headers can recover the binding. Named actions require the host command policy and consume the token with the inbox effect. Thread replies can reuse the address until expiry. Transports such as Resend can assign the outbound Message-Id after issuance. Consumers use InboxWork.IdempotencyKey to deduplicate external writes across retries.
 
 ### How to validate
 
 - Smoke — run the build and selected tests below with Docker available for PostgreSQL.
 - Expect — the recipient and principal must both match. Forged token facts and unknown ids cannot run an action. Two distinct inbound messages spend one named action at most once, even across restart. Thread text accepts distinct messages until expiry.
-- `./bin/dev build` passed with 0 warnings and 0 errors after correcting two TWA0023 names.
-- `./bin/dev test tests/libraries/mail-inbound/reply-token-tests.cs tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/inbox-recovery-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs`
-  - `reply-token-tests.cs` passed direct and rewritten binding, command policy, competing deliveries, reusable threads and expiry.
+- `./bin/dev build` passed with 0 warnings and 0 errors after replacing the bare GUID identifier flagged by TWA0056 with an opaque string action key.
+- `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs tests/libraries/mail-inbound/reply-token-tests.cs tests/libraries/mail-inbound/inbound-reply-trust-tests.cs tests/libraries/mail-inbound/inbox-recovery-tests.cs tests/container-apps/web/web-infrastructure-tests/postgres-inbox-tests.cs --max-parallel 1` passed all six selections.
+  - `architecture-conformance-tests.cs` passed model and solution checks through its project, including Check_Should_FindNoRefusedEdge.
+  - `architecture-package-model.cs` supplies the model for that project and has no standalone guard.
+  - `reply-token-tests.cs` passed unbound spent and expired parent cases, late Message-Id recording, stable retry keys, required policy, competing replies and thread expiry.
   - `inbound-reply-trust-tests.cs` passed trust decisions and in-memory replay.
   - `inbox-recovery-tests.cs` passed failure isolation, mailbox reset and attachment recovery.
   - `postgres-inbox-tests.cs` passed the live PostgreSQL restart selection through its project without a standalone guard.
   - `inbox-replay-case.cs` is shared support without a standalone guard. Both memory and PostgreSQL suites exercised it.
-- `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings, including an unresolved latest TimeWarp.Mail release.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 6 warnings, including an unresolved latest TimeWarp.Mail release.

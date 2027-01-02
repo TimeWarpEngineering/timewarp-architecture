@@ -71,7 +71,7 @@ internal class InboundReplyTrust_Given_
     List<InboxWork> work = [];
     for (int index = 0; index < 3; index++)
     {
-      await inboundInbox.Replay(_ => Task.FromResult(inboundMessage), work.Add);
+      await inboundInbox.Replay(_ => Task.FromResult(inboundMessage), work.Add, (_, _) => false);
     }
 
     inboundInbox.Effect(firstInboundDelivery)!.ExecutedDisposition.ShouldBe(InboundReplyTrust.Disposition.Rejected);

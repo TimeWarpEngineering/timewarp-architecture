@@ -5,8 +5,9 @@
 #region Design
 // A webhook can acknowledge as soon as Accept returns true. A runner calls Replay on startup
 // and subsequent passes. Retrieval can be repeated, so the write checks the snapshot again.
-// Consumers use (EffectKey, Disposition) as their idempotency key across an external commit and
-// a crash before Consumed. They must not reenter the inbox. Only the winning delivery supplies
+// Consumers use InboxWork.IdempotencyKey across a crash after an external write. Named actions
+// share a key per token. Other work uses the effect and disposition. Consumers must not reenter
+// the inbox. Only the winning delivery supplies
 // proposal text. A named action receives no body. Queue mailbox UIDs in ascending scan order.
 #endregion
 
@@ -57,10 +58,11 @@ public sealed partial class InboundInbox
     });
 
   public async Task Replay(Func<InboundDelivery, Task<InboundMessage>> retrieve, Action<InboxWork> consume,
-    Func<PrincipalId, ReplyBinding, bool>? authorize = null)
+    Func<PrincipalId, ReplyBinding, bool> authorize)
   {
     ArgumentNullException.ThrowIfNull(retrieve);
     ArgumentNullException.ThrowIfNull(consume);
+    ArgumentNullException.ThrowIfNull(authorize);
     List<Exception> failures = [];
     Evidence[] pending = InboxStore.Commit(inboxRows => inboxRows.Find().ToArray());
     foreach (Evidence evidence in pending)
@@ -184,8 +186,9 @@ public sealed partial class InboundInbox
   });
 
   internal void Consume(InboundDelivery inboundDelivery, Action<InboxWork> consume,
-    Func<PrincipalId, ReplyBinding, bool>? authorize = null) => InboxStore.Commit(inboxRows =>
+    Func<PrincipalId, ReplyBinding, bool> authorize) => InboxStore.Commit(inboxRows =>
   {
+    ArgumentNullException.ThrowIfNull(authorize);
     if (inboxRows.Read<Evidence>(inboundDelivery.Key)?.EffectKey is not string key ||
         inboxRows.Read<InboxEffect>(key) is not { Disposition: Disposition disposition } inboxEffect ||
         disposition == Disposition.VerdictPending)
@@ -207,7 +210,7 @@ public sealed partial class InboundInbox
           (replyToken is { ConsumedBy: null } && replyToken.ExpiresAt > TimeProvider.GetUtcNow());
         if (valid && (disposition != Disposition.NamedAction ||
             (replyToken?.ReplyBinding is { Purpose: Purpose.NamedAction } replyBinding &&
-            authorize?.Invoke(replyBinding.PrincipalId, replyBinding) == true)))
+            authorize(replyBinding.PrincipalId, replyBinding))))
         {
           break;
         }
