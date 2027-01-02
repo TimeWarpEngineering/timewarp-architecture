@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
+#:project $(SourceDirectory)container-apps/web/projects/web-infrastructure/web-infrastructure.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
@@ -22,6 +23,9 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 
 namespace TimeWarp.Architecture.Blobs
 {
+using Azure.Core.Pipeline;
+using Azure.Storage.Blobs;
+using System.Net;
 using Shouldly;
 using System.Security.Cryptography;
 using static TimeWarp.Jaribu.TestRunner;
@@ -32,6 +36,139 @@ internal class MemoryBlobStore_Given_
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MemoryBlobStore_Given_>();
+
+  public static async Task FileStore_Should_PublishOnlyAcceptedBytesAndKeepTombstonesAcrossRestarts()
+  {
+    DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+    try
+    {
+      FileBlobStore fileBlobStore = new("feedback", System.TimeProvider.System, directoryInfo.FullName);
+      var blobName = BlobName.Create("owner", "file");
+      byte[] png = [0x89, 0x50, 0x4E, 0x47];
+      await Should.ThrowAsync<ArgumentException>(() => fileBlobStore.ExistsAsync(default));
+      BlobPutPolicy blobPutPolicy = new(4, "image/png", Png, new VisibilityScanner(fileBlobStore, blobName));
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), blobPutPolicy))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.ScanRejected);
+      Directory.EnumerateFiles(directoryInfo.FullName, "*", SearchOption.AllDirectories).ShouldBeEmpty();
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4))).ShouldBeOfType<BlobPutResult.Accepted>();
+      (await fileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+      await fileBlobStore.DeleteAsync(blobName);
+      FileBlobStore restartedFileBlobStore = new("feedback", System.TimeProvider.System, directoryInfo.FullName);
+      (await restartedFileBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+      (await restartedFileBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+
+      var legacyBlobName = BlobName.Create($"{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+      Directory.CreateDirectory(Path.Combine(directoryInfo.FullName, legacyBlobName.Scope));
+      await File.WriteAllBytesAsync(Path.Combine(directoryInfo.FullName, legacyBlobName.Scope, legacyBlobName.Name), png);
+      (await fileBlobStore.ExistsAsync(legacyBlobName)).ShouldBeTrue();
+      await fileBlobStore.DeleteAsync(legacyBlobName);
+      (await fileBlobStore.PutAsync(legacyBlobName, new MemoryStream(png), PngPolicy(4)))
+        .ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.AlreadyExists);
+    }
+    finally
+    {
+      directoryInfo.Delete(recursive: true);
+    }
+  }
+
+  public static async Task Azure_Should_StagePrivatelyCommitConditionallyAndRetire()
+  {
+    using BlobHandler blobHandler = new();
+    using HttpClientTransport httpClientTransport = new(blobHandler);
+    BlobClientOptions blobClientOptions = new() { Transport = httpClientTransport };
+    BlobContainerClient blobContainerClient = new(new Uri("https://account.example/attachments"), blobClientOptions);
+    AzureBlobStore azureBlobStore = new("feedback", System.TimeProvider.System, blobContainerClient);
+    var blobName = BlobName.Create("owner", "file");
+    byte[] png = new byte[5 * 1024 * 1024];
+    new byte[] { 0x89, 0x50, 0x4E, 0x47 }.CopyTo(png, 0);
+    (await azureBlobStore.ExistsAsync(blobName)).ShouldBeFalse();
+    (await azureBlobStore.PutAsync(blobName, new MemoryStream([1]), PngPolicy(4)))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.SignatureMismatch));
+    (await azureBlobStore.PutAsync(blobName, new MemoryStream(png),
+      new BlobPutPolicy(png.Length, "image/png", Png, new VisibilityScanner(azureBlobStore, blobName))))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.ScanRejected));
+    blobHandler.Commits.ShouldBe(0);
+    int staged = blobHandler.Blocks;
+    (await azureBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(png.Length))).ShouldBeOfType<BlobPutResult.Accepted>();
+    (blobHandler.Blocks - staged).ShouldBe(2);
+    blobHandler.Commits.ShouldBe(1);
+    (await azureBlobStore.ExistsAsync(blobName)).ShouldBeTrue();
+    (await azureBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(png.Length)))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
+    await azureBlobStore.DeleteAsync(blobName);
+    blobHandler.Length.ShouldBe(0);
+    (await azureBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+    (await azureBlobStore.PutAsync(blobName, new MemoryStream(png), PngPolicy(png.Length)))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
+    blobHandler.Containers.ShouldBe(1);
+  }
+
+  private sealed class BlobHandler : HttpMessageHandler
+  {
+    private readonly Dictionary<string, long> Staged = [];
+
+    public int Containers { get; private set; }
+    public int Blocks { get; private set; }
+    public int Commits { get; private set; }
+    public long? Length { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      string query = request.RequestUri!.Query;
+      if (request.Method == HttpMethod.Head)
+      {
+        if (Length is null)
+        {
+          return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        HttpResponseMessage propertiesHttpResponseMessage = new(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+        propertiesHttpResponseMessage.Content.Headers.ContentLength = Length;
+        return propertiesHttpResponseMessage;
+      }
+
+      request.Method.ShouldBe(HttpMethod.Put);
+      if (query.Contains("restype=container", StringComparison.Ordinal))
+      {
+        Containers++;
+      }
+      else if (query.Contains("comp=blocklist", StringComparison.Ordinal))
+      {
+        request.Headers.IfNoneMatch.Single().Tag.ShouldBe("*");
+        Commits++;
+        if (Length is not null)
+        {
+          HttpResponseMessage conflictHttpResponseMessage = new(Length == 0 ? HttpStatusCode.PreconditionFailed : HttpStatusCode.Conflict);
+          conflictHttpResponseMessage.Headers.Add("x-ms-error-code", Length == 0 ? "ConditionNotMet" : "BlobAlreadyExists");
+          return conflictHttpResponseMessage;
+        }
+
+        string xml = await request.Content!.ReadAsStringAsync(cancellationToken);
+        Length = System.Xml.Linq.XDocument.Parse(xml).Descendants("Latest").Sum(xElement => Staged[xElement.Value]);
+        Length.ShouldBe(5 * 1024 * 1024);
+      }
+      else if (query.Contains("comp=block", StringComparison.Ordinal))
+      {
+        string id = System.Web.HttpUtility.ParseQueryString(query)["blockid"]!;
+        Staged.Add(id, (await request.Content!.ReadAsByteArrayAsync(cancellationToken)).LongLength);
+        Blocks++;
+      }
+      else
+      {
+        Length = (await request.Content!.ReadAsByteArrayAsync(cancellationToken)).LongLength;
+      }
+
+      return new HttpResponseMessage(HttpStatusCode.Created);
+    }
+  }
+
+  private sealed class VisibilityScanner(IBlobStore blobStore, BlobName blobName) : IBlobContentScanner
+  {
+    public async ValueTask<bool> AcceptAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
+      await blobStore.ExistsAsync(blobName, cancellationToken);
+  }
 
   public static async Task MatchingPng_Should_RoundTripAndRejectASecondPut()
   {
@@ -80,7 +217,16 @@ internal class MemoryBlobStore_Given_
     BlobPutPolicy throwingBlobPutPolicy = new(8, "image/png", Png, new ThrowingScanner());
     BlobPutResult failedBlobPutResult = await memoryBlobStore.PutAsync(blobName, new MemoryStream(png), throwingBlobPutPolicy);
     failedBlobPutResult.ShouldBeOfType<BlobPutResult.Rejected>().BlobPutRejection.ShouldBe(BlobPutRejection.ScanFailed);
+    BlobPutPolicy canceledBlobPutPolicy = new(8, "image/png", Png, new CancelingScanner());
+    await Should.ThrowAsync<OperationCanceledException>(() =>
+      memoryBlobStore.PutAsync(blobName, new MemoryStream(png), canceledBlobPutPolicy));
     (await memoryBlobStore.ExistsAsync(blobName)).ShouldBeFalse();
+  }
+
+  private sealed class CancelingScanner : IBlobContentScanner
+  {
+    public ValueTask<bool> AcceptAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
+      throw new OperationCanceledException(cancellationToken);
   }
 
   public static async Task DefaultName_Should_BeRejectedByPutReadExistsAndDelete()

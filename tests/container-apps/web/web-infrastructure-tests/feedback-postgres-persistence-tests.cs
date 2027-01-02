@@ -233,7 +233,7 @@ internal class Round_Trip
       UploadFeedbackAttachment.Handler uploadHandler = new(
         new StubCurrentPrincipalAccessor(ownerPrincipalId),
         new EfFeedbackAttachmentStore(uploadPostgresDbContext),
-        new EfFeedbackAttachmentBlobStore(uploadPostgresDbContext),
+        new PostgresBlobStore(uploadPostgresDbContext, "feedback", System.TimeProvider.System),
         NullLogger<UploadFeedbackAttachment.Handler>.Instance);
       UploadResponse response = (await uploadHandler.Handle(
           new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", ContentStream = new MemoryStream(content) },
@@ -262,39 +262,66 @@ internal class Round_Trip
       RemoveFeedbackAttachment.Handler removeHandler = new(
         new StubCurrentPrincipalAccessor(ownerPrincipalId),
         new EfFeedbackAttachmentStore(removePostgresDbContext),
-        new EfFeedbackAttachmentBlobStore(removePostgresDbContext));
+        new PostgresBlobStore(removePostgresDbContext, "feedback", System.TimeProvider.System));
       (await removeHandler.Handle(new RemoveCommand { FeedbackAttachmentId = feedbackAttachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
     }
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
     (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(feedbackAttachmentId)).ShouldBeNull();
-    (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(storageKey)).ShouldBeNull();
-    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == storageKey)).ShouldBe(0);
+    (await new PostgresBlobStore(readPostgresDbContext, "feedback", System.TimeProvider.System).OpenReadAsync(FeedbackAttachmentContent.Name(storageKey))).ShouldBeNull();
+    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == storageKey && feedbackAttachmentBytes.Content.Length > 0)).ShouldBe(0);
   }
 
-  public static async Task Blob_store_put_replaces_and_delete_of_a_missing_key_is_a_no_op()
+  public static async Task Legacy_blob_reads_and_retires_under_its_original_key()
   {
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
-    EfFeedbackAttachmentBlobStore efFeedbackAttachmentBlobStore = new(postgresDbContext);
-    string key = $"{Guid.NewGuid():N}/{Guid.NewGuid():N}";
+    PostgresBlobStore postgresBlobStore = new(postgresDbContext, "feedback", System.TimeProvider.System);
+    var blobName = BlobName.Create($"{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+    string key = $"{blobName.Scope}/{blobName.Name}";
+    byte[] body = [42];
+    await postgresDbContext.Database.ExecuteSqlAsync(
+      $"INSERT INTO feedback.feedback_attachment_bytes (\"StorageKey\", \"Content\") VALUES ({key}, {body})");
+    await using Stream? stream = await postgresBlobStore.OpenReadAsync(blobName);
+    stream.ShouldNotBeNull();
+    stream.ReadByte().ShouldBe(42);
+    await postgresBlobStore.DeleteAsync(blobName);
+    (await postgresBlobStore.OpenReadAsync(blobName)).ShouldBeNull();
+    await using MemoryStream memoryStream = new(body);
+    (await postgresBlobStore.PutAsync(blobName, memoryStream, new BlobPutPolicy(1, "text/plain", static (_, _) => true)))
+      .ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
+  }
 
-    await efFeedbackAttachmentBlobStore.PutAsync(key, [1, 2, 3], "image/png");
-    await efFeedbackAttachmentBlobStore.PutAsync(key, [4, 5], "image/png");
+  public static async Task Blob_store_preserves_receipts_and_retires_deleted_names()
+  {
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    PostgresBlobStore postgresBlobStore = new(postgresDbContext, "feedback", System.TimeProvider.System);
+    var blobName = BlobName.Create($"{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+    BlobPutPolicy blobPutPolicy = new(10, "image/png", static (_, _) => true);
+    async Task<BlobPutResult> PutAsync(byte[] content)
+    {
+      await using MemoryStream memoryStream = new(content);
+      return await postgresBlobStore.PutAsync(blobName, memoryStream, blobPutPolicy);
+    }
+
+    (await PutAsync([1, 2, 3])).ShouldBeOfType<BlobPutResult.Accepted>();
+    (await PutAsync([4, 5])).ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
     postgresDbContext.ChangeTracker.Entries().ShouldBeEmpty("put leaves no bytes tracked on a scoped context");
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    await using (Stream? stream = await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(key))
+    await using (Stream? stream = await new PostgresBlobStore(readPostgresDbContext, "feedback", System.TimeProvider.System).OpenReadAsync(blobName))
     {
       stream.ShouldNotBeNull();
       await using MemoryStream copyMemoryStream = new();
       await stream.CopyToAsync(copyMemoryStream);
-      copyMemoryStream.ToArray().ShouldBe(new byte[] { 4, 5 });
+      copyMemoryStream.ToArray().ShouldBe(new byte[] { 1, 2, 3 });
     }
 
-    await efFeedbackAttachmentBlobStore.DeleteAsync(key);
-    await efFeedbackAttachmentBlobStore.DeleteAsync(key);
-    (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(key)).ShouldBeNull();
+    await postgresBlobStore.DeleteAsync(blobName);
+    await postgresBlobStore.DeleteAsync(blobName);
+    (await new PostgresBlobStore(readPostgresDbContext, "feedback", System.TimeProvider.System).OpenReadAsync(blobName)).ShouldBeNull();
+    (await PutAsync([6])).ShouldBe(new BlobPutResult.Rejected(BlobPutRejection.AlreadyExists));
   }
 
   public static async Task Download_of_a_row_without_bytes_is_a_404_no_longer_available()
@@ -321,7 +348,7 @@ internal class Round_Trip
     return new(
       stubCurrentPrincipalAccessor,
       new EfFeedbackAttachmentStore(postgresDbContext),
-      new EfFeedbackAttachmentBlobStore(postgresDbContext),
+      new PostgresBlobStore(postgresDbContext, "feedback", System.TimeProvider.System),
       new CallerPermissionCheck(
         stubCurrentPrincipalAccessor,
         noPermissions,

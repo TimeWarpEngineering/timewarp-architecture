@@ -20,7 +20,7 @@ public sealed class AddFeedbackNote
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
     private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
+    private readonly IBlobStore BlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
     private readonly FeedbackOwnerNames FeedbackOwnerNames;
 
@@ -28,14 +28,14 @@ public sealed class AddFeedbackNote
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       IProfileEmailLookup profileEmailLookup,
       FeedbackOwnerNames feedbackOwnerNames)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
       FeedbackAttachmentStore = feedbackAttachmentStore;
-      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
+      BlobStore = blobStore;
       ProfileEmailLookup = profileEmailLookup;
       FeedbackOwnerNames = feedbackOwnerNames;
     }
@@ -73,7 +73,7 @@ public sealed class AddFeedbackNote
       }
 
       return new Response(
-        itemFeedbackAdminView: await FeedbackContractMap.AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
+        itemFeedbackAdminView: await FeedbackContractMap.AdminViewAsync(feedbackItem, FeedbackAttachmentStore, BlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
           .ConfigureAwait(false));
     }
   }

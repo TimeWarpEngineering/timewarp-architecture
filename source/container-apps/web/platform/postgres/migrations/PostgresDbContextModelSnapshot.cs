@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101222649_AdminJobsPermissions";
+    public override string LastMigrationId => "20270102074623_SharedBlobKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -372,8 +372,8 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("StorageKey")
                     .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)");
+                    .HasMaxLength(162)
+                    .HasColumnType("character varying(162)");
 
                 b.Property<DateTimeOffset>("UploadedAt")
                     .HasColumnType("timestamp with time zone");
@@ -460,8 +460,8 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TimeWarp.Architecture.Features.Feedback.Infrastructure.FeedbackAttachmentBytes", b =>
             {
                 b.Property<string>("StorageKey")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)");
+                    .HasMaxLength(162)
+                    .HasColumnType("character varying(162)");
 
                 b.Property<byte[]>("Content")
                     .IsRequired()

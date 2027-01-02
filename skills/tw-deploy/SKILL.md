@@ -363,9 +363,17 @@ after for its report.
   chart files over 5 MiB.
 - `-T` / `-i` with `PGPASSWORD` from the container's own environment is required: the image
   enforces password auth even on the in-container socket, and a piped session cannot prompt.
-- Feedback attachment bytes live in Azure Blob Storage when `FeedbackAttachments__ConnectionString`
-  is set, otherwise in Postgres (`feedback.feedback_attachment_bytes`, backed up with the
-  database), and in process memory only in apps generated without `postgres` (lost on restart).
+
+### Feedback blob storage
+
+Feedback needs Postgres metadata. Set `BlobStore__ConnectionString` for Azure and optionally `BlobStore__ContainerName` (default `feedback-attachments`).
+The legacy fallbacks are `FeedbackAttachments__ConnectionString` and `FeedbackAttachments__ContainerName`.
+Use `BlobStore__Root` for a private shared volume. Without either provider, bytes live in Postgres (`feedback.feedback_attachment_bytes`).
+Conflicting providers and `BlobStore__Provider=Memory` with durable metadata stop startup.
+
+Upgrade with the original store first. Startup refuses identity changes even after the last deletion. Stop all writers, then copy and verify every object including zero-length tombstones. Preserve legacy and prefixed keys exactly.
+Only then update the single `feedback.blob_store.identity` in the copy migration to the destination printed by startup (`postgres`, `file:<absolute root>` or `azure:<container URI without query>`). Restart all replicas together.
+<!-- why: task 731-001 review M8 -->
 
 ## Data Protection key ring
 

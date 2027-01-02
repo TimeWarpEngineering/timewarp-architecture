@@ -177,9 +177,9 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   Keep the replay key unbounded. The 64-character limit applies to the method.
   <!-- why: task 638-008, 2026-12-19 -->
 - **FeedbackAttachmentBytes** is a standalone «Row» defined in
-  `web/features/feedback/feedback-attachment-bytes-model.cs`. The partial in
-  `feedback-attachment-bytes-domain.cs` validates inputs in `Create`. The blob store
-  writes the payload separately so ordinary attachment reads skip it.
+  `web/features/feedback/feedback-attachment-bytes-model.cs`. The Postgres blob store inserts
+  validated payloads independently so ordinary attachment reads skip them.
+  <!-- why: task 731-001 review M9 -->
   <!-- why: task 638-010 review M4, 2026-12-19 -->
 - **ProfileAvatar** shares `web/features/profile/profiles-model.cs` with Profile. Its
   `ProfileId` key cascades deletes from Profile. The avatar store upserts the row

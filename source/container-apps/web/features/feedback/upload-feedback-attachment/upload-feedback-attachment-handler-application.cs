@@ -4,7 +4,7 @@
 
 #region Design
 // The owner comes from ICurrentPrincipalAccessor. The stream is read once, under the size
-// cap, and checked against the claimed type before either store is touched. A principal
+// cap, and checked against the claimed type before publication. A principal
 // may hold at most FeedbackAttachment.MaxPerItem unlinked files so a draft cannot grow
 // without bound. Before counting, the caller's own unlinked files older than
 // FeedbackAttachmentRules.PendingLifetime are deleted, row then blob: the draft list lives
@@ -17,7 +17,7 @@
 // then lists them as unavailable and the form drops them with a message.
 // The count and the insert are two calls, so concurrent uploads from one person can pass
 // the cap by a few files; the cap bounds abuse, not an exact quota.
-// The blob is written first; if the row insert throws, the blob is deleted.
+// Keep the blob if the row insert throws. A lost commit reply can leave a live row.
 // The response members come from FeedbackContractMap.Project, the attachment projection
 // GetFeedback and FeedbackAdminView share (task 479); the handler wraps it with named arguments.
 #endregion
@@ -40,19 +40,22 @@ public sealed class UploadFeedbackAttachment
 
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
+    private readonly IBlobStore BlobStore;
     private readonly ILogger<Handler> Logger;
+    private readonly IBlobContentScanner? BlobContentScanner;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
-      ILogger<Handler> logger)
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
+      ILogger<Handler> logger,
+      IBlobContentScanner? blobContentScanner = null)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackAttachmentStore = feedbackAttachmentStore;
-      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
+      BlobStore = blobStore;
       Logger = logger;
+      BlobContentScanner = blobContentScanner;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -79,15 +82,6 @@ public sealed class UploadFeedbackAttachment
         return FeedbackProblems.UnsupportedMedia();
       }
 
-      OneOf<byte[], SharedProblemDetails> body = await FeedbackAttachmentContent
-        .ReadAsync(request.ContentStream, contentType, cancellationToken)
-        .ConfigureAwait(false);
-      if (body.IsT1)
-      {
-        return body.AsT1;
-      }
-
-      byte[] bytes = body.AsT0;
       PrincipalId ownerPrincipalId = principalId.Value;
       DateTimeOffset now = DateTimeOffset.UtcNow;
       IReadOnlyList<FeedbackAttachment> expired = await FeedbackAttachmentStore
@@ -97,7 +91,7 @@ public sealed class UploadFeedbackAttachment
       {
         try
         {
-          await FeedbackAttachmentBlobStore.DeleteAsync(staleFeedbackAttachment.StorageKey, CancellationToken.None).ConfigureAwait(false);
+          await BlobStore.DeleteAsync(FeedbackAttachmentContent.Name(staleFeedbackAttachment.StorageKey), CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -113,25 +107,34 @@ public sealed class UploadFeedbackAttachment
         return FeedbackProblems.TooManyAttachments();
       }
 
-      var feedbackAttachment = FeedbackAttachment.Create(
-        ownerPrincipalId,
-        fileName,
-        contentType,
-        bytes.LongLength,
-        now);
-
-      await FeedbackAttachmentBlobStore
-        .PutAsync(feedbackAttachment.StorageKey, bytes, contentType, cancellationToken)
+      var feedbackAttachmentId = FeedbackAttachmentId.New();
+      var blobName = BlobName.Create($"{ownerPrincipalId:N}", $"{feedbackAttachmentId.Value:N}");
+      BlobPutResult blobPutResult = await BlobStore.PutAsync(blobName, request.ContentStream,
+        new BlobPutPolicy(FeedbackAttachmentRules.MaxBytes, contentType, FeedbackAttachmentContent.Matches, BlobContentScanner), cancellationToken)
         .ConfigureAwait(false);
-      try
+      if (blobPutResult is BlobPutResult.Rejected rejected)
       {
-        await FeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
+        return rejected.BlobPutRejection switch
+        {
+          BlobPutRejection.Empty => FeedbackProblems.EmptyFile(),
+          BlobPutRejection.TooLarge => FeedbackProblems.TooLarge(),
+          BlobPutRejection.SignatureMismatch => FeedbackProblems.UnsupportedMedia(),
+          BlobPutRejection.AlreadyExists => FeedbackProblems.NameConflict(),
+          BlobPutRejection.ScanRejected => FeedbackProblems.ScanRejected(),
+          BlobPutRejection.ScanFailed => FeedbackProblems.ScanFailed(),
+          _ => throw new InvalidOperationException($"Unknown blob rejection {rejected.BlobPutRejection}."),
+        };
       }
-      catch
+
+      BlobReceipt blobReceipt = ((BlobPutResult.Accepted)blobPutResult).BlobReceipt;
+      var feedbackAttachment = FeedbackAttachment.Create(
+        ownerPrincipalId, fileName, blobReceipt.ContentType, blobReceipt.Length, blobReceipt.WrittenAt, feedbackAttachmentId);
+      if (feedbackAttachment.StorageKey != blobReceipt.StorageKey)
       {
-        await FeedbackAttachmentBlobStore.DeleteAsync(feedbackAttachment.StorageKey, CancellationToken.None).ConfigureAwait(false);
-        throw;
+        throw new InvalidOperationException("Unexpected Feedback blob key.");
       }
+
+      await FeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
 
       FeedbackContractMap.AttachmentProjection attachmentProjection = FeedbackContractMap.Project(feedbackAttachment);
       return new Response(

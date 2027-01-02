@@ -34,18 +34,18 @@ public sealed class DownloadFeedbackAttachment
 
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
+    private readonly IBlobStore BlobStore;
     private readonly CallerPermissionCheck CallerPermissionCheck;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore,
       CallerPermissionCheck callerPermissionCheck)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackAttachmentStore = feedbackAttachmentStore;
-      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
+      BlobStore = blobStore;
       CallerPermissionCheck = callerPermissionCheck;
     }
 
@@ -84,8 +84,8 @@ public sealed class DownloadFeedbackAttachment
         return FeedbackProblems.NotFound();
       }
 
-      Stream? contentStream = await FeedbackAttachmentBlobStore
-        .OpenReadAsync(feedbackAttachment.StorageKey, cancellationToken)
+      Stream? contentStream = await BlobStore
+        .OpenReadAsync(FeedbackAttachmentContent.Name(feedbackAttachment.StorageKey), cancellationToken)
         .ConfigureAwait(false);
       if (contentStream is null)
       {

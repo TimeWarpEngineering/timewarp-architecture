@@ -21,7 +21,7 @@
 // UnlinkAllAsync exists only so a filing that could not link every attachment can undo the
 // links it made before the item is removed. FeedbackItemId stays null until submit. Pending
 // attachments are visible only to the uploader. Limits duplicate FeedbackAttachmentRules
-// because domain does not reference contracts. StorageKey has the shape {owner:N}/{attachment:N}
+// because domain does not reference contracts. StorageKey has the shape feedback/{owner:N}/{attachment:N}
 // with no leading slash.
 #endregion
 
@@ -48,7 +48,8 @@ public sealed partial class FeedbackAttachment
     string fileName,
     string contentType,
     long size,
-    DateTimeOffset uploadedAt)
+    DateTimeOffset uploadedAt,
+    FeedbackAttachmentId? assignedFeedbackAttachmentId = null)
   {
     if (ownerPrincipalId.IsEmpty)
     {
@@ -72,8 +73,13 @@ public sealed partial class FeedbackAttachment
       throw new ArgumentOutOfRangeException(nameof(size), "Size must be between 1 and MaxBytes.");
     }
 
-    var feedbackAttachmentId = FeedbackAttachmentId.New();
-    string storageKey = $"{ownerPrincipalId:N}/{feedbackAttachmentId.Value:N}";
+    FeedbackAttachmentId feedbackAttachmentId = assignedFeedbackAttachmentId ?? FeedbackAttachmentId.New();
+    if (feedbackAttachmentId.IsEmpty)
+    {
+      throw new ArgumentException("Attachment id must be non-empty.", nameof(assignedFeedbackAttachmentId));
+    }
+
+    string storageKey = $"feedback/{ownerPrincipalId:N}/{feedbackAttachmentId.Value:N}";
     return new FeedbackAttachment(feedbackAttachmentId, ownerPrincipalId, null, normalized, contentType, size, storageKey, uploadedAt);
   }
 

@@ -36,9 +36,9 @@ namespace TimeWarp.Architecture.Features.Feedback
 {
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using Microsoft.Extensions.Options;
-  using OneOf;
   using Shouldly;
   using TimeWarp.Architecture.Authorization;
+  using TimeWarp.Architecture.Blobs;
   using TimeWarp.Architecture.Features.Feedback.Application;
   using TimeWarp.Architecture.Features.Feedback.Domain;
   using TimeWarp.Foundation.Types;
@@ -71,35 +71,49 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task Read_Should_RejectOversizeEmptyAndMismatchedBytes()
     {
-      OneOf<byte[], SharedProblemDetails> oversize = await FeedbackAttachmentContent.ReadAsync(
-        new AttachmentSizedStream(FeedbackAttachmentRules.MaxBytes + 1),
-        FeedbackAttachmentRules.Png);
-      Problem(oversize).Status.ShouldBe(413);
+      AttachmentWorld attachmentWorld = new();
+      async Task<int?> StatusAsync(string type, byte[] bytes) =>
+        (await attachmentWorld.UploadProblemAsync(attachmentWorld.OwnerPrincipalId, "upload.txt", type, bytes)).Status;
 
-      OneOf<byte[], SharedProblemDetails> empty = await FeedbackAttachmentContent.ReadAsync(
-        Stream.Null,
-        FeedbackAttachmentRules.Text);
-      Problem(empty).Status.ShouldBe(400);
+      (await StatusAsync(FeedbackAttachmentRules.Png, new byte[FeedbackAttachmentRules.MaxBytes + 1])).ShouldBe(413);
+      (await StatusAsync(FeedbackAttachmentRules.Text, [])).ShouldBe(400);
+      (await StatusAsync("image/svg+xml", "<svg/>"u8.ToArray())).ShouldBe(415);
+      (await StatusAsync(FeedbackAttachmentRules.Png, "not a png"u8.ToArray())).ShouldBe(415);
+      (await StatusAsync(FeedbackAttachmentRules.Text, "<script>alert(1)</script>"u8.ToArray())).ShouldBe(415);
+    }
 
-      OneOf<byte[], SharedProblemDetails> svg = await FeedbackAttachmentContent.ReadAsync(
-        new MemoryStream("<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray()),
-        "image/svg+xml");
-      Problem(svg).Status.ShouldBe(415);
+    private sealed class RejectingBlobStore(BlobPutRejection blobPutRejection) : IBlobStore
+    {
+      public string Slice => "feedback";
 
-      OneOf<byte[], SharedProblemDetails> badMagic = await FeedbackAttachmentContent.ReadAsync(
-        new MemoryStream("not a png"u8.ToArray()),
-        FeedbackAttachmentRules.Png);
-      Problem(badMagic).Status.ShouldBe(415);
+      public Task<BlobPutResult> PutAsync(BlobName blobName, Stream contentStream, BlobPutPolicy blobPutPolicy, CancellationToken cancellationToken = default) =>
+        Task.FromResult<BlobPutResult>(new BlobPutResult.Rejected(blobPutRejection));
 
-      OneOf<byte[], SharedProblemDetails> script = await FeedbackAttachmentContent.ReadAsync(
-        new MemoryStream("<script>alert(1)</script>"u8.ToArray()),
-        FeedbackAttachmentRules.Text);
-      Problem(script).Status.ShouldBe(415);
+      public Task<Stream?> OpenReadAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+      public Task<bool> ExistsAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+      public Task DeleteAsync(BlobName blobName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 
-      OneOf<byte[], SharedProblemDetails> text = await FeedbackAttachmentContent.ReadAsync(
-        new MemoryStream("hello"u8.ToArray()),
-        FeedbackAttachmentRules.Text);
-      text.IsT0.ShouldBeTrue();
+    public static async Task Upload_Should_ExplainEachRejection()
+    {
+      Dictionary<BlobPutRejection, int> statuses = new()
+      {
+        [BlobPutRejection.Empty] = 400,
+        [BlobPutRejection.TooLarge] = 413,
+        [BlobPutRejection.SignatureMismatch] = 415,
+        [BlobPutRejection.AlreadyExists] = 409,
+        [BlobPutRejection.ScanRejected] = 422,
+        [BlobPutRejection.ScanFailed] = 503,
+      };
+      AttachmentWorld attachmentWorld = new();
+      foreach (BlobPutRejection blobPutRejection in Enum.GetValues<BlobPutRejection>())
+      {
+        attachmentWorld.UploadFeedbackAttachmentBlobStore = new RejectingBlobStore(blobPutRejection);
+        SharedProblemDetails sharedProblemDetails = await attachmentWorld.UploadProblemAsync(
+          attachmentWorld.OwnerPrincipalId, "note.txt", FeedbackAttachmentRules.Text, [42]);
+        sharedProblemDetails.Status.ShouldBe(statuses[blobPutRejection]);
+        sharedProblemDetails.Title.ShouldNotBe("Attachment not available");
+      }
     }
 
     public static async Task Upload_Should_RejectANameThatCannotBeStored()
@@ -360,7 +374,5 @@ namespace TimeWarp.Architecture.Features.Feedback
       sharedProblemDetails.Title.ShouldBe("Attachment no longer available");
       (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(idFeedbackAttachmentId)).ShouldNotBeNull();
     }
-    private static SharedProblemDetails Problem(OneOf<byte[], SharedProblemDetails> result) =>
-      result.Match(_ => throw new InvalidOperationException("Expected a problem"), sharedProblemDetails => sharedProblemDetails);
   }
 }

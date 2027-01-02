@@ -6,7 +6,7 @@ namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
 public sealed partial class FeedbackAttachmentBytes
 {
-  public const int StorageKeyMaxLength = 80;
+  public const int StorageKeyMaxLength = 162;
 
   private FeedbackAttachmentBytes
   (

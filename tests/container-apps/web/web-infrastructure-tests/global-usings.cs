@@ -33,6 +33,7 @@ global using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 global using TimeWarp.Architecture.Features.AgentLinks;
 global using TimeWarp.Architecture.Features.AgentLinks.Domain;
 global using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
+global using TimeWarp.Architecture.Blobs;
 global using TimeWarp.Architecture.Features.Feedback.Application;
 global using FeedbackItemId = TimeWarp.Architecture.Features.Feedback.FeedbackItemId;
 global using FeedbackAttachmentId = TimeWarp.Architecture.Features.Feedback.FeedbackAttachmentId;

@@ -20,18 +20,18 @@ public sealed class GetFeedback
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
     private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
+    private readonly IBlobStore BlobStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
       IFeedbackAttachmentStore feedbackAttachmentStore,
-      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore)
+      [FromKeyedServices(FeedbackAttachmentContent.Slice)] IBlobStore blobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
       FeedbackAttachmentStore = feedbackAttachmentStore;
-      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
+      BlobStore = blobStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -55,7 +55,7 @@ public sealed class GetFeedback
       }
 
       List<Attachment> attachments = await FeedbackContractMap
-        .AttachmentsAsync(FeedbackAttachmentStore, FeedbackAttachmentBlobStore, feedbackItem.Id, cancellationToken)
+        .AttachmentsAsync(FeedbackAttachmentStore, BlobStore, feedbackItem.Id, cancellationToken)
         .ConfigureAwait(false);
 
       return new Response(
