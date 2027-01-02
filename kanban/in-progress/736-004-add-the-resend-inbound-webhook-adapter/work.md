@@ -23,7 +23,7 @@ Resend receiving on a domain accepts every local part. Mail with no reply id is 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Blocked — open M3
 ## Notes
 
 The conflict fix integrates provider-scoped replay with the shared inbox reply-token store and authorization callback.
