@@ -10,15 +10,15 @@ No new `.template.config/template.json` symbol. Do not add `AWSSDK.S3`. Do not a
 
 ## Checklist
 
-- [ ] Azure adapter streams into uncommitted blocks and commits only after the signature, the hash, and the optional scan succeed. A filesystem root uses a temp file renamed into place. Postgres `bytea` stays buffered. The caller's key is not readable before that commit
-- [ ] Select Azure when a connection string is set, filesystem when `BlobStore:Root` is set, Postgres `bytea` when `postgres` is on and neither of those is set, and Memory only when `BlobStore:Provider` is `Memory`. Two configured providers fail startup. Memory fails startup when any durable blob-metadata rows are registered
-- [ ] Keep honoring `FeedbackAttachments:ConnectionString` until this migration reads `BlobStore:ConnectionString`. A provider switch while objects exist refuses startup unless a copy migration has run
-- [ ] Bind Feedback to one `IBlobStore` for slice `feedback`. Callers pass scope and name only. Puts are create-only. Existing `{owner:N}/{attachment:N}` keys stay readable. New writes use `{feedback}/{scope}/{name}`. Widen `StorageKey` or add a column: `MaxLength` 80 does not fit the three-segment key
-- [ ] Empty, over-cap, and signature mismatch write nothing. A null scanner is success. A scanner that returns false is `ScanRejected`. A scanner that throws is `ScanFailed`. `OperationCanceledException` still propagates
-- [ ] Leave Feedback's module registration inside `#if postgres`. `SmokeNoPostgres` still builds. `Azure.Storage.Blobs` stays a direct reference of `web-infrastructure`
-- [ ] Delete retires the name on Azure, filesystem, and Postgres. A later put is `AlreadyExists` and does not replace the bytes a receipt already named. Reject a default `BlobName` before building a key
-- [ ] A bounded read asks for the remaining allowance plus one byte and does not fill a larger buffer past that allowance
-- [ ] Untrusted downloads set `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. A sniffed type is not inline. The only inline response is Feedback's existing verified image path (png, jpeg, gif, webp) for `img src`, and that response also sets `nosniff`. Response-header tests cover an untrusted download and that image path
+- [x] Azure adapter streams into uncommitted blocks and commits only after the signature, the hash, and the optional scan succeed. A filesystem root uses a temp file renamed into place. Postgres `bytea` stays buffered. The caller's key is not readable before that commit
+- [x] Select Azure when a connection string is set, filesystem when `BlobStore:Root` is set, Postgres `bytea` when `postgres` is on and neither of those is set, and Memory only when `BlobStore:Provider` is `Memory`. Two configured providers fail startup. Memory fails startup when any durable blob-metadata rows are registered
+- [x] Keep honoring `FeedbackAttachments:ConnectionString` until this migration reads `BlobStore:ConnectionString`. A provider switch while objects exist refuses startup unless a copy migration has run
+- [x] Bind Feedback to one `IBlobStore` for slice `feedback`. Callers pass scope and name only. Puts are create-only. Existing `{owner:N}/{attachment:N}` keys stay readable. New writes use `{feedback}/{scope}/{name}`. Widen `StorageKey` or add a column: `MaxLength` 80 does not fit the three-segment key
+- [x] Empty, over-cap, and signature mismatch write nothing. A null scanner is success. A scanner that returns false is `ScanRejected`. A scanner that throws is `ScanFailed`. `OperationCanceledException` still propagates
+- [x] Leave Feedback's module registration inside `#if postgres`. `SmokeNoPostgres` still builds. `Azure.Storage.Blobs` stays a direct reference of `web-infrastructure`
+- [x] Delete retires the name on Azure, filesystem, and Postgres. A later put is `AlreadyExists` and does not replace the bytes a receipt already named. Reject a default `BlobName` before building a key
+- [x] A bounded read asks for the remaining allowance plus one byte and does not fill a larger buffer past that allowance
+- [x] Untrusted downloads set `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. A sniffed type is not inline. The only inline response is Feedback's existing verified image path (png, jpeg, gif, webp) for `img src`, and that response also sets `nosniff`. Response-header tests cover an untrusted download and that image path
 
 ## Notes
 
