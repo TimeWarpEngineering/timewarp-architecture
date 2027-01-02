@@ -108,7 +108,7 @@ internal static class WorkflowPathClasses
   private static readonly string[] FastOnlyRoots = [DevCliRoot, "tests/tools/dev-cli-tests/"];
 
   private static readonly string[] TemplateRoots =
-    ["source/", "tests/", "timewarp-templates/", ".template.config/", "msbuild/", ".github/app-workflows/", DevCliRoot];
+    ["source/", "tests/", "timewarp-templates/", ".sync/", ".template.config/", "msbuild/", ".github/app-workflows/", DevCliRoot];
 
   private static readonly string[] TemplateRootFiles =
   [
@@ -125,6 +125,7 @@ internal static class WorkflowPathClasses
     "Directory.Build.targets",
     "Directory.Packages.props",
     "global.json",
+    "sync.md",
     "timewarp-architecture.slnx",
     "tools/Directory.Build.props",
     "unlicense.md",

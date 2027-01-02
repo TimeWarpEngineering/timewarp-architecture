@@ -78,6 +78,8 @@ on:
       - 'source/**'
       - 'tests/**'
       - 'timewarp-templates/**'
+      - '.sync/**'
+      - 'sync.md'
       - '.template.config/**'
       - 'tools/**'
       - 'msbuild/**'

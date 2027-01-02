@@ -10,6 +10,8 @@
 
 ## Goal (implementer restatement)
 
+CI fix pass for run 53231599733. Cover the generated sync paths in both workflow filters and register the separate NuGet engine with the template solution.
+
 Round 2 M8. Keep selective ports available before and between syncs. Leave unrelated ledger rows untouched and report deferred items by disposition.
 
 Fix pass for round 1 covers protected changes already adopted, source literal detection, ledger baselines, unsupported parameters, engine version reuse, evidence history and command discovery.
@@ -54,7 +56,7 @@ Use Crunchit task 060's Architecture beta.41 to beta.46 gap and the selective-po
 
 ## Results
 
-Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. Notes containing pipes no longer block unrelated ports, and only the Disposition column determines which tasks appear as deferred. The shipped sync.md covers recovery and existing-app onboarding.
+Generated applications can preview and apply a direct upgrade between explicit template releases without restoring the application or installing Ganda. The bundled TimeWarp.Sync tool replays the recorded generation inputs, preserves local edits, reports conflicts and protected paths, and checks the committed result before advancing the baseline. Selective ports require a fork baseline and identify the commit that last changed the reviewed file. A manually adopted protected change needs no permanent keep entry. Notes containing pipes no longer block unrelated ports, and only the Disposition column determines which tasks appear as deferred. The shipped sync.md covers recovery and existing-app onboarding. The template solution includes the independent engine, and the master push and smoke filters cover the packaged sync files.
 
 ### How to validate
 
@@ -86,6 +88,15 @@ Generated applications can preview and apply a direct upgrade between explicit t
 - `dotnet pack timewarp-templates/source/timewarp-architecture-template/*.csproj -c Release -o artifacts/sync-round-2` produced the beta.56 template with the updated engine.
 - `python3 timewarp-templates/sync-tests.py artifacts/sync-round-2/TimeWarp.Architecture.[0-9]*.nupkg` passed. This Python integration fixture runs directly outside Jaribu.
 - `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings on build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
+
+### Validation after CI run 53231599733
+
+- Smoke with `dotnet sln timewarp-templates/timewarp-templates.slnx list`. Confirmed the pack project and sync engine both belong to the template solution. Expect the application solution to exclude both and the workflow filters to cover every packaged path.
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/template-package-paths-tests.cs tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs --no-build --max-parallel 1` passed all three class runs. Both files are project tests without a standalone Jaribu guard.
+- `tests/tools/dev-cli-tests/template-package-paths-tests.cs` passed the push and template smoke checks for the package, including .sync/ and sync.md.
+- `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` passed the model and solution checks, including Check_Should_FindNoRefusedEdge.
+- `ganda repo audit --fix` passed with 49 passes, 0 failures and 5 warnings covering build settings, gitignore scope, TimeWarp.Mail lookup, workflow settings and unmatched paths.
 
 ### Review
 

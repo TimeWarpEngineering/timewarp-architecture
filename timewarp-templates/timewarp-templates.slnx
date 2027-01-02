@@ -2,5 +2,6 @@
   <Folder Name="/Templates/" />
   <Folder Name="/Templates/Architecture/">
     <Project Path="source\timewarp-architecture-template\timewarp-architecture-template.csproj" />
+    <Project Path="sync\sync.csproj" />
   </Folder>
 </Solution>

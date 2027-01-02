@@ -88,7 +88,8 @@ internal class Solution_Given_
         "tests/common/timewarp-testing-tests/timewarp-testing-tests.csproj",
         "tests/container-apps/api/api-jaribu-tests/api-jaribu-tests.csproj",
         "tests/container-apps/web/web-jaribu-tests/web-jaribu-tests.csproj",
-        "timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj"
+        "timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj",
+        "timewarp-templates/sync/sync.csproj"
       ]
     };
     System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
