@@ -6,6 +6,8 @@
 - Fix pass 2, 2027-01-02. Address round 1 findings M1 and M2 on the verification sender dependency and store documentation.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T08:02:36Z
 
+- Fix pass 3, 2027-01-02. Integrate origin/master 291c88cf1 into the task branch and preserve verified sender lookup and reply-token correlation.
+
 ## Goal (implementer restatement)
 
 Store a verified principal email that profile cannot mint
@@ -30,6 +32,8 @@ The host passes its signed-in principal to both operations and configures IEmail
 
 Inbound mail now resolves sender credentials from confirmed address records in the inbox transaction. A one-time code entered in the app binds the address to the principal and records the confirmation time and ceremony ID. Profile edits, directory sync, and browser confirmation leave these records untouched.
 
+Reply correlation now resolves the stored credential before checking rewritten replies. A token selects its own verified principal even when several principals have confirmed the same mailbox.
+
 The package model allows MailInbound to use Mail for verification codes (M1). The module and PostgreSQL store now document the sender requirement and the verification rows (M2).
 
 Review disposition: clean after two rounds with one general reviewer (effort 2, then 1). One bug (M1) and one nit (M2) were raised. Both are fixed, with none open and none accepted as exceptions. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
@@ -47,3 +51,16 @@ Review disposition: clean after two rounds with one general reviewer (effort 2, 
 - `ganda repo audit --fix` passed on the initial tree (49 passed, zero failed, five warnings) and the round 1 fix (48 passed, zero failed, six warnings). The fix report lists build settings, gitignore scope, TimeWarp.Mail version discovery, workflow settings and unmatched paths, plus an informational entry for the active 736-002 walk.
 - `./bin/dev test --project architecture-conformance-tests --filter-class Solution_Given_` passed after the M1 fix. PK010 accepts the MailInbound to Mail reference.
   - `architecture-package-model.cs` has no standalone JARIBU_MULTI guard. The project check exercises it through `architecture-conformance-tests.cs` and CI runs the full project.
+
+#### Fix pass 3
+
+- Smoke by replaying direct and rewritten replies after confirming the mailbox for another principal, then for the token owner.
+- Expect only the confirmed token owner to authorize a named action. A spent token cannot repeat it after restart.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev test tests/libraries/mail-inbound/{inbound-reply-trust-tests,inbox-recovery-tests,reply-token-tests}.cs` passed in one invocation.
+  - `inbound-reply-trust-tests.cs` passed the shared restart and upgrade sequence in memory.
+  - `inbox-recovery-tests.cs` passed.
+  - `reply-token-tests.cs` passed both lookup paths, sender binding, expiry and single use.
+  - `inbox-replay-case.cs` is a shared helper without a standalone JARIBU_MULTI guard.
+  - `postgres-inbox-tests.cs` has no standalone JARIBU_MULTI guard. CI runs the PostgreSQL restart case.
+- `ganda repo audit --fix` passed with 48 checks passed, zero failed and six warnings.

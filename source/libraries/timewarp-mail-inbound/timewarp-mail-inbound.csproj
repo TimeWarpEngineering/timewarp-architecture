@@ -16,6 +16,7 @@
     <!--#endif -->
     <InternalsVisibleTo Include="inbound-reply-trust-tests" />
     <InternalsVisibleTo Include="inbox-recovery-tests" />
+    <InternalsVisibleTo Include="reply-token-tests" />
     <InternalsVisibleTo Include="mail-inbound-tests" />
     <InternalsVisibleTo Include="web-infrastructure-tests" />
   </ItemGroup>
