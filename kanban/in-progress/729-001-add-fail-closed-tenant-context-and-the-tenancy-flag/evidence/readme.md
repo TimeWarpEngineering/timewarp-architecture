@@ -1,2 +1,3 @@
 - evidence/app.png route / principal anonymous look at the platform shell, brand styling and routed Home content covers App, Routes
 - evidence/nav-menu.png route /SiteMap principal anonymous look at the sidebar Home link and the Home and Site map links inside the cards covers NavMenu, RouteLink
+- evidence/web-mcp-page-load.png route /Login principal anonymous look at the sign-in page reached by accepting the page-load navigate tool request from Home covers WebMcpPageLoad

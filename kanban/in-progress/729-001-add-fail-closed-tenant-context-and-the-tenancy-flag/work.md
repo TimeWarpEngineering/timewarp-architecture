@@ -6,6 +6,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T09:35:50Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T09:43:41Z
 - Conflict: verify found origin/master (6a86364bb) conflicting in AGENTS.md; implement merges that commit and resolves (try 1 of 2) — 2027-01-02T09:35:54Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2027-01-02T11:13:53Z
 
 ## Goal (implementer restatement)
 
@@ -24,10 +25,14 @@ Add the opt-in `tenancy` template symbol and a fail-closed tenant context, and r
 - A background payload carries the organization id. Do not add a queue (task 728). One origin has one installed manifest. A verified host is the install that belongs to one organization
 View As stays task 730. Membership rows and the platform-role boundary are task 729-002. The PostgreSQL membership discovery function is task 729-003.
 
+## Fix pass 3
+
+- M3 keeps direct application navigation under the document base while API calls stay at the origin. M7 reruns the generated template matrix after the fixes.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M3, M7
 ## Notes
 
 - Fix pass 2 addressed M1 through M6. Session and antiforgery cookies use the origin root even when issued below a slug. The login challenge, RouteLink, NavMenu and the client ChangeRoute pipeline keep the document base.
@@ -41,9 +46,22 @@ View As stays task 730. Membership rows and the platform-role boundary are task 
 
 ## Results
 
-Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. Generated contracts opt in with `[EndpointTenant]`. Tenant links and login redirects keep the document base while session and antiforgery cookies cover the origin. The template defaults to single tenancy. Organization and membership stores, database changes and tenant branding remain separate tasks.
+Added opt-in tenant resolution for documents, marked API and gRPC endpoints, validated agent grants and background payloads. Unknown slugs and conflicting verified hosts fail before rendering. Tenant drafts use organization-specific keys, and the theme script keeps tenant colors out of shared storage. Generated contracts opt in with `[EndpointTenant]`. Tenant links, WebMCP navigation, role creation and login redirects keep the document base while session and antiforgery cookies cover the origin. The template defaults to single tenancy. Organization and membership stores, database changes and tenant branding remain separate tasks.
 
 ### How to validate
+
+- Fix pass 3 smoke with `./bin/dev build` passed with zero warnings and errors after splitting the tenant sign-in cases out of the 500-line fixture and guarding the server test imports.
+- Ran `./bin/dev test` with the four project files below. They have no standalone JARIBU_MULTI guard. The CLI selects their classes and runs the two sign-in files together. The first run exposed tenant-prefixed passkey API calls. After fixing the browser client, the sign-in class and passkey failure class passed together.
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs` passed. Expect platform sign-in destinations and safe return handling to stay unchanged.
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/tenant-sign-in-tests.cs` passed. Expect login, home and Settings under /o/alpha/, origin-level passkey and Entra calls, and the tenant prefix exactly once on Entra returns.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` passed. Expect OpenNewRole to navigate to /o/alpha/Admin/Roles/New.
+  - `tests/container-apps/web/web-server-integration-tests/tenancy-tests.cs` passed again after the import fix. Expect document, grant and cookie checks to hold.
+- The additional `./bin/dev test` file `tests/container-apps/web/web-spa-integration-tests/features/identity/passkey-ceremony-failure-tests.cs` also passed as a project test. Expect ceremony failures to leave the user on the page.
+- The sign-out fallback now loads tenant Login. Successful sign-out still ends at the platform /Login because the shared origin API clears the origin-wide session and returns a fixed 303.
+
+- Ran `./bin/dev run --launch-profile tenancy729` with temporary local ports, then removed the profile. Playwright CLI supplied a model context and accepted the anonymous navigate tool’s /Login request. Expect the [sign-in page](evidence/web-mcp-page-load.png). The anonymous agent-chat configuration request returned 401. With a simulated /o/alpha/ document base and an intercepted destination, the same tool requested /o/alpha/SiteMap as expected.
+- Fix pass 3 `./bin/dev template-smoke --matrix` passed all nine variants on the corrected product tree. The first run caught IDE0005 in seven non-tenant web variants. The server integration project now gates the three imports with the same tenancy flag as the tests. Checked generated SmokeDefault and SmokeTenancy output. Expect only the latter to contain the test and its imports, and both copies of tw-tenancy to describe the false default and explicit opt-in. Passed.
+- Fix pass 3 `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings for build settings, gitignore scope, TimeWarp.Mail version lookup, workflow settings and unmatched paths.
 
 - Verify fix against `origin/master` at `6a86364bb` retained the updated tenancy guidance, the new audit trail entry and the latest task results and evidence index.
 - Smoke with `./bin/dev build` on the combined tree passed with 0 warnings and 0 errors. No test files changed in the resolution or were named by verify. No test covers the guide table.
@@ -67,3 +85,4 @@ Added opt-in tenant resolution for documents, marked API and gRPC endpoints, val
 ### Review
 
 - Round 1 (effort 2, roster general, head c78920d61): 2 bugs, 3 suggestions and 1 nit, all open. Disposition pending a fix pass. Findings are in `review/round-1/`.
+- Round 2 (effort 3, roster general, head 3db70460e): M1, M2, M4, M5 and M6 are fixed. M3 stays open for the direct `NavigateTo` handlers, which still leave `/o/{slug}/` after sign-in. M7 is new: the recorded template smoke predates the fix pass. 2 suggestions open. Disposition pending a fix pass. Findings are in `review/round-2/`.
