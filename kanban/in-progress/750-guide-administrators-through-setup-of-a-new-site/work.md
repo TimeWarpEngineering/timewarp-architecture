@@ -2,6 +2,7 @@
 
 - Implementation: task 750 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T13:56:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a7394fd3-0877-448d-a15b-359d03923c65, max-turns 120, artifacts verdict.json — 2027-01-02T14:00:41Z
 
 ## Goal (implementer restatement)
 
@@ -43,3 +44,7 @@ Administrators can start or resume site setup from Settings and the Admin menu. 
 - [Settings entry](evidence/settings-page.png), [desktop Setup](evidence/setup-page.png), [phone resume](evidence/setup-phone.png), [finished review](evidence/setup-finished.png), [AI reopened](evidence/setup-drift.png) and [evidence index](evidence/readme.md).
 - `./bin/dev template-smoke` passed on rerun, including the SmokeDefault generated CLI build, SmokeNoPostgres build and 20-file configuration-only rebrand. The first run exited 143 during the generated CLI check. Inspected Contoso.Shop (Northwind Traders) and SmokeDefault output for the BrandOptions binding, first Admin placement, Settings entry, registered editors and existing acknowledgement lookup.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failed and 6 warnings. The package currency check could not resolve the latest TimeWarp.Mail release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
