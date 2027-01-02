@@ -26,6 +26,7 @@ The signature and scanner take contiguous content, so the shared reader retains 
 
 The claim had no restored EF assets. Restored projects and ran `./bin/dev db add-migration SharedBlobKeys`. Reviewed both alterations and the snapshot. Up widens both keys to 162. A rollback to 80 requires migrating longer keys first.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T08:26:08Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e17c4166-7075-48f6-ac23-f3e06908011f, max-turns 200, artifacts verdict.json — 2027-01-02T08:30:27Z
 
 ## Results
 
@@ -51,3 +52,7 @@ Smoke upload a text file and a PNG, download both, then remove an unlinked uploa
 - `./bin/dev template-smoke --variant SmokeNoPostgres` passed on rerun, including the generated CLI, standalone tests and family checks. The first run built successfully but the weather test collided with another test on port 30755.
 - Azure configuration was exercised without a live Azure account. The block upload and deletion path still needs a live storage smoke test.
 - `ganda repo audit --fix` passed 48 checks with zero failures and six warnings. No files changed.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
