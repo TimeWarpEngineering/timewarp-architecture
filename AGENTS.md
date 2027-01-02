@@ -50,6 +50,7 @@ and plain CSS (`tw-blazor-css-strategy`). Aspire. EF Core when `postgres` is on.
 | Razor, actions, outcomes | `tw-blazor`, `tw-blazor-layout` |
 | Brand (name, logo, icons, colors, dark variants) | `tw-brand`. One `BrandOptions` section in web-server configuration; component CSS reads role tokens only. |
 | Opt-in tenancy, organization ownership, tenant brand | `tw-tenancy`. Accepted design from task 729. The flag lands in task 729-001. why: task 729 review M7 |
+| Business audit trail (who, on whose behalf, which version) | `tw-audit-trail`. Accepted design from task 749. The table lands in 749-001, role and scope replaces in 749-002, and the enqueue copy in 749-003. Logs and the job table are not the trail. why: task 749 |
 | Aggregates | `tw-aggregate-pattern` |
 | Tests | `tw-jaribu` for the framework. Co-located runfiles, C-create / C-share, host lanes, the shared `InteractiveHtmlRenderer` page-test host, and selecting several classes in one run (one Aspire boot): `skills/tw-feature-placement/references/co-located-jaribu-runfiles.md`. `./bin/dev test <file>` runs the test classes in one file (a Playwright test file too), and CI runs the Playwright suite only nightly. |
 | Deploy | `tw-deploy` |
