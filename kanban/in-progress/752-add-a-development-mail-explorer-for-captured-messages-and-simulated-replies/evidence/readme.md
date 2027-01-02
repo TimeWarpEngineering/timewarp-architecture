@@ -1,0 +1,3 @@
+- evidence/developer-mail-explorer.png route /Developer/MailExplorer principal Lemon Otter 2219 (local administrator) look at the captured Admin mail, correlated reply and duplicate event notice covers MailExplorerPage, mail-explorer
+- evidence/mail-explorer-page.png route /Developer/MailExplorer principal Lemon Otter 2219 (local administrator) look at the Feedback receipt, reply and Planned notification with expanded headers
+- evidence/mail-explorer-phone.png route /Developer/MailExplorer principal Lemon Otter 2219 (local administrator) look at the local compose and rejected invalid token at 390 px
