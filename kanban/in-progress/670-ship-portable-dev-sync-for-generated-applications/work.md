@@ -3,6 +3,7 @@
 - Filing: 01a2a3b4-db26-7ef2-a4e6-5465888e1e53 (2026-12-23)
 
 - Implementation: Codex, task 670, 2027-01-02
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T01:00:25Z
 
 ## Goal (implementer restatement)
 
