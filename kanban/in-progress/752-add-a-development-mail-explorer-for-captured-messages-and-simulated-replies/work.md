@@ -2,6 +2,7 @@
 
 - Implementation: task 752 (2027-01-02)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2027-01-02T13:55:38Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d89f8c77-99e5-4d0f-aad1-17c8bfd7e9d2, max-turns 120, artifacts verdict.json — 2027-01-02T14:04:35Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@ Give a developer a browser-only mail demo in Developer → Mail Explorer. Today 
 - Verify capture, clear, replay, threading, invalid and duplicate inputs, isolation, safe rendering and production exclusion. Exercise actual browser flows on desktop and phone. Include UI evidence, generated-app smoke results and a short click-by-click demo in work.md. Explain any limitations when PostgreSQL or optional adapters are absent.
 Propagation: required
 Build this independently of 750. Keep Setup changes and Admin Mail configuration/feedback wording with 751. Record the Explorer route and capture behavior for that task. Verify the shared template can serve TimeWarp Factory (timewarp-factory), CrunchIt and TimeWarp Financial without overwriting instance-specific Developer navigation or requiring additional services. Document upgrade steps and leave those repositories and deployments untouched.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 
 ## Notes
 
