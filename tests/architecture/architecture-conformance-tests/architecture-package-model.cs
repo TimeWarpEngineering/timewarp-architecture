@@ -164,6 +164,7 @@ internal static class ArchitecturePackageModel
     new("Identity", "Generators", LayerQuestion),
     new("Identity", "Attributes", LayerQuestion),
     new("Mail", "Modules", LayerQuestion),
+    new("MailInbound", "Mail", "RFC 736 Decision 2: the inbox issues the outbound Reply-To."),
     new("MailInbound", "Modules", LayerQuestion),
     new("MailInbound", "Identity", LayerQuestion),
     new("MailResend", "Mail", MailAdapterBasis),
